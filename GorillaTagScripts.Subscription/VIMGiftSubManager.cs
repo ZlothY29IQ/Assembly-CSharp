@@ -31,6 +31,8 @@ public class VIMGiftSubManager : MonoBehaviour
 
 	private bool? _anonymousMode;
 
+	private static readonly float[] HaloStartupClaimRetryDelays = new float[5] { 5f, 5f, 10f, 15f, 30f };
+
 	private const int SharedDataCheckAttempts = 10;
 
 	private bool? _lastKnownSubscribed;
@@ -301,38 +303,70 @@ public class VIMGiftSubManager : MonoBehaviour
 	private IEnumerator ClaimHaloForEarlierGiftsCoroutine()
 	{
 		WaitForSeconds wait = new WaitForSeconds(0.5f);
-		while (!SubscriptionManager.LocalSubscriptionDataInitialized || CosmeticsController.instance == null || !CosmeticsController.instance.v2_isCosmeticPlayFabCatalogDataLoaded)
+		while (!SubscriptionManager.LocalSubscriptionDataInitialized || CosmeticsController.instance == null || !CosmeticsController.instance.v2_isCosmeticPlayFabCatalogDataLoaded || GorillaServer.Instance == null)
 		{
 			yield return wait;
 		}
-		if (GetLocalGiftsPurchased() > 0)
+		if (GetLocalGiftsPurchased() <= 0)
 		{
-			ClaimHalo();
+			yield break;
+		}
+		for (int attempt = 0; attempt < HaloStartupClaimRetryDelays.Length + 1; attempt++)
+		{
+			if (attempt > 0)
+			{
+				yield return new WaitForSecondsRealtime(HaloStartupClaimRetryDelays[attempt - 1]);
+			}
+			bool? failed = null;
+			if (!ClaimHalo(delegate(bool requestFailed)
+			{
+				failed = requestFailed;
+			}))
+			{
+				break;
+			}
+			while (!failed.HasValue)
+			{
+				yield return null;
+			}
+			if (!failed.Value)
+			{
+				break;
+			}
 		}
 	}
 
-	private void ClaimHalo()
+	private bool ClaimHalo(Action<bool> finished = null)
 	{
 		if (_haloClaimRequested || GorillaServer.Instance == null || CosmeticsController.instance == null || CosmeticsController.instance.IsOwnedByPlayFabID(_haloPlayfabId))
 		{
-			return;
+			return false;
 		}
 		_haloClaimRequested = true;
 		GorillaServer.Instance.ClaimItem(_haloPlayfabId, delegate(GorillaServer.ClaimItemResponse response)
 		{
-			if (!response.granted)
+			try
 			{
-				Debug.LogError("VIMGiftSubManager: The server refused the halo claim");
+				if (!response.granted)
+				{
+					Debug.LogError("VIMGiftSubManager: The server refused the halo claim");
+				}
+				else
+				{
+					OnHaloRedeem();
+				}
 			}
-			else
+			finally
 			{
-				OnHaloRedeem();
+				finished?.Invoke(obj: false);
 			}
 		}, delegate(string error)
 		{
 			Debug.LogError("VIMGiftSubManager: Couldn't claim the halo: " + error);
 			_haloClaimRequested = false;
+			finished?.Invoke(obj: true);
 		});
+		return true;
 	}
 
 	private void OnHaloRedeem()

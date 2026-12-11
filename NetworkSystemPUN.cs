@@ -538,6 +538,7 @@ public class NetworkSystemPUN : NetworkSystem
 		{
 			return NetJoinResult.Failed_Other;
 		}
+		EnsureVoice();
 		base.netState = NetSystemState.Connecting;
 		NetJoinResult netJoinResult;
 		if (roomName != null)
@@ -714,18 +715,45 @@ public class NetworkSystemPUN : NetworkSystem
 
 	private async Task InternalDisconnect()
 	{
-		internalState = InternalState.Internal_Disconnecting;
-		PhotonNetwork.Disconnect();
-		if (!(await WaitForStateCheck(InternalState.Internal_Disconnected)))
+		ClientState networkClientState = PhotonNetwork.NetworkClientState;
+		if (networkClientState == ClientState.Disconnected || networkClientState == ClientState.PeerCreated)
 		{
-			Debug.LogError("Failed to achieve internal disconnected state");
+			internalState = InternalState.Internal_Disconnected;
+		}
+		else
+		{
+			internalState = InternalState.Internal_Disconnecting;
+			PhotonNetwork.Disconnect();
+			if (!(await WaitForStateCheck(InternalState.Internal_Disconnected)))
+			{
+				Debug.LogError("Failed to achieve internal disconnected state");
+			}
 		}
 		UpdatePlayers();
 		SinglePlayerStarted();
 	}
 
+	private void EnsureVoice()
+	{
+		if ((bool)VoiceNetworkObject)
+		{
+			return;
+		}
+		Debug.LogError("NetworkSystemPUN: voice network object was destroyed, setting up voice again");
+		SetupVoice();
+		if ((bool)punVoice)
+		{
+			if (m_validateRemoteLink != null)
+			{
+				punVoice.RemoteLinkValidator = m_validateRemoteLink;
+			}
+			MonkeAgentVoice.AttachToVoiceClient();
+		}
+	}
+
 	private void UpdateVoice()
 	{
+		EnsureVoice();
 		bool num = SubscriptionManager.IsLocalSubscribed();
 		bool flag = NetworkSystem.Instance.SessionIsSubscription || PhotonNetwork.CurrentRoom.Name.EndsWith(":GTFC");
 		if (num || flag)
@@ -1334,28 +1362,33 @@ public class NetworkSystemPUN : NetworkSystem
 
 	public async void OnDisconnected(DisconnectCause cause)
 	{
-		if (!ApplicationQuittingState.IsQuitting)
+		if (ApplicationQuittingState.IsQuitting)
 		{
-			PersistLog.Log("Disconnect callback, cause: " + cause);
-			groupJoinOverrideGameMode = "";
-			await RefreshNonce();
-			if (internalState == InternalState.Searching_Disconnecting)
-			{
-				internalState = InternalState.Searching_Disconnected;
-				return;
-			}
-			if (internalState == InternalState.PingGathering)
-			{
-				internalState = InternalState.Internal_Disconnected;
-				return;
-			}
-			if (internalState == InternalState.Internal_Disconnecting)
-			{
-				internalState = InternalState.Internal_Disconnected;
-				return;
-			}
-			UpdatePlayers();
-			SinglePlayerStarted();
+			return;
+		}
+		PersistLog.Log("Disconnect callback, cause: " + cause);
+		groupJoinOverrideGameMode = "";
+		await RefreshNonce();
+		if (internalState == InternalState.Searching_Disconnecting)
+		{
+			internalState = InternalState.Searching_Disconnected;
+			return;
+		}
+		if (internalState == InternalState.PingGathering)
+		{
+			internalState = InternalState.Internal_Disconnected;
+			return;
+		}
+		if (internalState == InternalState.Internal_Disconnecting)
+		{
+			internalState = InternalState.Internal_Disconnected;
+			return;
+		}
+		UpdatePlayers();
+		SinglePlayerStarted();
+		if (base.netState == NetSystemState.InGame)
+		{
+			base.netState = NetSystemState.Idle;
 		}
 	}
 
@@ -1374,10 +1407,6 @@ public class NetworkSystemPUN : NetworkSystem
 
 	public void ResetSystem()
 	{
-		if ((bool)VoiceNetworkObject)
-		{
-			UnityEngine.Object.Destroy(VoiceNetworkObject);
-		}
 		PhotonNetwork.PhotonServerSettings.AppSettings.FixedRegion = regionNames[lowestPingRegionIndex];
 		currentRegionIndex = lowestPingRegionIndex;
 		PhotonNetwork.Disconnect();

@@ -41,6 +41,8 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 
 	private static readonly List<VoicePlayerInfo> s_playerInfos;
 
+	private static LoadBalancingClient s_attachedVoiceClient;
+
 	static MonkeAgentVoice()
 	{
 		s_rateLimitTemplate = new CallLimiter(10, 600f);
@@ -61,8 +63,22 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 		GorillaTagger.OnPlayerSpawned(delegate
 		{
 			NetworkSystem.Instance.SetRemoteLinkValidator(CheckVoiceLink);
-			PhotonVoiceNetwork.Instance.Client.AddCallbackTarget(s_instance);
+			AttachToVoiceClient();
 		});
+	}
+
+	public static void AttachToVoiceClient()
+	{
+		PhotonVoiceNetwork instance = PhotonVoiceNetwork.Instance;
+		if (s_instance != null && !(instance == null))
+		{
+			LoadBalancingClient client = instance.Client;
+			if (client != null && client != s_attachedVoiceClient)
+			{
+				client.AddCallbackTarget(s_instance);
+				s_attachedVoiceClient = client;
+			}
+		}
 	}
 
 	private static bool CheckVoiceLink(RemoteVoiceLink voiceLink)
