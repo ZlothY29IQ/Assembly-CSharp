@@ -458,10 +458,12 @@ public class SIPlayer : MonoBehaviour, ITickSystemTick
 
 	public void TechPointGrantedCelebrate()
 	{
-		SIQuestBoard questBoard = SuperInfectionManager.activeSuperInfectionManager.zoneSuperInfection.questBoard;
-		if (this != LocalPlayer)
+		SuperInfectionManager activeSuperInfectionManager = SuperInfectionManager.activeSuperInfectionManager;
+		SuperInfection superInfection = ((activeSuperInfectionManager != null) ? activeSuperInfectionManager.zoneSuperInfection : null);
+		SIQuestBoard sIQuestBoard = ((superInfection != null) ? superInfection.questBoard : null);
+		if (sIQuestBoard != null && this != LocalPlayer)
 		{
-			questBoard.GrantBonusPointProgress();
+			sIQuestBoard.GrantBonusPointProgress();
 		}
 		if (techPointGainedCelebrate != null)
 		{
@@ -472,11 +474,14 @@ public class SIPlayer : MonoBehaviour, ITickSystemTick
 		{
 			Debug.LogError("[SIPlayer]  ERROR!!!  Null reference: `techPointGainedCelebrate`.");
 		}
-		if (!questBoard.celebrateParticle)
+		if (!(sIQuestBoard == null))
 		{
-			Debug.LogError("[SIPlayer]  ERROR!!!  SuperInfectionManager.zoneSuperInfection.questBoard.celebrateParticle != null");
+			if (!sIQuestBoard.celebrateParticle)
+			{
+				Debug.LogError("[SIPlayer]  ERROR!!!  SuperInfectionManager.zoneSuperInfection.questBoard.celebrateParticle != null");
+			}
+			sIQuestBoard.celebrateParticle.Play();
 		}
-		questBoard.celebrateParticle.Play();
 	}
 
 	public void BonusProgressCelebrate()

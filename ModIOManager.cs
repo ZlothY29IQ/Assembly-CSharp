@@ -544,8 +544,22 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		return refreshingModCache;
 	}
 
+	private static bool IsLocalMapId(ModId modId)
+	{
+		return CustomMapLoader.IsLocalMap(modId._id);
+	}
+
+	private static Error LocalMapError(ModId modId)
+	{
+		return new Error(ErrorCode.BAD_PARAMETER, $"Mod {modId._id} is not a mod.io mod");
+	}
+
 	public static async Task<(bool, int)> IsModOutdated(ModId modId)
 	{
+		if (IsLocalMapId(modId))
+		{
+			return (false, -1);
+		}
 		if (!hasInstance)
 		{
 			return (false, -1);
@@ -587,7 +601,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 
 	public static async Task<long> GetNewerModfileId(ModId modId)
 	{
-		if (!hasInstance)
+		if (!hasInstance || IsLocalMapId(modId))
 		{
 			return 0L;
 		}
@@ -606,6 +620,10 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 
 	public static async Task<bool> WaitForModfileToInstall(ModId modId, long modfileId)
 	{
+		if (IsLocalMapId(modId))
+		{
+			return false;
+		}
 		for (int attempt = 0; attempt < 6; attempt++)
 		{
 			if (!hasInstance)
@@ -701,18 +719,24 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 
 	public static async Task<Error> AddFavorite(ModId modId, Action<Error> callback = null)
 	{
+		if (IsLocalMapId(modId))
+		{
+			Error error = LocalMapError(modId);
+			callback?.Invoke(error);
+			return error;
+		}
 		if (favoriteMods.ContainsKey(modId))
 		{
 			return new Error(ErrorCode.UNKNOWN, "MOD ALREADY FAVORITED");
 		}
-		var (error, value) = await GetMod(modId);
-		if (!error)
+		var (error2, value) = await GetMod(modId);
+		if (!error2)
 		{
 			favoriteMods.Add(modId, value);
 			SaveFavoriteMods();
 		}
-		callback?.Invoke(error);
-		return error;
+		callback?.Invoke(error2);
+		return error2;
 	}
 
 	public static Error RemoveFavorite(ModId modId)
@@ -855,6 +879,10 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 			callback?.Invoke(error, null);
 			return (error: error, mods: null);
 		}
+		if (modIds != null && modIds.Any((long id) => CustomMapLoader.IsLocalMap(id)))
+		{
+			modIds = modIds.Where((long id) => !CustomMapLoader.IsLocalMap(id)).ToList();
+		}
 		ICollection<Mod> collection;
 		(error, collection) = await Mod.GetMods(modIds, forceRefresh);
 		if ((bool)error)
@@ -873,6 +901,12 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		if (!hasInstance)
 		{
 			error = new Error(ErrorCode.NOT_INITIALIZED);
+			callback?.Invoke(error, null);
+			return (error: error, result: null);
+		}
+		if (!modId.IsValid() || IsLocalMapId(modId))
+		{
+			error = LocalMapError(modId);
 			callback?.Invoke(error, null);
 			return (error: error, result: null);
 		}
@@ -1337,6 +1371,12 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 			ModioLog.Error?.Log("[ModIOManager::SubscribeToMod] Called while not logged in!");
 			return new Error(ErrorCode.USER_NOT_AUTHENTICATED);
 		}
+		if (IsLocalMapId(modId))
+		{
+			Error error = LocalMapError(modId);
+			callback?.Invoke(error);
+			return error;
+		}
 		if (User.Current.IsUpdating)
 		{
 			ModioLog.Verbose?.Log("[ModIOManager::SubscribeToMod] User currently updating... waiting");
@@ -1352,22 +1392,22 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 			return Error.None;
 		}
 		Mod mod;
-		Error error;
-		(error, mod) = await Mod.GetMod(modId);
-		if ((bool)error)
+		Error error2;
+		(error2, mod) = await Mod.GetMod(modId);
+		if ((bool)error2)
 		{
-			ModioLog.Error?.Log($"[ModIOManager::SubscribeToMod] Failed to retrieve mod details for Mod {modId}: " + error.GetMessage());
-			callback?.Invoke(error);
-			return error;
+			ModioLog.Error?.Log($"[ModIOManager::SubscribeToMod] Failed to retrieve mod details for Mod {modId}: " + error2.GetMessage());
+			callback?.Invoke(error2);
+			return error2;
 		}
 		ModioLog.Verbose?.Log($"[ModIOManager::SubscribeToMod] Subscribing to mod with ID: {modId}");
-		error = await mod.Subscribe();
-		if ((bool)error)
+		error2 = await mod.Subscribe();
+		if ((bool)error2)
 		{
-			ModioLog.Error?.Log($"[ModIOManager::SubscribeToMod] Failed to subscribe to Mod {modId}: " + error.GetMessage());
+			ModioLog.Error?.Log($"[ModIOManager::SubscribeToMod] Failed to subscribe to Mod {modId}: " + error2.GetMessage());
 		}
-		callback?.Invoke(error);
-		return error;
+		callback?.Invoke(error2);
+		return error2;
 	}
 
 	public static async Task<Error> UnsubscribeFromMod(ModId modId, Action<Error> callback)
@@ -1376,6 +1416,12 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		{
 			ModioLog.Error?.Log("[ModIOManager::UnsubscribeFromMod] Called while not logged in!");
 			return new Error(ErrorCode.USER_NOT_AUTHENTICATED);
+		}
+		if (IsLocalMapId(modId))
+		{
+			Error error = LocalMapError(modId);
+			callback?.Invoke(error);
+			return error;
 		}
 		if (User.Current.IsUpdating)
 		{
@@ -1392,22 +1438,22 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 			return Error.None;
 		}
 		Mod mod;
-		Error error;
-		(error, mod) = await Mod.GetMod(modId);
-		if ((bool)error)
+		Error error2;
+		(error2, mod) = await Mod.GetMod(modId);
+		if ((bool)error2)
 		{
-			ModioLog.Error?.Log("[ModIOManager::UnsubscribeFromMod] Failed to retrieve mod details for Mod " + $"{modId}: {error.GetMessage()}");
-			callback?.Invoke(error);
-			return error;
+			ModioLog.Error?.Log("[ModIOManager::UnsubscribeFromMod] Failed to retrieve mod details for Mod " + $"{modId}: {error2.GetMessage()}");
+			callback?.Invoke(error2);
+			return error2;
 		}
 		ModioLog.Verbose?.Log("[ModIOManager::UnsubscribeFromMod] Unsubscribing from Mod " + modId);
-		error = await mod.Unsubscribe();
-		if ((bool)error)
+		error2 = await mod.Unsubscribe();
+		if ((bool)error2)
 		{
-			ModioLog.Error?.Log($"[ModIOManager::UnsubscribeToMod] Failed to unsubscribe from Mod {modId}: " + error.GetMessage());
+			ModioLog.Error?.Log($"[ModIOManager::UnsubscribeToMod] Failed to unsubscribe from Mod {modId}: " + error2.GetMessage());
 		}
-		callback?.Invoke(error);
-		return error;
+		callback?.Invoke(error2);
+		return error2;
 	}
 
 	public static async Task<(bool, ModFileState)> GetSubscribedModStatus(ModId modId)
@@ -1417,6 +1463,10 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 			return (false, ModFileState.None);
 		}
 		if (!IsLoggedIn())
+		{
+			return (false, ModFileState.None);
+		}
+		if (IsLocalMapId(modId))
 		{
 			return (false, ModFileState.None);
 		}
@@ -1477,7 +1527,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 
 	public static async Task<ModFileState> GetModStatus(ModId modId)
 	{
-		if (!hasInstance)
+		if (!hasInstance || IsLocalMapId(modId))
 		{
 			return ModFileState.None;
 		}
@@ -1494,6 +1544,11 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 	{
 		if (!hasInstance)
 		{
+			return false;
+		}
+		if (IsLocalMapId(modId))
+		{
+			callback?.Invoke(obj: false);
 			return false;
 		}
 		bool flag = await ModInstallationManagement.DownloadAndInstallMod(modId);

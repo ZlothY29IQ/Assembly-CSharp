@@ -237,7 +237,7 @@ public class GeodeAtm : MonoBehaviour
 			displayIndex = MothershipMediumSteamGeodeOfferDisplayIndexLive;
 			break;
 		case GeodePurchaseSize.LARGE:
-			offerId = MothershipSteamLargeGeodeOfferIdDev;
+			offerId = MothershipSteamLargeGeodeOfferIdLive;
 			displayIndex = MothershipLargeSteamGeodeOfferDisplayIndexLive;
 			break;
 		}

@@ -203,15 +203,19 @@ public class GorillaIKMgr : MonoBehaviour
 
 	public void DeregisterIK(GorillaIK ik)
 	{
-		int num = ikList.FindIndex((GorillaIK curr) => curr == ik);
+		int num = ikList.IndexOf(ik);
+		if (num < 0)
+		{
+			return;
+		}
 		updatedSinceLastRun = true;
 		ikList.RemoveAt(num);
 		actualListSz -= 2;
 		if (job.constantInput.IsCreated)
 		{
-			for (int num2 = num; num2 < actualListSz; num2++)
+			for (int i = num * 2; i < actualListSz; i++)
 			{
-				job.constantInput[num2] = job.constantInput[num2 + 2];
+				job.constantInput[i] = job.constantInput[i + 2];
 			}
 		}
 	}

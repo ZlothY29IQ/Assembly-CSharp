@@ -46,7 +46,7 @@ public class HeldButton : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
-		if (base.enabled)
+		if (base.isActiveAndEnabled)
 		{
 			GorillaTriggerColliderHandIndicator componentInParent = other.GetComponentInParent<GorillaTriggerColliderHandIndicator>();
 			if (!(componentInParent == null) && (!componentInParent.isLeftHand || leftHandPressable) && (componentInParent.isLeftHand || rightHandPressable) && (!pendingPress || other != pendingPressCollider))
@@ -94,6 +94,19 @@ public class HeldButton : MonoBehaviour
 		else if (touchTime > releaseTime && pressingHand != null)
 		{
 			GorillaTagger.Instance.StartVibration(pressingHand.isLeftHand, GorillaTagger.Instance.tapHapticStrength / 4f, Time.fixedDeltaTime);
+		}
+	}
+
+	private void OnDisable()
+	{
+		if (pendingPress)
+		{
+			pendingPress = false;
+			pendingPressCollider = null;
+			pressingHand = null;
+			releaseTime = Time.time;
+			SetOn(inOn: false);
+			onStopPressingButton?.Invoke();
 		}
 	}
 

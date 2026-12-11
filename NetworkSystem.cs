@@ -73,6 +73,8 @@ public abstract class NetworkSystem : MonoBehaviour
 
 	private static StringBuilder shuffleStringBuilder = new StringBuilder(4);
 
+	protected VoiceConnection.ValidateRemoteLinkDelegate m_validateRemoteLink;
+
 	protected static StringBuilder reusableSB = new StringBuilder();
 
 	[NonSerialized]
@@ -158,6 +160,14 @@ public abstract class NetworkSystem : MonoBehaviour
 	public event Action<byte, object, int> OnRaiseEvent;
 
 	public event Action<Dictionary<string, object>> OnCustomAuthenticationResponse;
+
+	protected virtual void Awake()
+	{
+	}
+
+	protected virtual void Start()
+	{
+	}
 
 	protected void JoinedNetworkRoom()
 	{
@@ -538,6 +548,14 @@ public abstract class NetworkSystem : MonoBehaviour
 	}
 
 	public abstract void AddRemoteVoiceAddedCallback(Action<RemoteVoiceLink> callback);
+
+	public virtual void SetRemoteLinkValidator(VoiceConnection.ValidateRemoteLinkDelegate validator)
+	{
+		if (m_validateRemoteLink == null)
+		{
+			m_validateRemoteLink = validator;
+		}
+	}
 
 	public abstract string RoomStringStripped();
 

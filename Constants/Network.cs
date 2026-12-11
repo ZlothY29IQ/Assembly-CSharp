@@ -10,6 +10,10 @@ public static class Network
 
 	public const byte REPORT_MUTE = 51;
 
+	public const byte SUBSCRIPTION_GIFT = 52;
+
+	public const byte SUBSCRIPTION_GIFT_CLAIMED = 53;
+
 	public const byte COSMETIC_EVENT = 176;
 
 	public const byte GT_SIGNAL = 186;

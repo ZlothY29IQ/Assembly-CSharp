@@ -219,6 +219,8 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 
 	private static bool inVStumpOrVHallway;
 
+	private static int lastManualDetectorRefreshFrame = -1;
+
 	private static MapLoadStatus lastLoggedLoadStatus;
 
 	private static string lastLoggedLoadMessage;
@@ -1316,12 +1318,22 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 		return true;
 	}
 
+	private static void RefreshDetectorIfInactive(GorillaFriendCollider detector)
+	{
+		if (!detector.IsNull() && !detector.isActiveAndEnabled && lastManualDetectorRefreshFrame != Time.frameCount)
+		{
+			lastManualDetectorRefreshFrame = Time.frameCount;
+			detector.RefreshPlayersWithinBounds();
+		}
+	}
+
 	public static bool IsRemotePlayerInVirtualStump(string playerID)
 	{
 		if (!hasInstance || instance.virtualStumpPlayerDetector.IsNull())
 		{
 			return false;
 		}
+		RefreshDetectorIfInactive(instance.virtualStumpPlayerDetector);
 		return instance.virtualStumpPlayerDetector.playerIDsCurrentlyTouching.Contains(playerID);
 	}
 
@@ -1331,6 +1343,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 		{
 			return false;
 		}
+		RefreshDetectorIfInactive(instance.virtualStumpPlayerDetector);
 		if (!instance.virtualStumpPlayerDetector.playerIDsCurrentlyTouching.Contains(playerID))
 		{
 			return instance.vhallwayPlayerDetector.playerIDsCurrentlyTouching.Contains(playerID);
@@ -1344,6 +1357,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 		{
 			return false;
 		}
+		RefreshDetectorIfInactive(instance.virtualStumpPlayerDetector);
 		if (!instance.virtualStumpPlayerDetector.playerIDsCurrentlyTouching.Contains(VRRig.LocalRig.creator.UserId))
 		{
 			return false;
@@ -1661,6 +1675,10 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 		{
 			return;
 		}
+		if (CustomMapLoader.IsLocalMap(roomMapId))
+		{
+			roomMapId = 0L;
+		}
 		ModId localMapId = GetLocalMapId();
 		if (NetworkSystem.Instance.SessionIsPrivate && localMapId.IsValid() && (long)localMapId != roomMapId && !IsFeaturedMapLocked())
 		{
@@ -1685,7 +1703,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 
 	public static void ApplyRoomMapFromRemote(long roomMapId)
 	{
-		if (!hasInstance || roomMapId <= 0)
+		if (!hasInstance || roomMapId <= 0 || CustomMapLoader.IsLocalMap(roomMapId))
 		{
 			return;
 		}
@@ -1994,7 +2012,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 	{
 		if (NetworkSystem.Instance.InRoom)
 		{
-			if (currentRoomMapModId == ModId.Null && NetworkSystem.Instance.IsMasterClient && CustomMapLoader.IsMapLoaded())
+			if (currentRoomMapModId == ModId.Null && NetworkSystem.Instance.IsMasterClient && CustomMapLoader.IsMapLoaded() && !CustomMapLoader.IsLocalMap(CustomMapLoader.LoadedMapModId._id))
 			{
 				currentRoomMapModId = new ModId(CustomMapLoader.LoadedMapModId);
 			}
@@ -2015,6 +2033,11 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 	{
 		if (!hasInstance || modId == currentRoomMapModId._id)
 		{
+			return;
+		}
+		if (CustomMapLoader.IsLocalMap(modId))
+		{
+			GTDev.LogWarning($"[CustomMapManager::SetRoomMap] Ignoring local editor map id {modId} as the room map.");
 			return;
 		}
 		if (IsFeaturedMapLocked() && modId != FeaturedLockedMapId._id)
@@ -2244,13 +2267,20 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 
 	public static void ReturnToVirtualStump()
 	{
-		if (hasInstance && GorillaComputer.instance.IsPlayerInVirtualStump() && instance.returnToVirtualStumpTeleportLocation.IsNotNull())
+		if (!hasInstance || !GorillaComputer.instance.IsPlayerInVirtualStump() || !instance.returnToVirtualStumpTeleportLocation.IsNotNull())
 		{
-			GTPlayer gTPlayer = GTPlayer.Instance;
-			if (gTPlayer != null)
+			return;
+		}
+		GTPlayer gTPlayer = GTPlayer.Instance;
+		if (gTPlayer != null)
+		{
+			CustomMapLoader.ResetToInitialZone(OnSceneLoaded, OnSceneUnloaded);
+			Transform transform = instance.returnToVirtualStumpTeleportLocation;
+			gTPlayer.TeleportTo(transform, matchDestinationRotation: true, maintainVelocity: false);
+			Vector3 vector = transform.position - gTPlayer.mainCamera.transform.position;
+			if (vector.sqrMagnitude > 0.0001f)
 			{
-				CustomMapLoader.ResetToInitialZone(OnSceneLoaded, OnSceneUnloaded);
-				gTPlayer.TeleportTo(instance.returnToVirtualStumpTeleportLocation, matchDestinationRotation: true, maintainVelocity: false);
+				gTPlayer.TeleportTo(gTPlayer.transform.position + vector, gTPlayer.transform.rotation);
 			}
 		}
 	}

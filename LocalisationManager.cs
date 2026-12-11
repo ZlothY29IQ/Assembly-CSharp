@@ -36,7 +36,11 @@ public class LocalisationManager : MonoBehaviour
 
 	private static Locale _initLocale;
 
-	private static Action _onLanguageChanged;
+	[OnEnterPlay_Clear]
+	private static readonly List<Action> _onLanguageChangedCallbacks = new List<Action>(1024);
+
+	[OnEnterPlay_Clear]
+	private static readonly Dictionary<Action, int> _onLanguageChangedCallbackIndices = new Dictionary<Action, int>(1024);
 
 	private Coroutine _updateLangCoroutine;
 
@@ -118,7 +122,8 @@ public class LocalisationManager : MonoBehaviour
 	private void OnDestroy()
 	{
 		_requestCancellationSource.Cancel();
-		_onLanguageChanged = null;
+		_onLanguageChangedCallbacks.Clear();
+		_onLanguageChangedCallbackIndices.Clear();
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
@@ -265,7 +270,7 @@ public class LocalisationManager : MonoBehaviour
 			GorillaTelemetry.EnqueueTelemetryEvent(telemetryData.EventName, telemetryData.BodyData, telemetryData.CustomTags);
 			LocalizationSettings.SelectedLocale = newLocale;
 			GameEvents.LanguageEvent?.Invoke();
-			_onLanguageChanged?.Invoke();
+			InvokeOnLanguageChanged();
 			if (saveLanguage)
 			{
 				OnSaveLanguage();
@@ -281,12 +286,46 @@ public class LocalisationManager : MonoBehaviour
 
 	public static void RegisterOnLanguageChanged(Action callback)
 	{
-		_onLanguageChanged = (Action)Delegate.Combine(_onLanguageChanged, callback);
+		if (callback != null && !_onLanguageChangedCallbackIndices.ContainsKey(callback))
+		{
+			_onLanguageChangedCallbackIndices.Add(callback, _onLanguageChangedCallbacks.Count);
+			_onLanguageChangedCallbacks.Add(callback);
+		}
 	}
 
 	public static void UnregisterOnLanguageChanged(Action callback)
 	{
-		_onLanguageChanged = (Action)Delegate.Remove(_onLanguageChanged, callback);
+		if (callback != null && _onLanguageChangedCallbackIndices.Remove(callback, out var value))
+		{
+			int num = _onLanguageChangedCallbacks.Count - 1;
+			if (value != num)
+			{
+				Action action = _onLanguageChangedCallbacks[num];
+				_onLanguageChangedCallbacks[value] = action;
+				_onLanguageChangedCallbackIndices[action] = value;
+			}
+			_onLanguageChangedCallbacks.RemoveAt(num);
+		}
+	}
+
+	private static void InvokeOnLanguageChanged()
+	{
+		if (_onLanguageChangedCallbacks.Count == 0)
+		{
+			return;
+		}
+		Action[] array = _onLanguageChangedCallbacks.ToArray();
+		for (int i = 0; i < array.Length; i++)
+		{
+			try
+			{
+				array[i]();
+			}
+			catch (Exception exception)
+			{
+				Debug.LogException(exception);
+			}
+		}
 	}
 
 	public static bool GetFontAssetForCurrentLocale(out LocalisationFontPair result)

@@ -86,6 +86,10 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 
 	private Transform[] _vrRigBones;
 
+	private RigidbodyInterpolation _physicsDrivenInterpolation;
+
+	private bool _hasCachedInterpolation;
+
 	public bool HasLocalAuthority
 	{
 		get
@@ -105,6 +109,11 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 	bool ISpawnable.IsSpawned { get; set; }
 
 	ECosmeticSelectSide ISpawnable.CosmeticSelectedSide { get; set; }
+
+	public static bool IsMobilizedState(byte syncedState)
+	{
+		return syncedState == 3;
+	}
 
 	public virtual void WakeUpRemote(RCCosmeticNetworkSync sync)
 	{
@@ -142,14 +151,7 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 
 	protected virtual void ResetToSpawnPosition()
 	{
-		if (rb == null)
-		{
-			rb = GetComponent<Rigidbody>();
-		}
-		if (rb != null)
-		{
-			rb.isKinematic = true;
-		}
+		SetKinematic(isKinematic: true);
 		base.transform.parent = (useLeftDock ? leftDockParent : rightDockParent);
 		base.transform.SetLocalPositionAndRotation(useLeftDock ? dockLeftOffset.pos : dockRightOffset.pos, useLeftDock ? dockLeftOffset.rot : dockRightOffset.rot);
 		base.transform.localScale = (useLeftDock ? dockLeftOffset.scale : dockRightOffset.scale);
@@ -177,10 +179,12 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 		if (networkSync != null)
 		{
 			networkSync.syncedState.state = (byte)localState;
+			networkSync.syncedState.position = base.transform.position;
+			networkSync.syncedState.rotation = base.transform.rotation;
 		}
 		stateStartTime = Time.time;
 		base.transform.parent = null;
-		rb.isKinematic = false;
+		SetKinematic(isKinematic: false);
 	}
 
 	protected virtual void AuthorityBeginCrash()
@@ -210,8 +214,27 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 		rb = GetComponent<Rigidbody>();
 	}
 
-	protected virtual void OnEnable()
+	protected void SetKinematic(bool isKinematic)
 	{
+		if (rb == null)
+		{
+			rb = GetComponent<Rigidbody>();
+		}
+		if (!(rb == null))
+		{
+			if (!_hasCachedInterpolation)
+			{
+				_physicsDrivenInterpolation = rb.interpolation;
+				_hasCachedInterpolation = true;
+			}
+			rb.isKinematic = isKinematic;
+			rb.interpolation = ((!isKinematic) ? _physicsDrivenInterpolation : RigidbodyInterpolation.None);
+			if (!isKinematic)
+			{
+				rb.position = base.transform.position;
+				rb.rotation = base.transform.rotation;
+			}
+		}
 	}
 
 	void ISpawnable.OnSpawn(VRRig rig)
@@ -326,24 +349,31 @@ public class RCVehicle : MonoBehaviour, ISpawnable
 			ResetToSpawnPosition();
 			break;
 		case State.Mobilized:
+		{
 			if (localStatePrev != State.Mobilized)
 			{
-				rb.isKinematic = true;
+				SetKinematic(isKinematic: true);
 				base.transform.parent = null;
+			}
+			if (networkSync.TryGetInterpolatedPose(out var position, out var rotation))
+			{
+				base.transform.SetPositionAndRotation(position, rotation);
+				break;
 			}
 			base.transform.position = Vector3.Lerp(networkSync.syncedState.position, base.transform.position, Mathf.Exp((0f - networkSyncFollowRateExp) * dt));
 			base.transform.rotation = Quaternion.Slerp(networkSync.syncedState.rotation, base.transform.rotation, Mathf.Exp((0f - networkSyncFollowRateExp) * dt));
 			break;
+		}
 		case State.Crashed:
 			if (localStatePrev != State.Crashed)
 			{
-				rb.isKinematic = false;
 				base.transform.parent = null;
 				if (localStatePrev != State.Mobilized)
 				{
 					base.transform.position = networkSync.syncedState.position;
 					base.transform.rotation = networkSync.syncedState.rotation;
 				}
+				SetKinematic(isKinematic: false);
 			}
 			break;
 		case State.Disabled:

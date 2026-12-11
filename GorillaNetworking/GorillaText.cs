@@ -24,6 +24,8 @@ public class GorillaText
 
 	private Material[] failureMaterials;
 
+	private Material failureMaterialsFor;
+
 	internal Material[] currentMaterials;
 
 	private UnityEvent<string> updateTextCallback;
@@ -56,7 +58,7 @@ public class GorillaText
 		}
 	}
 
-	public void EnableFailedState(string failText)
+	public void EnableFailedState(string failText, Material material = null)
 	{
 		if (!failedState)
 		{
@@ -65,10 +67,12 @@ public class GorillaText
 		}
 		updateTextCallback?.Invoke(failText);
 		currentText = failText;
-		if (failureMaterials == null)
+		Material material2 = ((material != null) ? material : failureMaterial);
+		if (failureMaterials == null || failureMaterialsFor != material2)
 		{
 			failureMaterials = (Material[])originalMaterials.Clone();
-			failureMaterials[0] = failureMaterial;
+			failureMaterials[0] = material2;
+			failureMaterialsFor = material2;
 		}
 		currentMaterials = failureMaterials;
 		updateMaterialCallback?.Invoke(currentMaterials);

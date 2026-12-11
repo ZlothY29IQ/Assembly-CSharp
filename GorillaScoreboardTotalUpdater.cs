@@ -147,6 +147,14 @@ public class GorillaScoreboardTotalUpdater : MonoBehaviour, IGorillaSliceableSim
 		}
 	}
 
+	public static void SetScoreboardsDirty()
+	{
+		foreach (GorillaScoreBoard allScoreboard in allScoreboards)
+		{
+			allScoreboard.SetDirty();
+		}
+	}
+
 	public void UpdateActiveScoreboards()
 	{
 		for (int i = 0; i < allScoreboards.Count; i++)

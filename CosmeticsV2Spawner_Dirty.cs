@@ -677,6 +677,88 @@ public class CosmeticsV2Spawner_Dirty : IDelayedExecListener
 		}
 	}
 
+	private static void _ShareNetworkKeysWithOverrideParts(CosmeticRecord record)
+	{
+		bool flag = false;
+		foreach (SpawnedPart part in record.parts)
+		{
+			if (part.inner != null && part.IsOverride)
+			{
+				flag = true;
+				break;
+			}
+		}
+		if (!flag)
+		{
+			return;
+		}
+		Dictionary<string, string> dictionary = null;
+		foreach (SpawnedPart part2 in record.parts)
+		{
+			if (part2.inner == null || part2.IsOverride)
+			{
+				continue;
+			}
+			PrefabNameSerialized[] componentsInChildren = part2.inner.GetComponentsInChildren<PrefabNameSerialized>(includeInactive: true);
+			for (int i = 0; i < componentsInChildren.Length; i++)
+			{
+				if (dictionary == null)
+				{
+					dictionary = new Dictionary<string, string>();
+				}
+				dictionary.TryAdd(_GetPrefabNameSerializedKey(componentsInChildren[i], part2.inner.transform), componentsInChildren[i].PrefabName);
+			}
+		}
+		if (dictionary == null)
+		{
+			return;
+		}
+		foreach (SpawnedPart part3 in record.parts)
+		{
+			if (part3.inner == null || !part3.IsOverride)
+			{
+				continue;
+			}
+			PrefabNameSerialized[] componentsInChildren2 = part3.inner.GetComponentsInChildren<PrefabNameSerialized>(includeInactive: true);
+			for (int j = 0; j < componentsInChildren2.Length; j++)
+			{
+				string key = _GetPrefabNameSerializedKey(componentsInChildren2[j], part3.inner.transform);
+				if (dictionary.TryGetValue(key, out var value) && componentsInChildren2[j].PrefabName != value)
+				{
+					componentsInChildren2[j].PrefabName = value;
+				}
+			}
+		}
+	}
+
+	private static string _GetPrefabNameSerializedKey(PrefabNameSerialized named, Transform partRoot)
+	{
+		GameObject gameObject = named.gameObject;
+		Type type = named.GetType();
+		int value = 0;
+		Component[] components = gameObject.GetComponents(type);
+		for (int i = 0; i < components.Length; i++)
+		{
+			if (components[i] == named)
+			{
+				value = i;
+				break;
+			}
+		}
+		using Utf16ValueStringBuilder utf16ValueStringBuilder = ZString.CreateStringBuilder();
+		utf16ValueStringBuilder.Append(type.FullName);
+		utf16ValueStringBuilder.Append('#');
+		utf16ValueStringBuilder.Append(value);
+		Transform transform = gameObject.transform;
+		while (transform != null && transform != partRoot)
+		{
+			utf16ValueStringBuilder.Append('/');
+			utf16ValueStringBuilder.Append(transform.name);
+			transform = transform.parent;
+		}
+		return utf16ValueStringBuilder.ToString();
+	}
+
 	private static void _FinalizeRecord(CosmeticRecord record)
 	{
 		if (record.state != ERecordState.Loading)
@@ -685,6 +767,14 @@ public class CosmeticsV2Spawner_Dirty : IDelayedExecListener
 		}
 		record.state = ERecordState.Loaded;
 		CosmeticItemRegistry registry = record.registry;
+		try
+		{
+			_ShareNetworkKeysWithOverrideParts(record);
+		}
+		catch (Exception exception)
+		{
+			UnityEngine.Debug.LogException(exception);
+		}
 		for (int i = 0; i < 2; i++)
 		{
 			bool flag = i == 0;
@@ -696,10 +786,10 @@ public class CosmeticsV2Spawner_Dirty : IDelayedExecListener
 					{
 						registry.InitializeCosmetic(part.inner, flag);
 					}
-					catch (Exception exception)
+					catch (Exception exception2)
 					{
 						UnityEngine.Debug.LogError("CosmeticsV2Spawner_Dirty._FinalizeRecord: InitializeCosmetic" + (flag ? " (override)" : "") + " threw for \"" + part.inner.name + "\" on rig \"" + ((registry.Rig != null) ? registry.Rig.name : "<null rig>") + "\". Skipping this part so the rest still initialize. Exception follows:", part.inner);
-						UnityEngine.Debug.LogException(exception, part.inner);
+						UnityEngine.Debug.LogException(exception2, part.inner);
 					}
 				}
 			}
@@ -721,9 +811,9 @@ public class CosmeticsV2Spawner_Dirty : IDelayedExecListener
 						componentsInChildren[j].CosmeticSelectedSide = part2.info.attachInfo.selectSide;
 						componentsInChildren[j].OnSpawn(registry.Rig);
 					}
-					catch (Exception exception2)
+					catch (Exception exception3)
 					{
-						UnityEngine.Debug.LogException(exception2);
+						UnityEngine.Debug.LogException(exception3);
 					}
 				}
 			}

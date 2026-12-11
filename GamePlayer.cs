@@ -69,6 +69,8 @@ public class GamePlayer : MonoBehaviour
 
 	public CallLimiter netSnapLimiter;
 
+	public CallLimiter netClientCreateLimiter;
+
 	private int _lastSubscriptionCheck;
 
 	private bool _isSubscribed;
@@ -110,6 +112,7 @@ public class GamePlayer : MonoBehaviour
 		netThrowLimiter = new CallLimiter(25, 1f);
 		netStateLimiter = new CallLimiter(25, 1f);
 		netSnapLimiter = new CallLimiter(25, 1f);
+		netClientCreateLimiter = new CallLimiter(10, 5f);
 		if (snapPointManager == null)
 		{
 			snapPointManager = GetComponentInChildren<SuperInfectionSnapPointManager>(includeInactive: true);

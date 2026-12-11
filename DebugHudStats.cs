@@ -453,10 +453,9 @@ public class DebugHudStats : MonoBehaviour
 			}
 			text.SetText(_builder);
 		}
-		_updateTimer = 0f;
 		if (_buttonDown && _currentState != State.RecordingMode)
 		{
-			_btnDownTime += Time.deltaTime / delayUpdateRate;
+			_btnDownTime += _updateTimer + Time.deltaTime;
 			if (_btnDownTime >= 15f)
 			{
 				base.gameObject.SetActive(value: false);
@@ -464,6 +463,7 @@ public class DebugHudStats : MonoBehaviour
 			dismiss.SetText("let go of that button in the next {0:1} seconds or the debug hud will vanish forever", 15f - _btnDownTime);
 		}
 		SetActiveIfChanged(dismiss.gameObject, _buttonDown && _currentState != State.RecordingMode && _btnDownTime > 5f);
+		_updateTimer = 0f;
 	}
 
 	private static void SetActiveIfChanged(GameObject go, bool active)

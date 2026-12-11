@@ -188,8 +188,9 @@ public class MedalClipRelay : MonoBehaviour, IGorillaSliceableSimple
 			{
 				if (_clips.ContainsKey(clipStreak.Key) && clipStreak.Value.occurances >= clipStreak.Value.reqOccurances)
 				{
-					int duration = Mathf.CeilToInt(clipStreak.Value.lastOccuranceTime - clipStreak.Value.firstOccuranceTime + (float)_clips[clipStreak.Key].CaptureDelayMs / 1000f - clipStreak.Value.reqTimeWindow);
-					UnityWebRequest unityWebRequest = UnityWebRequest.Post(_url, MedalClip.GetPayload(_clips[clipStreak.Key].EventId, _clips[clipStreak.Key].EventName, duration, _clips[clipStreak.Key].CaptureDelayMs), "application/json; charset=utf-8");
+					int duration = Mathf.CeilToInt(10f + (clipStreak.Value.lastOccuranceTime - clipStreak.Value.firstOccuranceTime));
+					string payload = MedalClip.GetPayload(_clips[clipStreak.Key].EventId, _clips[clipStreak.Key].EventName, duration, 0);
+					UnityWebRequest unityWebRequest = UnityWebRequest.Post(_url, payload, "application/json; charset=utf-8");
 					unityWebRequest.SetRequestHeader("publicKey", _APIKey);
 					unityWebRequest.SendWebRequest();
 				}

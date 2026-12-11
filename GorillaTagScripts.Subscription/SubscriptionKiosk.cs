@@ -23,6 +23,7 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 		SubscriptionPurchaseResult,
 		FeatureToggles,
 		SubscriptionSteamWarning,
+		VIMGiftSubs,
 		None
 	}
 
@@ -58,6 +59,16 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 	private float videoViewableDist = 15f;
 
 	[SerializeField]
+	private bool playVideoAudio = true;
+
+	[SerializeField]
+	private bool muteAfterFirstLoopOnlyForSubscribers = true;
+
+	[SerializeField]
+	[Min(0f)]
+	private float videoStartOffsetSeconds;
+
+	[SerializeField]
 	private ObservableBehaviorRule defaultObservableRule;
 
 	[SerializeField]
@@ -81,6 +92,9 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	[SerializeField]
 	private GameObject mainMenuSubscribedScreen;
+
+	[SerializeField]
+	private GameObject vimGiftSubsScreen;
 
 	[Space]
 	[SerializeField]
@@ -107,10 +121,6 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	[SerializeField]
 	private GameObject featureTogglesScreen;
-
-	private List<SITouchscreenButtonContainer> toggleButtonContainers;
-
-	private Dictionary<ScreenState, GameObject> screensByState;
 
 	[SerializeField]
 	private TextMeshPro subMenuPlayerName;
@@ -145,9 +155,9 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 	[SerializeField]
 	private TextMeshPro purchaseResultText;
 
-	private ScreenState currentState = ScreenState.WaitingForScan;
+	private Dictionary<ScreenState, GameObject> screensByState;
 
-	private ScreenState lastState;
+	private ScreenState currentState = ScreenState.WaitingForScan;
 
 	private PurchaseResult lastPurchase;
 
@@ -157,27 +167,115 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	private void Awake()
 	{
-		toggleButtonContainers = new List<SITouchscreenButtonContainer>(GetComponentsInChildren<SITouchscreenButtonContainer>(includeInactive: true));
-		for (int num = toggleButtonContainers.Count - 1; num >= 0; num--)
+		screensByState = new Dictionary<ScreenState, GameObject>
 		{
-			if (toggleButtonContainers[num].button.buttonMode != SITouchscreenButton.ButtonMode.Toggle)
 			{
-				toggleButtonContainers.RemoveAt(num);
+				ScreenState.SafeAccount,
+				safeAccountScreen
+			},
+			{
+				ScreenState.WaitingForScan,
+				waitingForScanScreen
+			},
+			{
+				ScreenState.Scanning,
+				scanningScreen
+			},
+			{
+				ScreenState.SubscriptionStatusUnknown,
+				subStatusUnknownScreen
+			},
+			{
+				ScreenState.MainMenuSubscribed,
+				mainMenuSubscribedScreen
+			},
+			{
+				ScreenState.MainMenuUnsubscribed,
+				mainMenuUnsubscribedScreen
+			},
+			{
+				ScreenState.SubscriptionData,
+				subDataScreen
+			},
+			{
+				ScreenState.PurchaseSubscription,
+				purchaseSubScreen
+			},
+			{
+				ScreenState.SubscriptionPurchaseInProgress,
+				purchaseProgressScreen
+			},
+			{
+				ScreenState.SubscriptionPurchaseResult,
+				purchaseResultScreen
+			},
+			{
+				ScreenState.FeatureToggles,
+				featureTogglesScreen
+			},
+			{
+				ScreenState.SubscriptionSteamWarning,
+				steamComingSoon
+			},
+			{
+				ScreenState.VIMGiftSubs,
+				vimGiftSubsScreen
+			}
+		};
+		if (playVideoAudio)
+		{
+			subsVideoPlayer.loopPointReached += OnVideoLooped;
+		}
+		else
+		{
+			MuteVideoAudio();
+		}
+		subsVideoPlayer.prepareCompleted += OnVideoPrepared;
+	}
+
+	private void OnDestroy()
+	{
+		subsVideoPlayer.loopPointReached -= OnVideoLooped;
+		subsVideoPlayer.prepareCompleted -= OnVideoPrepared;
+	}
+
+	private void OnVideoPrepared(VideoPlayer player)
+	{
+		if (!(videoStartOffsetSeconds <= 0f) && !(player.length <= 0.0))
+		{
+			player.time = (double)videoStartOffsetSeconds % player.length;
+		}
+	}
+
+	private void OnVideoLooped(VideoPlayer player)
+	{
+		if (!muteAfterFirstLoopOnlyForSubscribers || SubscriptionManager.IsLocalSubscribed())
+		{
+			subsVideoPlayer.loopPointReached -= OnVideoLooped;
+			MuteVideoAudio();
+		}
+	}
+
+	private void MuteVideoAudio()
+	{
+		for (ushort num = 0; num < subsVideoPlayer.controlledAudioTrackCount; num++)
+		{
+			switch (subsVideoPlayer.audioOutputMode)
+			{
+			case VideoAudioOutputMode.AudioSource:
+			{
+				AudioSource targetAudioSource = subsVideoPlayer.GetTargetAudioSource(num);
+				if (targetAudioSource != null)
+				{
+					targetAudioSource.mute = true;
+				}
+				break;
+			}
+			case VideoAudioOutputMode.Direct:
+				subsVideoPlayer.SetDirectAudioMute(num, mute: true);
+				break;
 			}
 		}
-		screensByState = new Dictionary<ScreenState, GameObject>();
-		screensByState.Add(ScreenState.SafeAccount, safeAccountScreen);
-		screensByState.Add(ScreenState.WaitingForScan, waitingForScanScreen);
-		screensByState.Add(ScreenState.Scanning, scanningScreen);
-		screensByState.Add(ScreenState.SubscriptionStatusUnknown, subStatusUnknownScreen);
-		screensByState.Add(ScreenState.MainMenuSubscribed, mainMenuSubscribedScreen);
-		screensByState.Add(ScreenState.MainMenuUnsubscribed, mainMenuUnsubscribedScreen);
-		screensByState.Add(ScreenState.SubscriptionData, subDataScreen);
-		screensByState.Add(ScreenState.PurchaseSubscription, purchaseSubScreen);
-		screensByState.Add(ScreenState.SubscriptionPurchaseInProgress, purchaseProgressScreen);
-		screensByState.Add(ScreenState.SubscriptionPurchaseResult, purchaseResultScreen);
-		screensByState.Add(ScreenState.FeatureToggles, featureTogglesScreen);
-		screensByState.Add(ScreenState.SubscriptionSteamWarning, steamComingSoon);
 	}
 
 	private void OnEnable()
@@ -242,12 +340,11 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	private void UpdateState(ScreenState newState)
 	{
-		lastState = currentState;
-		currentState = newState;
-		if (lastState == currentState)
+		if (currentState == newState)
 		{
 			return;
 		}
+		currentState = newState;
 		ActivateScreen(currentState);
 		switch (currentState)
 		{
@@ -262,7 +359,7 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 			break;
 		case ScreenState.FeatureToggles:
 		{
-			FeatureTogglesScreen component = screensByState[ScreenState.FeatureToggles].GetComponent<FeatureTogglesScreen>();
+			FeatureTogglesScreen component = featureTogglesScreen.GetComponent<FeatureTogglesScreen>();
 			if ((object)component != null)
 			{
 				component.enabled = true;
@@ -270,9 +367,6 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 			}
 			break;
 		}
-		case ScreenState.WaitingForScan:
-		case ScreenState.Scanning:
-		case ScreenState.SubscriptionStatusUnknown:
 		case ScreenState.PurchaseSubscription:
 		case ScreenState.SubscriptionPurchaseInProgress:
 		case ScreenState.SubscriptionPurchaseResult:
@@ -282,9 +376,9 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	private void ActivateScreen(ScreenState activeScreen)
 	{
-		foreach (KeyValuePair<ScreenState, GameObject> item in screensByState)
+		foreach (var (screenState2, gameObject2) in screensByState)
 		{
-			item.Value.SetActive(item.Key == activeScreen);
+			gameObject2.SetActive(screenState2 == activeScreen);
 		}
 	}
 
@@ -307,7 +401,7 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 				UpdateState(ScreenState.SubscriptionData);
 				break;
 			case SITouchscreenButton.SITouchscreenButtonType.PageSelect:
-				UpdateState(ScreenState.FeatureToggles);
+				UpdateState(ScreenStateForPageSelectData(data));
 				break;
 			}
 			break;
@@ -361,9 +455,18 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 		}
 	}
 
+	private static ScreenState ScreenStateForPageSelectData(int data)
+	{
+		return data switch
+		{
+			0 => ScreenState.FeatureToggles, 
+			1 => ScreenState.VIMGiftSubs, 
+			_ => throw new NotImplementedException(), 
+		};
+	}
+
 	public void TouchscreenToggleButtonPressed(SITouchscreenButton.SITouchscreenButtonType buttonType, int data, int actorNr, bool isToggledOn)
 	{
-		_ = NetworkSystem.Instance.LocalPlayer.ActorNumber;
 	}
 
 	public void OnToggleFeaturesExitButtonPressed(SITouchscreenButton.SITouchscreenButtonType buttonType, int data, int actorNr)
@@ -374,37 +477,9 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 		}
 	}
 
-	private void UpdateToggleButtonState(int buttonData, bool state)
-	{
-		foreach (SITouchscreenButtonContainer toggleButtonContainer in toggleButtonContainers)
-		{
-			if (toggleButtonContainer.button.data == buttonData)
-			{
-				toggleButtonContainer.button.SetToggleState(state, invokeEvent: true);
-				break;
-			}
-		}
-	}
-
-	private bool GetSubscriptionFeatureState(int buttonData)
-	{
-		switch (buttonData)
-		{
-		case 0:
-			return SubscriptionManager.GetSubscriptionSettingBool(SubscriptionManager.SubscriptionFeatures.GoldenName);
-		case 1:
-			return SubscriptionManager.GetSubscriptionSettingBool(SubscriptionManager.SubscriptionFeatures.IOBT);
-		case 2:
-			return SubscriptionManager.GetSubscriptionSettingBool(SubscriptionManager.SubscriptionFeatures.HandTracking);
-		default:
-			Debug.Log($"Getting current state for subscription kiosk {buttonData}");
-			return false;
-		}
-	}
-
 	public void UpdateGoldNameTag(bool state)
 	{
-		ToggleSubscriptionSettingValue(SubscriptionManager.SubscriptionFeatures.GoldenName, state);
+		SetSubscriptionSetting(SubscriptionManager.SubscriptionFeatures.GoldenName, state);
 		VRRig.LocalRig.OnSubscriptionData();
 		if (GorillaScoreboardTotalUpdater.instance != null)
 		{
@@ -414,7 +489,7 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	public void UpdateIOTBExperimentalFeature(bool state)
 	{
-		ToggleSubscriptionSettingValue(SubscriptionManager.SubscriptionFeatures.IOBT, state);
+		SetSubscriptionSetting(SubscriptionManager.SubscriptionFeatures.IOBT, state);
 		if (GorillaIK.playerIK != null)
 		{
 			GorillaIK.playerIK.DelayedUpdateIK(state);
@@ -423,10 +498,15 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 
 	public void UpdateHandTrackingExperimentalFeature(bool state)
 	{
-		ToggleSubscriptionSettingValue(SubscriptionManager.SubscriptionFeatures.HandTracking, state);
+		SetSubscriptionSetting(SubscriptionManager.SubscriptionFeatures.HandTracking, state);
 	}
 
-	private void ToggleSubscriptionSettingValue(SubscriptionManager.SubscriptionFeatures feature, bool state)
+	public void EnableVIMGiftingWatch(bool state)
+	{
+		VIMGiftWatch.Toggle(state);
+	}
+
+	private static void SetSubscriptionSetting(SubscriptionManager.SubscriptionFeatures feature, bool state)
 	{
 		SubscriptionManager.SetSubscriptionSettingValue(feature, state ? 1 : 0);
 	}
@@ -435,10 +515,6 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 	{
 		subMenuPlayerName.text = NetworkSystem.Instance.LocalPlayer.SanitizedNickName;
 		subMenuDaysAccrued.text = SubscriptionManager.GetSubscriptionDetails().daysAccrued.ToString();
-		foreach (SITouchscreenButtonContainer toggleButtonContainer in toggleButtonContainers)
-		{
-			UpdateToggleButtonState(toggleButtonContainer.data, GetSubscriptionFeatureState(toggleButtonContainer.data));
-		}
 	}
 
 	private void UpdateUnsubscribedMenu()
@@ -468,22 +544,13 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 	private void UpdatePurchaseResultScreen(PurchaseResult result)
 	{
 		lastPurchase = result;
-		string result2 = "";
-		switch (result)
+		var (key, defaultResult) = result switch
 		{
-		case PurchaseResult.Success:
-			result2 = "SUBSCRIPTION SUCCESSFUL! WELCOME TO THE FAN CLUB, YOU ARE NOW A VERY IMPORTANT MONKE (V.I.M.)!";
-			LocalisationManager.TryGetKeyForCurrentLocale("SUBKIOSKPURCHASE_SUCCESS", out result2, result2);
-			break;
-		case PurchaseResult.Failure:
-			result2 = "PURCHASE FAILED! WE'RE NOT SURE WHAT HAPPENED, BUT PLEASE CHECK YOUR INFORMATION, OR TRY AGAIN LATER. IF IT LOOKED LIKE THE PURCHASE SHOULD HAVE SUCCEEDED, TRY RESTARTING THE GAME.";
-			LocalisationManager.TryGetKeyForCurrentLocale("SUBKIOSKPURCHASE_FAIL", out result2, result2);
-			break;
-		case PurchaseResult.Cancel:
-			result2 = "PURCHASE CANCELED! WE'LL BE HERE IF YOU CHANGE YOUR MIND!";
-			LocalisationManager.TryGetKeyForCurrentLocale("SUBKIOSKPURCHASE_CANCEL", out result2, result2);
-			break;
-		}
+			PurchaseResult.Success => ("SUBKIOSKPURCHASE_SUCCESS", "SUBSCRIPTION SUCCESSFUL! WELCOME TO THE FAN CLUB, YOU ARE NOW A VERY IMPORTANT MONKE (V.I.M.)!"), 
+			PurchaseResult.Cancel => ("SUBKIOSKPURCHASE_CANCEL", "PURCHASE CANCELED! WE'LL BE HERE IF YOU CHANGE YOUR MIND!"), 
+			_ => ("SUBKIOSKPURCHASE_FAIL", "PURCHASE FAILED! WE'RE NOT SURE WHAT HAPPENED, BUT PLEASE CHECK YOUR INFORMATION, OR TRY AGAIN LATER. IF IT LOOKED LIKE THE PURCHASE SHOULD HAVE SUCCEEDED, TRY RESTARTING THE GAME."), 
+		};
+		LocalisationManager.TryGetKeyForCurrentLocale(key, out var result2, defaultResult);
 		purchaseResultText.text = result2;
 	}
 
@@ -528,21 +595,24 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 				UpdateState(ScreenState.SubscriptionData);
 			}
 		}
-		subsVideoPlayer.clip = defaultVideoClip;
-	}
-
-	private void UpdateSubsVideo()
-	{
-		if (SubscriptionManager.IsLocalSubscribed())
-		{
-			subsVideoObservable.ObservableBehaviorRule = defaultObservableRule;
-			subsVideoPlayer.clip = defaultVideoClip;
-		}
 		else
 		{
-			subsVideoPlayer.clip = steamSubsVideoClip;
-			subsVideoObservable.ObservableBehaviorRule = steamObservableRule;
+			ScreenState screenState = currentState;
+			if (screenState == ScreenState.MainMenuSubscribed || screenState == ScreenState.SubscriptionData)
+			{
+				UpdateState(ScreenState.MainMenuUnsubscribed);
+			}
 		}
+		switch (currentState)
+		{
+		case ScreenState.MainMenuSubscribed:
+			UpdateSubscribedMenu();
+			break;
+		case ScreenState.SubscriptionData:
+			UpdateSubscriptionData();
+			break;
+		}
+		subsVideoPlayer.clip = defaultVideoClip;
 	}
 
 	public void SliceUpdate()
@@ -555,20 +625,15 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 		{
 			return;
 		}
-		Vector3 vector = VRRig.LocalRig.transform.position - base.transform.position;
-		float sqrMagnitude = vector.sqrMagnitude;
-		bool flag = Vector3.Dot(base.transform.forward, vector.normalized) > 0f && sqrMagnitude < videoViewableDist * videoViewableDist;
-		if (subsVideoPlayer.enabled)
+		Vector3 rhs = VRRig.LocalRig.transform.position - base.transform.position;
+		bool flag = Vector3.Dot(base.transform.forward, rhs) > 0f && rhs.sqrMagnitude < videoViewableDist * videoViewableDist;
+		if (subsVideoPlayer.enabled != flag)
 		{
-			if (!flag)
+			subsVideoPlayer.enabled = flag;
+			if (flag)
 			{
-				subsVideoPlayer.enabled = false;
+				subsVideoPlayer.Play();
 			}
-		}
-		else if (flag)
-		{
-			subsVideoPlayer.enabled = true;
-			subsVideoPlayer.Play();
 		}
 	}
 

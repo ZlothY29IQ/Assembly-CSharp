@@ -122,7 +122,7 @@ public class KIDUIScrollbar : Scrollbar, IPointerEnterHandler, IEventSystemHandl
 		_currentPointerData = eventData;
 		if (IsInteractable() && InputModule != null && InputModule.GetInteractor(eventData.pointerId) is XRRayInteractor xRRayInteractor)
 		{
-			xRRayInteractor.xrController.SendHapticImpulse(_highlightedVibrationStrength, _highlightedVibrationDuration);
+			xRRayInteractor.SendHapticImpulse(_highlightedVibrationStrength, _highlightedVibrationDuration);
 		}
 	}
 

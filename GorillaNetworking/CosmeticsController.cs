@@ -471,7 +471,11 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 			CosmeticItem parentItem = items[slotIndex];
 			string itemNameFromDisplayName2 = instance.GetItemNameFromDisplayName(parentItem.displayName);
 			BodyDockPositions.DropPositions dropPositions = CosmeticSlotToDropPosition((CosmeticSlots)slotIndex);
-			if ((parentItem.itemCategory != CosmeticCategory.None && !CompareCategoryToSavedCosmeticSlots(parentItem.itemCategory, (CosmeticSlots)slotIndex)) || (parentItem.isHoldable && dropPositions == BodyDockPositions.DropPositions.None))
+			if (parentItem.itemCategory != CosmeticCategory.None && !CompareCategoryToSavedCosmeticSlots(parentItem.itemCategory, (CosmeticSlots)slotIndex))
+			{
+				parentItem = instance.nullItem;
+			}
+			if (parentItem.isHoldable && dropPositions == BodyDockPositions.DropPositions.None)
 			{
 				return;
 			}
@@ -1142,6 +1146,8 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 
 	public static Action<string, string> PushTerminalMessage;
 
+	public const byte RefreshPlayerCosmeticsEventCode = 199;
+
 	public Action V2_OnGetCosmeticsPlayFabCatalogData_PostSuccess;
 
 	public Action OnGetCurrency;
@@ -1277,6 +1283,11 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 
 	[NonSerialized]
 	public CosmeticItem tryOnCollectableItem;
+
+	[NonSerialized]
+	public readonly List<CosmeticItem> tryOnCollectableItems = new List<CosmeticItem>();
+
+	private bool applyingSetToTryOn;
 
 	public string concatStringCosmeticsAllowed = "";
 
@@ -1763,13 +1774,22 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		if (rig.isLocal)
 		{
 			instance.BuildCanonicalCollectableOrder(parentItem.itemName, scratchCanonicalCollectables);
-			CosmeticItem cosmeticItem = instance.tryOnCollectableItem;
-			flag = !cosmeticItem.isNullItem && cosmeticItem.IsCollectableOf(parentItem.itemName) && VRRig.LocalRig != null && VRRig.LocalRig.inTryOnRoom;
+			if (VRRig.LocalRig != null && VRRig.LocalRig.inTryOnRoom)
+			{
+				foreach (CosmeticItem tryOnCollectableItem in instance.tryOnCollectableItems)
+				{
+					if (tryOnCollectableItem.IsCollectableOf(parentItem.itemName))
+					{
+						flag = true;
+						break;
+					}
+				}
+			}
 			for (int i = 0; i < scratchCanonicalCollectables.Count; i++)
 			{
 				CosmeticItem item = scratchCanonicalCollectables[i];
 				bool num = instance.IsOwnedByPlayFabID(item.itemName);
-				bool flag2 = flag && item.itemName == cosmeticItem.itemName;
+				bool flag2 = flag && instance.IsTryingOnCollectable(item.itemName);
 				if (num || flag2)
 				{
 					list.Add(item);
@@ -1931,33 +1951,47 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		CreatorCodes.Initialize();
 	}
 
-	private void ApplyCosmeticAutoGrant(string itemId, List<ItemInstance> inventory)
+	private bool ApplyCosmeticAutoGrant(string itemId, List<ItemInstance> inventory)
 	{
 		if (GorillaTagger.Instance != null && GorillaTagger.Instance.offlineVRRig != null)
 		{
 			GorillaTagger.Instance.offlineVRRig.AddCosmetic(itemId);
 		}
-		if ((inventory != null && inventory.Exists((ItemInstance item) => item.ItemId == itemId)) || GorillaServer.Instance == null || !cosmeticAutoGrantClaimsRequested.Add(itemId))
+		if (inventory != null && inventory.Exists((ItemInstance item) => item.ItemId == itemId))
+		{
+			return false;
+		}
+		if (GorillaServer.Instance != null)
+		{
+			return cosmeticAutoGrantClaimsRequested.Add(itemId);
+		}
+		return false;
+	}
+
+	private void ClaimCosmeticAutoGrants(List<string> itemIds)
+	{
+		if (itemIds.Count == 0 || GorillaServer.Instance == null)
 		{
 			return;
 		}
-		GorillaServer.Instance.ClaimItem(itemId, delegate(GorillaServer.ClaimItemResponse response)
+		GorillaServer.Instance.ClaimItems(itemIds, delegate(GorillaServer.ClaimItemsResult result)
 		{
-			if (!response.granted)
+			foreach (string item in result.Refused)
 			{
-				Debug.LogError("CosmeticAutoGrant: server refused ClaimItem for " + itemId);
+				Debug.LogError("CosmeticAutoGrant: server refused ClaimItem for " + item);
 			}
-			else
+			foreach (KeyValuePair<string, string> error in result.Errors)
+			{
+				Debug.LogError("CosmeticAutoGrant: ClaimItem failed for " + error.Key + ": " + error.Value);
+				if (error.Value == null || !error.Value.Contains("PlayFabIdNotFound"))
+				{
+					cosmeticAutoGrantClaimsRequested.Remove(error.Key);
+				}
+			}
+			if (result.Granted.Count != 0)
 			{
 				UpdateMyCosmetics();
-				StartCoroutine(CheckIfMyCosmeticsUpdated(itemId));
-			}
-		}, delegate(string error)
-		{
-			Debug.LogError("CosmeticAutoGrant: ClaimItem failed for " + itemId + ": " + error);
-			if (error == null || !error.Contains("PlayFabIdNotFound"))
-			{
-				cosmeticAutoGrantClaimsRequested.Remove(itemId);
+				StartCoroutine(CheckIfMyCosmeticsUpdated(result.Granted[0]));
 			}
 		});
 	}
@@ -2214,7 +2248,20 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		if (hasInstance)
 		{
 			instance.tryOnCollectableItem = instance.nullItem;
+			instance.tryOnCollectableItems.Clear();
 		}
+	}
+
+	public bool IsTryingOnCollectable(string itemName)
+	{
+		for (int i = 0; i < tryOnCollectableItems.Count; i++)
+		{
+			if (tryOnCollectableItems[i].itemName == itemName)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void PrivApplyCosmeticItemToSet(CosmeticSet set, CosmeticItem newItem, bool isLeftHand, bool applyToPlayerPrefs, List<CosmeticSlots> appliedSlots)
@@ -2228,10 +2275,14 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 			if (set == tryOnSet)
 			{
 				tryOnCollectableItem = newItem;
+				if (!IsTryingOnCollectable(newItem.itemName))
+				{
+					tryOnCollectableItems.Add(newItem);
+				}
 			}
 			return;
 		}
-		if (set == tryOnSet)
+		if (set == tryOnSet && !applyingSetToTryOn)
 		{
 			ClearTryOnCollectable();
 		}
@@ -2332,6 +2383,12 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 					dictionary.Add(itemFromDict, value: false);
 				}
 			}
+			if (set == tryOnSet)
+			{
+				ClearTryOnCollectable();
+				applyingSetToTryOn = true;
+			}
+			try
 			{
 				foreach (KeyValuePair<CosmeticItem, bool> item in dictionary)
 				{
@@ -2349,6 +2406,14 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 				}
 				return;
 			}
+			finally
+			{
+				applyingSetToTryOn = false;
+			}
+		}
+		if (set == tryOnSet && newItem.itemCategory == CosmeticCategory.Collectable)
+		{
+			ClearTryOnCollectable();
 		}
 		PrivApplyCosmeticItemToSet(set, newItem, isLeftHand, applyToPlayerPrefs, outAppliedSlotsList);
 	}
@@ -3500,11 +3565,14 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		{
 			if (SubscriptionManager.LocalSubscriptionDataResolved)
 			{
+				SubscriptionManager.OnLocalSubscriptionDataResolved = (Action)Delegate.Remove(SubscriptionManager.OnLocalSubscriptionDataResolved, new Action(Initialize));
 				GetCosmeticsPlayFabCatalogData();
-				return;
 			}
-			SubscriptionManager.OnLocalSubscriptionDataResolved = (Action)Delegate.Remove(SubscriptionManager.OnLocalSubscriptionDataResolved, new Action(Initialize));
-			SubscriptionManager.OnLocalSubscriptionDataResolved = (Action)Delegate.Combine(SubscriptionManager.OnLocalSubscriptionDataResolved, new Action(Initialize));
+			else
+			{
+				SubscriptionManager.OnLocalSubscriptionDataResolved = (Action)Delegate.Remove(SubscriptionManager.OnLocalSubscriptionDataResolved, new Action(Initialize));
+				SubscriptionManager.OnLocalSubscriptionDataResolved = (Action)Delegate.Combine(SubscriptionManager.OnLocalSubscriptionDataResolved, new Action(Initialize));
+			}
 		}
 		else
 		{
@@ -3867,6 +3935,7 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 					}
 					DateTime playFabAccountCreationDate = PlayFabAuthenticator.instance.GetPlayFabAccountCreationDate();
 					int num5 = Mathf.RoundToInt((float)(GorillaComputer.instance.GetServerTime() - playFabAccountCreationDate).TotalDays);
+					List<string> list = new List<string>();
 					foreach (CosmeticAutoGrant cag in cosmeticAutoGrants)
 					{
 						searchIndex = allCosmetics.FindIndex((CosmeticItem x) => cag.cosmeticItem.info.playFabID == x.itemName);
@@ -3879,10 +3948,14 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 								{
 									unlockedCosmetics.Add(item);
 								}
-								ApplyCosmeticAutoGrant(item.itemName, result.Inventory);
+								if (ApplyCosmeticAutoGrant(item.itemName, result.Inventory))
+								{
+									list.Add(item.itemName);
+								}
 							}
 						}
 					}
+					ClaimCosmeticAutoGrants(list);
 					allCosmeticsDict_isInitialized = true;
 					allCosmeticsItemIDsfromDisplayNamesDict_isInitialized = true;
 					Dictionary<string, string> dictionary = new Dictionary<string, string>();
@@ -4131,7 +4204,7 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 
 	private void ProcessSteamCallback(MicroTxnAuthorizationResponse_t callBackResponse)
 	{
-		if (SubscriptionKiosk.ProcessingSubscriptionPurchase || GeodeAtm.ProcessingGeodePurchase)
+		if (SubscriptionKiosk.ProcessingSubscriptionPurchase || GeodeAtm.ProcessingGeodePurchase || VIMGiftWatch.ProcessingGiftPurchase)
 		{
 			return;
 		}
@@ -4829,9 +4902,9 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 			{
 				await Task.Yield();
 			}
-			maxOutfits = (SubscriptionManager.IsLocalSubscribed() ? outfitSystemConfig.subscriberMaxOutfits : outfitSystemConfig.nonSubscriberMaxOutfits);
 			if (!loadedSavedOutfits && !loadOutfitsInProgress)
 			{
+				maxOutfits = GetMaxOutfitsForSubscription();
 				loadOutfitsInProgress = true;
 				savedOutfits = new CosmeticSet[maxOutfits];
 				savedColors = new Vector3[maxOutfits];
@@ -4909,7 +4982,36 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		UpdateMonkeColor(savedColors[selectedOutfit], saveToPrefs: true);
 		loadedSavedOutfits = true;
 		loadOutfitsInProgress = false;
+		SubscriptionManager.OnLocalSubscriptionData = (Action)Delegate.Remove(SubscriptionManager.OnLocalSubscriptionData, new Action(GrowOutfitSlotsForSubscription));
+		SubscriptionManager.OnLocalSubscriptionData = (Action)Delegate.Combine(SubscriptionManager.OnLocalSubscriptionData, new Action(GrowOutfitSlotsForSubscription));
+		GrowOutfitSlotsForSubscription();
 		OnOutfitsUpdated?.Invoke();
+	}
+
+	private int GetMaxOutfitsForSubscription()
+	{
+		if (!SubscriptionManager.IsLocalSubscribed())
+		{
+			return outfitSystemConfig.nonSubscriberMaxOutfits;
+		}
+		return outfitSystemConfig.subscriberMaxOutfits;
+	}
+
+	private void GrowOutfitSlotsForSubscription()
+	{
+		if (!(this == null) && loadedSavedOutfits && savedOutfits != null)
+		{
+			int maxOutfitsForSubscription = GetMaxOutfitsForSubscription();
+			int num = savedOutfits.Length;
+			if (maxOutfitsForSubscription > num)
+			{
+				Array.Resize(ref savedOutfits, maxOutfitsForSubscription);
+				Array.Resize(ref savedColors, maxOutfitsForSubscription);
+				maxOutfits = maxOutfitsForSubscription;
+				StringToOutfits(outfitStringMothership, num);
+				OnOutfitsUpdated?.Invoke();
+			}
+		}
 	}
 
 	private void UpdateMonkeColor(Vector3 col, bool saveToPrefs)
@@ -4923,7 +5025,7 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		{
 			OnPlayerColorSet(num, num2, num3);
 		}
-		if (NetworkSystem.Instance.InRoom)
+		if (NetworkSystem.Instance.InRoom && GorillaTagger.Instance != null && GorillaTagger.Instance.myVRRig != null)
 		{
 			GorillaTagger.Instance.myVRRig.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, num, num2, num3);
 		}
@@ -5000,9 +5102,9 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		return sb.ToString();
 	}
 
-	private void ClearOutfits()
+	private void ClearOutfits(int firstSlot = 0)
 	{
-		for (int i = 0; i < savedOutfits.Length; i++)
+		for (int i = firstSlot; i < savedOutfits.Length; i++)
 		{
 			savedOutfits[i] = new CosmeticSet();
 			savedOutfits[i].ClearSet(nullItem);
@@ -5010,17 +5112,17 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		}
 	}
 
-	private void StringToOutfits(string response)
+	private void StringToOutfits(string response, int firstSlot = 0)
 	{
 		if (response.IsNullOrEmpty())
 		{
-			ClearOutfits();
+			ClearOutfits(firstSlot);
 			return;
 		}
 		try
 		{
 			string[] array = response.Split(outfitSystemConfig.outfitSeparator);
-			for (int i = 0; i < maxOutfits; i++)
+			for (int i = firstSlot; i < maxOutfits; i++)
 			{
 				savedOutfits[i] = new CosmeticSet();
 				if (i >= array.Length)
@@ -5045,7 +5147,7 @@ public class CosmeticsController : MonoBehaviour, IGorillaSliceableSimple, IBuil
 		catch (Exception ex)
 		{
 			GTDev.LogError("CosmeticsController StringToOutfit Error parsing " + ex.Message);
-			ClearOutfits();
+			ClearOutfits(firstSlot);
 		}
 	}
 }

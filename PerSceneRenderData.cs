@@ -23,6 +23,8 @@ public class PerSceneRenderData : MonoBehaviour
 
 	private readonly Dictionary<string, Texture2D> lightmapsCache = new Dictionary<string, Texture2D>(8);
 
+	private readonly List<string> _releaseLightmapNames = new List<string>(8);
+
 	private Dictionary<string, List<Action<Texture2D>>> _momentName_to_callbacks = new Dictionary<string, List<Action<Texture2D>>>(8);
 
 	private static readonly HashSet<PerSceneRenderData> _g_allScenesPopulateLightmaps_renderDatasHashSet = new HashSet<PerSceneRenderData>(32);
@@ -119,7 +121,14 @@ public class PerSceneRenderData : MonoBehaviour
 			resourceRequests.Add(timeOfDay, request);
 			request.completed += delegate
 			{
-				if (!(this == null))
+				if (this == null)
+				{
+					if (Application.isPlaying && request.asset != null)
+					{
+						Resources.UnloadAsset(request.asset);
+					}
+				}
+				else
 				{
 					lightmapsCache.Add(timeOfDay, (Texture2D)request.asset);
 					resourceRequests.Remove(timeOfDay);
@@ -149,6 +158,7 @@ public class PerSceneRenderData : MonoBehaviour
 		if (lightmapData.lightmapColor != null && lightmapData.lightmapDir != null && representativeRenderer.lightmapIndex >= 0 && representativeRenderer.lightmapIndex < lightmaps.Length)
 		{
 			lightmaps[representativeRenderer.lightmapIndex] = lightmapData;
+			ReleaseLightmapsExcept(fromTimeOfDay, toTimeOfDay);
 		}
 		lastLightmapIndex = representativeRenderer.lightmapIndex;
 		for (int i = 0; i < mRendererIndex; i++)
@@ -179,6 +189,42 @@ public class PerSceneRenderData : MonoBehaviour
 		}
 	}
 
+	private void ReleaseLightmapsExcept(string keepFromTimeOfDay, string keepToTimeOfDay)
+	{
+		if (!Application.isPlaying)
+		{
+			return;
+		}
+		_releaseLightmapNames.Clear();
+		foreach (string key in lightmapsCache.Keys)
+		{
+			if (key != keepFromTimeOfDay && key != keepToTimeOfDay)
+			{
+				_releaseLightmapNames.Add(key);
+			}
+		}
+		foreach (string releaseLightmapName in _releaseLightmapNames)
+		{
+			ReleaseLightmap(releaseLightmapName);
+		}
+		_releaseLightmapNames.Clear();
+	}
+
+	private void OnDestroy()
+	{
+		if (!Application.isPlaying)
+		{
+			return;
+		}
+		_releaseLightmapNames.Clear();
+		_releaseLightmapNames.AddRange(lightmapsCache.Keys);
+		foreach (string releaseLightmapName in _releaseLightmapNames)
+		{
+			ReleaseLightmap(releaseLightmapName);
+		}
+		_releaseLightmapNames.Clear();
+	}
+
 	private void TryGetLightmapOrAsyncLoad(string momentName, Action<Texture2D> callback)
 	{
 		if (singleLightmap != null)
@@ -206,7 +252,14 @@ public class PerSceneRenderData : MonoBehaviour
 		resourceRequests.Add(momentName, request);
 		request.completed += delegate
 		{
-			if (!(this == null) && !ApplicationQuittingState.IsQuitting)
+			if (this == null || ApplicationQuittingState.IsQuitting)
+			{
+				if (this == null && Application.isPlaying && request.asset != null)
+				{
+					Resources.UnloadAsset(request.asset);
+				}
+			}
+			else
 			{
 				Texture2D texture2D = (Texture2D)request.asset;
 				lightmapsCache.Add(momentName, texture2D);
@@ -353,6 +406,7 @@ public class PerSceneRenderData : MonoBehaviour
 				mRenderers[i].lightmapIndex = lastLightmapIndex;
 			}
 		}
+		ReleaseLightmapsExcept(_populateLightmaps_fromMomentName, _populateLightmaps_toMomentName);
 		OnPopulateToAndFromLightmapsCompleted?.Invoke(this);
 	}
 }

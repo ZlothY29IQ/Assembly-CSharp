@@ -1,11 +1,10 @@
 using System;
 using Cysharp.Threading.Tasks;
-using Photon.Pun;
 using Unity.Mathematics;
 using UnityEngine;
 using Voxels;
 
-public class RandomCarveableObject : NetworkComponent
+public class RandomCarveableObject : MonoBehaviour
 {
 	[SerializeField]
 	private Transform spawnPoint;
@@ -22,34 +21,16 @@ public class RandomCarveableObject : NetworkComponent
 	[SerializeField]
 	private GameObject spawnFX;
 
+	[Tooltip("Picks the prefab index. Set it to manual publish so clients only sync once the authority's world has reset.")]
 	[SerializeField]
-	private CallLimiter spamCheck = new CallLimiter(1, 1f);
-
-	[SerializeField]
-	private RigEventVolume proximityTrigger;
-
-	[SerializeField]
-	private GorillaPressableButton button;
-
-	private int _carveableIndex = -1;
-
-	private int _version;
+	private NetworkedIndexSelector selector;
 
 	private GameObject _carveable;
 
-	private int3[] _voxels;
-
 	private UnityEngine.BoundsInt _voxelBounds;
 
-	private bool _buttonConfigured;
-
-	private bool _canRequestNewCarveable;
-
-	private bool HasAuthority => VoxelManager.HasAuthority;
-
-	protected override void Start()
+	private void Awake()
 	{
-		base.Start();
 		if ((object)world == null)
 		{
 			world = GetComponentInParent<VoxelWorld>();
@@ -59,111 +40,25 @@ public class RandomCarveableObject : NetworkComponent
 		{
 			JamUtil.Destroy(spawnPoint.GetChild(num).gameObject);
 		}
-		proximityTrigger.OnCountChanged += OnPlayerCountChanged;
-		OnPlayerCountChanged();
-		Init();
-	}
-
-	private void OnDestroy()
-	{
-		proximityTrigger.OnCountChanged -= OnPlayerCountChanged;
-	}
-
-	private void Init()
-	{
-		if (HasAuthority)
-		{
-			SpawnRandomCarveable();
-		}
-		else if (_version != 0 && IsValidPrefab(_carveableIndex))
-		{
-			SpawnCarveable(_carveableIndex);
-		}
-	}
-
-	private void ClearWorld()
-	{
-		world.SetVoxels(world.WorldBounds, 0, materialId, immediate: false);
-	}
-
-	private void FillBounds()
-	{
-		SetBoundsDensity(byte.MaxValue);
-	}
-
-	private void SetBoundsDensity(byte density)
-	{
-		world.SetVoxels(_voxels, density, materialId, immediate: false);
+		selector.EntryCount = prefabs.Length;
 	}
 
 	private void SetCarveable(int index)
 	{
-		_carveableIndex = index;
 		for (int num = spawnPoint.childCount - 1; num >= 0; num--)
 		{
 			JamUtil.Destroy(spawnPoint.GetChild(num).gameObject);
 		}
-		_carveable = UnityEngine.Object.Instantiate(prefabs[_carveableIndex], spawnPoint.position, spawnPoint.rotation, spawnPoint);
+		_carveable = UnityEngine.Object.Instantiate(prefabs[index], spawnPoint.position, spawnPoint.rotation, spawnPoint);
 		_carveable.transform.localScale = Vector3.one;
 	}
 
-	private void OnPlayerCountChanged()
+	public void SpawnCarveable(int index)
 	{
-		SetCanRequestNewCarveable(proximityTrigger.RigCount == 0);
+		SpawnCarveableAsync(index).Forget();
 	}
 
-	private void SetCanRequestNewCarveable(bool active)
-	{
-		if (!_buttonConfigured || _canRequestNewCarveable != active)
-		{
-			button.isOn = active;
-			button.UpdateColor();
-			_buttonConfigured = true;
-			_canRequestNewCarveable = active;
-		}
-	}
-
-	public void RequestSpawnRandomCarveable()
-	{
-		if (_canRequestNewCarveable)
-		{
-			Debug.Log("RequestSpawnRandomCarveable()");
-			if (HasAuthority)
-			{
-				SpawnRandomCarveable();
-			}
-			else
-			{
-				base.GetView.RPC("RPC_SpawnRandomCarveable", RpcTarget.MasterClient);
-			}
-		}
-	}
-
-	private bool IsValidAuthorityRPC(PhotonMessageInfo info)
-	{
-		if (VoxelManager.HasAuthority)
-		{
-			return spamCheck.CheckCallTime(Time.unscaledTime);
-		}
-		return false;
-	}
-
-	[PunRPC]
-	public void RPC_SpawnRandomCarveable(PhotonMessageInfo info)
-	{
-		MonkeAgent.IncrementRPCCall(info, "RPC_SpawnRandomCarveable");
-		if (IsValidAuthorityRPC(info))
-		{
-			SpawnRandomCarveable();
-		}
-	}
-
-	private void SpawnRandomCarveable()
-	{
-		SpawnCarveable(UnityEngine.Random.Range(0, prefabs.Length));
-	}
-
-	private async void SpawnCarveable(int index)
+	private async UniTaskVoid SpawnCarveableAsync(int index)
 	{
 		_ = 1;
 		try
@@ -181,11 +76,11 @@ public class RandomCarveableObject : NetworkComponent
 			await UniTask.WaitUntil(() => world.BoundsChunksLoaded(world.WorldBounds), PlayerLoopTiming.PostLateUpdate);
 			_carveable.gameObject.SetActive(value: true);
 			spawnFX.SetActive(value: true);
-			if (HasAuthority)
+			if (selector.HasAuthority)
 			{
-				IncrementVersion();
+				selector.Publish();
 			}
-			else
+			else if (!VoxelManager.HasAuthority)
 			{
 				VoxelManager.RequestWorldState(world);
 			}
@@ -196,11 +91,6 @@ public class RandomCarveableObject : NetworkComponent
 		}
 	}
 
-	private void IncrementVersion()
-	{
-		_version++;
-	}
-
 	private bool IsValidPrefab(int index)
 	{
 		if (index >= 0)
@@ -208,35 +98,5 @@ public class RandomCarveableObject : NetworkComponent
 			return index < prefabs.Length;
 		}
 		return false;
-	}
-
-	protected override void WriteDataPUN(PhotonStream stream, PhotonMessageInfo info)
-	{
-		stream.SendNext(_carveableIndex);
-		stream.SendNext(_version);
-	}
-
-	protected override void ReadDataPUN(PhotonStream stream, PhotonMessageInfo info)
-	{
-		if (info.Sender == info.photonView.Owner)
-		{
-			int num = (int)stream.ReceiveNext();
-			int num2 = (int)stream.ReceiveNext();
-			if (_carveableIndex != num || _version != num2)
-			{
-				OnStateChange(num, num2);
-			}
-		}
-	}
-
-	public void OnStateChange(int newIndex, int newVersion)
-	{
-		_carveableIndex = newIndex;
-		_version = newVersion;
-		IsValidPrefab(_carveableIndex);
-		if (IsValidPrefab(_carveableIndex))
-		{
-			SpawnCarveable(_carveableIndex);
-		}
 	}
 }

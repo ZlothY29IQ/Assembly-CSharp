@@ -29,6 +29,171 @@ namespace GorillaNetworking;
 
 public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 {
+	private enum BananaWarsEvent
+	{
+		None,
+		CheapGreen,
+		CheapGrosMichael,
+		CheapBlueJava,
+		BlueJavaHigh,
+		GoldenHigh,
+		Pickpocket,
+		Officers,
+		Slingshot,
+		GlowingBanana,
+		Backpack,
+		Crate,
+		CheapRed
+	}
+
+	private sealed class BananaWarsArea
+	{
+		public readonly float[] PriceScale;
+
+		private readonly float[] eventWeights;
+
+		public BananaWarsArea(float[] priceScale, params (BananaWarsEvent e, float weight)[] events)
+		{
+			PriceScale = priceScale;
+			eventWeights = new float[Enum.GetValues(typeof(BananaWarsEvent)).Length];
+			for (int i = 0; i < eventWeights.Length; i++)
+			{
+				eventWeights[i] = 1f;
+			}
+			for (int j = 0; j < events.Length; j++)
+			{
+				var (bananaWarsEvent, num) = events[j];
+				eventWeights[(int)bananaWarsEvent] = num;
+			}
+		}
+
+		public float EventWeight(BananaWarsEvent e)
+		{
+			return eventWeights[(int)e];
+		}
+	}
+
+	private readonly struct BananaWarsHelpPage
+	{
+		public readonly string Title;
+
+		public readonly string[] Points;
+
+		public readonly bool IsTable;
+
+		public BananaWarsHelpPage(string title, params string[] points)
+		{
+			Title = title;
+			Points = points;
+			IsTable = false;
+		}
+
+		private BananaWarsHelpPage(string title, bool isTable, string[] rows)
+		{
+			Title = title;
+			Points = rows;
+			IsTable = isTable;
+		}
+
+		public static BananaWarsHelpPage Table(string title, string[] rows)
+		{
+			return new BananaWarsHelpPage(title, isTable: true, rows);
+		}
+	}
+
+	private enum BananaWarsPage
+	{
+		Title,
+		Intro,
+		Market,
+		PickBuy,
+		PickSell,
+		Amount,
+		Jet,
+		LoanMonke,
+		Bank,
+		Message,
+		Question,
+		Chase,
+		GameOver,
+		HighScores,
+		Help,
+		ConfirmNewGame
+	}
+
+	private enum BananaWarsAmountAction
+	{
+		Buy,
+		Sell,
+		Borrow,
+		Repay,
+		Deposit,
+		Withdraw
+	}
+
+	private enum BananaWarsQuestion
+	{
+		Slingshot,
+		Backpack,
+		GlowingBanana,
+		Bandage
+	}
+
+	private struct BananaWarsRun
+	{
+		public int Score;
+
+		public int Days;
+
+		public long Money;
+	}
+
+	[Serializable]
+	private class BananaWarsSave
+	{
+		public int Version;
+
+		public int Day;
+
+		public int Location;
+
+		public long Cash;
+
+		public long Bank;
+
+		public long Debt;
+
+		public int Space;
+
+		public int Slingshots;
+
+		public int Damage;
+
+		public long[] Prices;
+
+		public int[] Held;
+
+		public bool ForecastReady;
+
+		public int[] Forecast;
+
+		public int[] Rumor;
+
+		public string Page;
+
+		public string AfterMessage;
+
+		public string Question;
+
+		public string Message;
+
+		public int Officers;
+
+		public string ChaseIntro;
+
+		public string ChaseResult;
+	}
+
 	public enum ComputerState
 	{
 		Startup,
@@ -52,7 +217,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		Redemption,
 		Language,
 		Snake,
-		Messages
+		Messages,
+		BananaWars
 	}
 
 	private enum NameCheckResult
@@ -72,6 +238,13 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		TooLate,
 		AlreadyGranted,
 		Success
+	}
+
+	public enum FailureScreen
+	{
+		Error,
+		Disconnected,
+		VersionMismatch
 	}
 
 	[Serializable]
@@ -195,6 +368,297 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			_context = context;
 		}
 	}
+
+	private static readonly GorillaKeyboardBindings[] BananaWarsSecretCode = new GorillaKeyboardBindings[3]
+	{
+		GorillaKeyboardBindings.option3,
+		GorillaKeyboardBindings.option3,
+		GorillaKeyboardBindings.option3
+	};
+
+	private static readonly string[] BananaWarsTitleBanana = new string[4] { " ___   _   _  _   _   _  _   _   ", "| _ ) /_\\ | \\| | /_\\ | \\| | /_\\  ", "| _ \\/ _ \\| .` |/ _ \\| .` |/ _ \\ ", "|___/_/ \\_\\_|\\_/_/ \\_\\_|\\_/_/ \\_\\" };
+
+	private static readonly string[] BananaWarsTitleWars = new string[4] { "__      ___   ___  ___ ", "\\ \\    / /_\\ | _ \\/ __|", " \\ \\/\\/ / _ \\|   /\\__ \\", "  \\_/\\_/_/ \\_\\_|_\\|___/" };
+
+	private static readonly string[] BananaWarsTitleArt = new string[8] { "  *", "   #*", "   # #", "   #  *", "  #  #", " *  #", "# #", "#*" };
+
+	private const string BananaWarsVersionText = "V1.0";
+
+	private const char BananaWarsBorderChar = '#';
+
+	private const int BananaWarsWidth = 42;
+
+	private const int BananaWarsRows = 13;
+
+	private const int BananaWarsDays = 30;
+
+	private const long BananaWarsStartCash = 2000L;
+
+	private const long BananaWarsStartDebt = 5000L;
+
+	private const int BananaWarsStartSpace = 100;
+
+	private const double BananaWarsDebtInterest = 1.1;
+
+	private const double BananaWarsBankInterest = 1.06;
+
+	private const long BananaWarsMostBorrow = 5000L;
+
+	private const int BananaWarsChaseMinBananas = 50;
+
+	private const int BananaWarsDamagePerHit = 3;
+
+	private const int BananaWarsMostDamage = 50;
+
+	private const long BananaWarsBandageCost = 1000L;
+
+	private const long BananaWarsBandageMinCash = 1200L;
+
+	private const long BananaWarsSlingshotCost = 400L;
+
+	private const long BananaWarsSlingshotMinCash = 500L;
+
+	private const int BananaWarsSlingshotSpace = 5;
+
+	private const long BananaWarsBackpackCost = 200L;
+
+	private const long BananaWarsBackpackMinCash = 300L;
+
+	private const int BananaWarsBackpackSpace = 10;
+
+	private const float BananaWarsRumorAccuracy = 0.7f;
+
+	private const int BananaWarsFindMinSpace = 8;
+
+	private const string BananaWarsBestScorePref = "bananaWarsBestScore";
+
+	private const string BananaWarsRunsPref = "bananaWarsRuns";
+
+	private const int BananaWarsMostRuns = 10;
+
+	private const string BananaWarsSavePref = "bananaWarsSave";
+
+	private const int BananaWarsSaveVersion = 1;
+
+	[Header("Banana Wars Sounds")]
+	[Tooltip("Banana Wars opens (the secret code is entered)")]
+	public AudioClip BananaWarsOpenClip;
+
+	[Tooltip("A new game starts")]
+	public AudioClip BananaWarsStartClip;
+
+	[Tooltip("Money goes out: buying bananas, paying the loan monke, putting money in the bank, or saying yes to an offer")]
+	public AudioClip BananaWarsBuyClip;
+
+	[Tooltip("Money comes in: selling bananas, borrowing from the loan monke or taking money out of the bank")]
+	public AudioClip BananaWarsSellClip;
+
+	[Tooltip("Arriving somewhere new with nothing happening there, or getting away from a chase")]
+	public AudioClip BananaWarsJetClip;
+
+	[Tooltip("Something happens on arrival: a price change, a theft, a find or an offer")]
+	public AudioClip BananaWarsEventClip;
+
+	[Tooltip("A chase starts")]
+	public AudioClip BananaWarsChaseClip;
+
+	[Tooltip("You get hit in a chase")]
+	public AudioClip BananaWarsHitClip;
+
+	[Tooltip("You tag an officer in a chase")]
+	public AudioClip BananaWarsTagClip;
+
+	[Tooltip("Something can't be done, e.g. not enough money or backpack space")]
+	public AudioClip BananaWarsErrorClip;
+
+	[Tooltip("The game ends")]
+	public AudioClip BananaWarsGameOverClip;
+
+	[Tooltip("The game ends with a new best score, instead of the game over sound")]
+	public AudioClip BananaWarsNewBestClip;
+
+	[Range(0f, 1f)]
+	public float BananaWarsSoundVolume = 0.5f;
+
+	private static readonly string[] BananaWarsBananas = new string[6] { "GOLDEN", "BLUE JAVA", "RED", "GROS MICHAEL", "CAVENDISH", "GREEN" };
+
+	private const int BananaWarsGolden = 0;
+
+	private const int BananaWarsBlueJava = 1;
+
+	private const int BananaWarsRed = 2;
+
+	private const int BananaWarsGrosMichael = 3;
+
+	private const int BananaWarsCavendish = 4;
+
+	private const int BananaWarsGreen = 5;
+
+	private static readonly string[] BananaWarsLocations = new string[6] { "FOREST", "CAVES", "CANYONS", "CITY", "BEACH", "MOUNTAINS" };
+
+	private const int BananaWarsHome = 0;
+
+	private static readonly BananaWarsEvent[] BananaWarsEventByRoll = new BananaWarsEvent[21]
+	{
+		BananaWarsEvent.None,
+		BananaWarsEvent.CheapGreen,
+		BananaWarsEvent.CheapGrosMichael,
+		BananaWarsEvent.CheapBlueJava,
+		BananaWarsEvent.BlueJavaHigh,
+		BananaWarsEvent.BlueJavaHigh,
+		BananaWarsEvent.GoldenHigh,
+		BananaWarsEvent.GoldenHigh,
+		BananaWarsEvent.Pickpocket,
+		BananaWarsEvent.Officers,
+		BananaWarsEvent.Officers,
+		BananaWarsEvent.Officers,
+		BananaWarsEvent.Slingshot,
+		BananaWarsEvent.Slingshot,
+		BananaWarsEvent.GlowingBanana,
+		BananaWarsEvent.Backpack,
+		BananaWarsEvent.Crate,
+		BananaWarsEvent.CheapRed,
+		BananaWarsEvent.None,
+		BananaWarsEvent.None,
+		BananaWarsEvent.None
+	};
+
+	private static readonly BananaWarsArea[] BananaWarsAreas = new BananaWarsArea[6]
+	{
+		new BananaWarsArea(BananaWarsPriceScale(), (BananaWarsEvent.Officers, 0.5f), (BananaWarsEvent.Pickpocket, 0.5f)),
+		new BananaWarsArea(BananaWarsPriceScale(0.8f), (BananaWarsEvent.Crate, 2f), (BananaWarsEvent.Pickpocket, 2f)),
+		new BananaWarsArea(BananaWarsPriceScale(1f, 1.15f), (BananaWarsEvent.BlueJavaHigh, 2f), (BananaWarsEvent.Officers, 1.5f)),
+		new BananaWarsArea(BananaWarsPriceScale(1.15f, 1.15f, 1.15f, 1.15f, 1.15f, 1.15f), (BananaWarsEvent.Pickpocket, 2f), (BananaWarsEvent.Slingshot, 1.5f), (BananaWarsEvent.Backpack, 2f)),
+		new BananaWarsArea(BananaWarsPriceScale(1f, 1f, 1f, 0.8f, 1f, 0.7f), (BananaWarsEvent.CheapGreen, 2f), (BananaWarsEvent.CheapGrosMichael, 2f), (BananaWarsEvent.GlowingBanana, 2f)),
+		new BananaWarsArea(BananaWarsPriceScale(1.1f), (BananaWarsEvent.GoldenHigh, 2f), (BananaWarsEvent.Officers, 0.5f))
+	};
+
+	private static readonly string[] BananaWarsSlingshotNames = new string[3] { "SLINGSHOT", "BANANA BLASTER", "SNOWBALL CANNON" };
+
+	private const string BananaWarsOfficerName = "OFFICER PEEL";
+
+	private static readonly int[] BananaWarsChaseSizes = new int[3] { 2, 4, 5 };
+
+	private static readonly (int MinScore, string Title)[] BananaWarsScoreTitles = new(int, string)[8]
+	{
+		(90, "BANANA KINGPIN"),
+		(75, "BANANA BARON"),
+		(60, "TOP BANANA"),
+		(45, "BUNCH BOSS"),
+		(30, "PEEL PUSHER"),
+		(15, "STREET MONKE"),
+		(1, "BANANA BUM"),
+		(0, "BROKE MONKE")
+	};
+
+	private static readonly BananaWarsHelpPage[] BananaWarsHelpPages = new BananaWarsHelpPage[9]
+	{
+		new BananaWarsHelpPage("HOW TO PLAY", "YOU OWE THE LOAN MONKE $5,000. YOU HAVE 30 DAYS TO GET AS RICH AS YOU CAN.", "BUY BANANAS CHEAP, JET TO ANOTHER MAP AND SELL THEM FOR MORE.", "EVERY JET TAKES A DAY. PRICES CHANGE EVERY TIME YOU ARRIVE.", "YOUR BACKPACK HOLDS 100 BANANAS TO START."),
+		new BananaWarsHelpPage("KEYS", "B: BUY   S: SELL   J: JET", "L: LOAN MONKE   K: BANK (FOREST ONLY)", "1-6: PICK A BANANA OR A PLACE", "TYPE AN AMOUNT (M FOR THE MOST), THEN ENTER", "DELETE: BACK, OR LEAVE. YOUR GAME SAVES EVERY TIME YOU ARRIVE.", "Q: THIS HELP, FROM THE TITLE OR THE MARKET"),
+		new BananaWarsHelpPage("MONEY", "YOUR DEBT GROWS 10% EVERY JET. $5,000 BECOMES OVER $80,000 BY DAY 30!", "THE BANK PAYS 6% EVERY JET, BUT BANKED MONEY CAN'T BUY BANANAS.", "THE LOAN MONKE LENDS UP TO $5,000 AT A TIME.", "SNEAKY MONKES CAN STEAL A THIRD OF YOUR CASH, BUT NEVER YOUR BANK."),
+		new BananaWarsHelpPage("DANGER", "CARRY 50+ BANANAS AND OFFICER PEEL MAY CHASE YOU.", "R: RUN (HALF THE TIME YOU GET AWAY). F: FIGHT, IF YOU HAVE A SLINGSHOT.", "EACH HIT IS 3 DAMAGE. 50 DAMAGE ENDS THE GAME.", "TAG THEM ALL AND YOU CAN BUY A BANDAGE TO HEAL."),
+		new BananaWarsHelpPage("EVENTS", "THE JET PAGE SHOWS RUMORS FOR EACH MAP. THEY'RE RIGHT 70% OF THE TIME.", "PRICE SPIKES AND CRASHES, OFFERS, FINDS AND THIEVES HAPPEN ON ARRIVAL.", "THE GLOWING BANANA CAN MAKE YOU RICH... OR END YOUR GAME."),
+		new BananaWarsHelpPage("AREAS", "FOREST: SAFE HOME, LOAN MONKE AND BANK", "CAVES: CHEAP GOLDEN, CRATES, THIEVES", "CANYONS: BLUE JAVA SELLS HIGH, OFFICERS", "CITY: HIGH PRICES, THIEVES, OFFERS", "BEACH: CHEAP GREEN AND GROS MICHAEL, GLOWING BANANAS", "MOUNTAINS: GOLDEN SELLS HIGH, FEW OFFICERS"),
+		new BananaWarsHelpPage("SCORING", "YOUR SCORE COMES FROM YOUR MONEY AFTER DEBT: CASH + BANK - DEBT.", "$100K SCORES 33, $1M SCORES 67 AND $10M SCORES 100/100.", "YOUR SCORE EARNS A TITLE, FROM BROKE MONKE UP TO BANANA KINGPIN (90+).", "BANANAS LEFT IN YOUR BACKPACK ARE WORTH NOTHING AT THE END!", "H ON THE TITLE SCREEN SHOWS YOUR BEST RUNS."),
+		BananaWarsHelpPage.Table("TITLES", GetBananaWarsScoreTitleTable()),
+		new BananaWarsHelpPage("TIPS", "PAY THE LOAN MONKE BACK AS SOON AS YOU CAN.", "GOLDEN AND BLUE JAVA SPIKES ARE WHERE THE BIG MONEY IS.", "BUY A SLINGSHOT BEFORE CARRYING 50+ BANANAS.", "BANK SPARE CASH IN THE FOREST TO KEEP IT SAFE.", "SELL EVERYTHING BEFORE DAY 30 ENDS!")
+	};
+
+	private static readonly string[] BananaWarsMarketHint = new string[3] { "B: BUY", "S: SELL", "J: JET" };
+
+	private static readonly string[] BananaWarsHomeHint = new string[2] { "L: LOAN", "K: BANK" };
+
+	private int _bananaWarsSecretCodeProgress;
+
+	private BananaWarsPage _bananaWarsPage;
+
+	private bool _bananaWarsInGame;
+
+	private int _bananaWarsDay;
+
+	private int _bananaWarsLocation;
+
+	private long _bananaWarsCash;
+
+	private long _bananaWarsBank;
+
+	private long _bananaWarsDebt;
+
+	private int _bananaWarsSpace;
+
+	private int _bananaWarsSlingshots;
+
+	private int _bananaWarsDamage;
+
+	private readonly long[] _bananaWarsPrices = new long[6];
+
+	private readonly int[] _bananaWarsHeld = new int[6];
+
+	private readonly int[] _bananaWarsForecast = new int[BananaWarsLocations.Length];
+
+	private readonly int[] _bananaWarsRumor = new int[BananaWarsLocations.Length];
+
+	private bool _bananaWarsForecastReady;
+
+	private BananaWarsAmountAction _bananaWarsAmountAction;
+
+	private int _bananaWarsAmountBanana;
+
+	private string _bananaWarsAmountText = string.Empty;
+
+	private string _bananaWarsMessage = string.Empty;
+
+	private BananaWarsPage _bananaWarsAfterMessage = BananaWarsPage.Market;
+
+	private BananaWarsQuestion _bananaWarsQuestion;
+
+	private string _bananaWarsStatus = string.Empty;
+
+	private int _bananaWarsOfficers;
+
+	private string _bananaWarsChaseIntro = string.Empty;
+
+	private string _bananaWarsChaseResult = string.Empty;
+
+	private string _bananaWarsEndReason = string.Empty;
+
+	private long _bananaWarsNetWorth;
+
+	private int _bananaWarsScore;
+
+	private int _bananaWarsBestScore = -1;
+
+	private bool _bananaWarsNewBest;
+
+	private List<BananaWarsRun> _bananaWarsRuns;
+
+	private bool _bananaWarsSaveLoaded;
+
+	private BananaWarsPage _bananaWarsResumePage = BananaWarsPage.Market;
+
+	private int _bananaWarsHelpPage;
+
+	private BananaWarsPage _bananaWarsHelpReturn;
+
+	private int _bananaWarsLastRunRank = -1;
+
+	private readonly string[] _bananaWarsRows = new string[13];
+
+	private readonly List<(int row, int start, int length)> _bananaWarsHighlights = new List<(int, int, int)>();
+
+	private readonly StringBuilder _bananaWarsScreen = new StringBuilder();
+
+	private readonly List<string> _bananaWarsWrapped = new List<string>();
+
+	private const int BananaWarsGlowingSleepDays = 3;
+
+	private const int BananaWarsGlowingRewindDays = 3;
+
+	private const int BananaWarsGlowingStrengthSpace = 50;
+
+	private const double BananaWarsScoreLowMoney = 10000.0;
+
+	private const double BananaWarsScoreTopMoney = 10000000.0;
 
 	private const string VERSION_MISMATCH_KEY = "VERSION_MISMATCH";
 
@@ -528,6 +992,12 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	public Material wrongVersionMaterial;
 
+	[Tooltip("The screen while there's no internet connection or the game needs updating (yellow). Bans and other errors use wrongVersionMaterial (red)")]
+	public Material disconnectedMaterial;
+
+	[Tooltip("Editor only: show the no-connection screen as if the internet connection was lost, until unticked")]
+	public bool disconnectedTest;
+
 	public MeshRenderer computerScreenRenderer;
 
 	public long startupMillis;
@@ -773,6 +1243,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	private int functionListTextMaxVisible = -1;
 
 	private string generalFailureText;
+
+	private FailureScreen generalFailureScreen;
 
 	public Action OnServerTimeUpdated;
 
@@ -1140,7 +1612,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private const int SnakeColumns = 42;
 
-	[Header("Snake")]
 	[Tooltip("Seconds per snake step at the start of a game")]
 	public float SnakeStartStepTime = 0.35f;
 
@@ -1301,6 +1772,23 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private char startupFaceEye = 'O';
 
+	[Tooltip("Art the start screen can show instead of the monkey face. Make and add more with Internal Tools/UI/Startup Screen Art Importer")]
+	public List<StartupScreenArt> startupArts = new List<StartupScreenArt>();
+
+	[Tooltip("Chance (0-1) that the start screen shows a random piece of year-round art (from startupArts) instead of the monkey face, rolled each time the start screen comes up. Seasonal art (e.g. the holidays') always shows during its dates instead")]
+	public float startupArtChance = 0.5f;
+
+	[Tooltip("Editor only: always show this art (its index in startupArts) whatever the date and chance. -1 for off")]
+	public int startupArtTest = -1;
+
+	private StartupScreenArt startupArt;
+
+	private bool startupArtPicked;
+
+	private int shownStartupArtFrame = -1;
+
+	private readonly List<StartupScreenArt> startupArtChoices = new List<StartupScreenArt>();
+
 	[Tooltip("Seconds between flashes of the start screen's press-key line")]
 	public float startupPressKeyFlashInterval = 3f;
 
@@ -1326,7 +1814,13 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private const string STARTUP_ROOM_IN_PRIVATE_KEY = "STARTUP_ROOM_IN_PRIVATE";
 
+	private const string STARTUP_ART_BY_KEY = "STARTUP_ART_BY";
+
+	private const string STARTUP_NEXT_ART_KEY = "STARTUP_NEXT_ART";
+
 	private bool startupShowRoomCode;
+
+	private static readonly string[] FailureArtDisconnected = new string[5] { "       .---.             .---.", "       |   |===       ===|   |", "-------|   |             |   |-------", "       |   |===       ===|   |", "       '---'             '---'" };
 
 	private readonly StringBuilder borderedScreen = new StringBuilder();
 
@@ -1342,6 +1836,16 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	};
 
 	private const string VISUALS_SCREEN_GOLD_NAME_TAG_KEY = "VISUALS_SCREEN_GOLD_NAME_TAG";
+
+	private const float InstrumentVolumeKeyScale = 50f;
+
+	private const float InstrumentVolumeDefaultKey = 5f;
+
+	private const float InstrumentVolumeMaxKey = 9f;
+
+	private const float InstrumentVolumeAtDefaultKey = 0.7f;
+
+	private static readonly float InstrumentVolumeCurvePower = Mathf.Log(1.4285715f) / Mathf.Log(1.8f);
 
 	private const string VOICE_CHAT_SCREEN_MUTE_ALL_KEY = "VOICE_CHAT_SCREEN_MUTE_ALL";
 
@@ -1375,6 +1879,22 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	[OnEnterPlay_SetNull]
 	private static Locale localisedTextCacheLocale;
+
+	private int BananaWarsBananasHeld
+	{
+		get
+		{
+			int num = 0;
+			int[] bananaWarsHeld = _bananaWarsHeld;
+			foreach (int num2 in bananaWarsHeld)
+			{
+				num += num2;
+			}
+			return num;
+		}
+	}
+
+	private int BananaWarsFreeSpace => _bananaWarsSpace - BananaWarsBananasHeld;
 
 	public string versionMismatch => _versionMismatchText.Value;
 
@@ -1471,15 +1991,44 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 	}
 
+	private bool CanCycleStartupArt
+	{
+		get
+		{
+			if (currentState == ComputerState.Startup && !screenText.IsFailed && !internetFailure)
+			{
+				return startupArtChoices.Count > 1;
+			}
+			return false;
+		}
+	}
+
 	public bool IsScreenTextFullScreen
 	{
 		get
 		{
-			if (currentState != ComputerState.Startup && currentState != ComputerState.Snake && currentState != ComputerState.Messages)
+			if (currentState != ComputerState.Startup && currentState != ComputerState.Snake && currentState != ComputerState.Messages && currentState != ComputerState.BananaWars)
 			{
 				return screenText.IsFailed;
 			}
 			return true;
+		}
+	}
+
+	public static float InstrumentVolumeScale
+	{
+		get
+		{
+			if (instance == null)
+			{
+				return 0.7f;
+			}
+			float num = Mathf.Clamp(instance.instrumentVolume * 50f, 0f, 9f);
+			if (num <= 0f)
+			{
+				return 0f;
+			}
+			return Mathf.Clamp01(0.7f * Mathf.Pow(num / 5f, InstrumentVolumeCurvePower));
 		}
 	}
 
@@ -1552,6 +2101,1603 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		localisedText = GetLocalisedText(key, autoMuteType, "Automute Screen");
 		screenText.Append(localisedText);
+	}
+
+	private static float[] BananaWarsPriceScale(float golden = 1f, float blueJava = 1f, float red = 1f, float grosMichael = 1f, float cavendish = 1f, float green = 1f)
+	{
+		return new float[6] { golden, blueJava, red, grosMichael, cavendish, green };
+	}
+
+	private static string GetBananaWarsScoreTitle(int score)
+	{
+		(int, string)[] bananaWarsScoreTitles = BananaWarsScoreTitles;
+		for (int i = 0; i < bananaWarsScoreTitles.Length; i++)
+		{
+			var (num, result) = bananaWarsScoreTitles[i];
+			if (score >= num)
+			{
+				return result;
+			}
+		}
+		return BananaWarsScoreTitles[BananaWarsScoreTitles.Length - 1].Title;
+	}
+
+	private static string[] GetBananaWarsScoreTitleTable()
+	{
+		string[] array = new string[BananaWarsScoreTitles.Length + 1];
+		array[0] = string.Format(CultureInfo.InvariantCulture, "{0,-8}{1}", "SCORE", "TITLE");
+		int num = 100;
+		for (int i = 0; i < BananaWarsScoreTitles.Length; i++)
+		{
+			(int MinScore, string Title) tuple = BananaWarsScoreTitles[i];
+			int item = tuple.MinScore;
+			string item2 = tuple.Title;
+			string arg = ((item == num) ? item.ToString(CultureInfo.InvariantCulture) : (item + "-" + num));
+			array[i + 1] = string.Format(CultureInfo.InvariantCulture, "{0,-8}{1}", arg, item2);
+			num = item - 1;
+		}
+		return array;
+	}
+
+	private bool TryEnterBananaWarsSecretCode(GorillaKeyboardBindings buttonPressed)
+	{
+		if (buttonPressed != BananaWarsSecretCode[_bananaWarsSecretCodeProgress])
+		{
+			_bananaWarsSecretCodeProgress = ((buttonPressed == BananaWarsSecretCode[0]) ? 1 : 0);
+			return false;
+		}
+		_bananaWarsSecretCodeProgress++;
+		if (_bananaWarsSecretCodeProgress < BananaWarsSecretCode.Length)
+		{
+			return false;
+		}
+		_bananaWarsSecretCodeProgress = 0;
+		if (_bananaWarsBestScore < 0)
+		{
+			_bananaWarsBestScore = PlayerPrefs.GetInt("bananaWarsBestScore", 0);
+		}
+		LoadBananaWarsGame();
+		ShowBananaWarsTitle();
+		SwitchState(ComputerState.BananaWars);
+		PlayBananaWarsSound(BananaWarsOpenClip);
+		return true;
+	}
+
+	private void ShowBananaWarsTitle()
+	{
+		if (_bananaWarsInGame)
+		{
+			BananaWarsPage bananaWarsPage = ((_bananaWarsPage == BananaWarsPage.Help) ? _bananaWarsHelpReturn : _bananaWarsPage);
+			if (bananaWarsPage != BananaWarsPage.Title && bananaWarsPage != BananaWarsPage.HighScores && bananaWarsPage != BananaWarsPage.Help && bananaWarsPage != BananaWarsPage.ConfirmNewGame)
+			{
+				_bananaWarsResumePage = bananaWarsPage;
+			}
+		}
+		_bananaWarsPage = BananaWarsPage.Title;
+	}
+
+	private void PlayBananaWarsSound(AudioClip clip)
+	{
+		PlayComputerGameSound(clip, BananaWarsSoundVolume);
+	}
+
+	private void PlayBananaWarsArrivalSound()
+	{
+		switch (_bananaWarsPage)
+		{
+		case BananaWarsPage.Chase:
+			PlayBananaWarsSound(BananaWarsChaseClip);
+			break;
+		case BananaWarsPage.Message:
+		case BananaWarsPage.Question:
+			PlayBananaWarsSound(BananaWarsEventClip);
+			break;
+		default:
+			PlayBananaWarsSound(BananaWarsJetClip);
+			break;
+		}
+	}
+
+	private void ResetBananaWarsSecretCode()
+	{
+		_bananaWarsSecretCodeProgress = 0;
+	}
+
+	private void ExitBananaWars()
+	{
+		_bananaWarsStatus = string.Empty;
+		SwitchState(GetState(currentStateIndex));
+	}
+
+	private void StartBananaWarsGame()
+	{
+		_bananaWarsInGame = true;
+		_bananaWarsDay = 1;
+		_bananaWarsLocation = 0;
+		_bananaWarsCash = 2000L;
+		_bananaWarsBank = 0L;
+		_bananaWarsDebt = 5000L;
+		_bananaWarsSpace = 100;
+		_bananaWarsSlingshots = 0;
+		_bananaWarsDamage = 0;
+		_bananaWarsStatus = string.Empty;
+		for (int i = 0; i < _bananaWarsHeld.Length; i++)
+		{
+			_bananaWarsHeld[i] = 0;
+		}
+		_bananaWarsForecastReady = false;
+		ArriveBananaWars();
+		PlayBananaWarsSound(BananaWarsStartClip);
+	}
+
+	private void ArriveBananaWars()
+	{
+		_bananaWarsPrices[0] = UnityEngine.Random.Range(16000, 28001);
+		_bananaWarsPrices[1] = UnityEngine.Random.Range(5000, 12001);
+		_bananaWarsPrices[2] = UnityEngine.Random.Range(10, 45) * 100;
+		_bananaWarsPrices[3] = UnityEngine.Random.Range(33, 76) * 10;
+		_bananaWarsPrices[4] = UnityEngine.Random.Range(7, 23) * 10;
+		_bananaWarsPrices[5] = UnityEngine.Random.Range(1, 6) * 10;
+		float[] priceScale = BananaWarsAreas[_bananaWarsLocation].PriceScale;
+		for (int i = 0; i < _bananaWarsPrices.Length; i++)
+		{
+			_bananaWarsPrices[i] = Math.Max(1L, (long)Math.Round((double)_bananaWarsPrices[i] * (double)priceScale[i]));
+		}
+		_bananaWarsPage = BananaWarsPage.Market;
+		string text = BananaWarsLocations[_bananaWarsLocation];
+		int num = (_bananaWarsForecastReady ? _bananaWarsForecast[_bananaWarsLocation] : RollBananaWarsEvent(_bananaWarsLocation));
+		for (int j = 0; j < _bananaWarsForecast.Length; j++)
+		{
+			_bananaWarsForecast[j] = RollBananaWarsEvent(j);
+			_bananaWarsRumor[j] = ((UnityEngine.Random.value < 0.7f) ? _bananaWarsForecast[j] : RollBananaWarsEvent(j));
+		}
+		_bananaWarsForecastReady = true;
+		switch (num)
+		{
+		case 1:
+			_bananaWarsPrices[5] = 20L;
+			ShowBananaWarsMessage("RIVAL MONKES ARE SELLING CHEAP GREEN BANANAS!");
+			break;
+		case 2:
+			_bananaWarsPrices[3] = 120L;
+			ShowBananaWarsMessage("GROS MICHAEL PRICES HAVE BOTTOMED OUT!");
+			break;
+		case 3:
+			_bananaWarsPrices[1] = UnityEngine.Random.Range(850, 2000);
+			ShowBananaWarsMessage("OFFICER PEEL IS SELLING OFF THE BLUE JAVA HE TOOK LAST WEEK!");
+			break;
+		case 4:
+		case 5:
+			_bananaWarsPrices[1] = UnityEngine.Random.Range(18000, 43000);
+			ShowBananaWarsMessage("COLLECTORS ARE BUYING BLUE JAVA AT CRAZY PRICES!");
+			break;
+		case 6:
+		case 7:
+			_bananaWarsPrices[0] = UnityEngine.Random.Range(80000, 140000);
+			ShowBananaWarsMessage("THERE'S A GOLDEN BANANA SHORTAGE! PRICES ARE OUTRAGEOUS!");
+			break;
+		case 8:
+			if (_bananaWarsCash >= 3)
+			{
+				_bananaWarsCash = _bananaWarsCash / 3 * 2;
+				ShowBananaWarsMessage("A SNEAKY MONKE GRABBED SOME OF YOUR CASH IN THE " + text + "!");
+			}
+			break;
+		case 9:
+		case 10:
+		case 11:
+			if (BananaWarsBananasHeld >= 50)
+			{
+				StartBananaWarsChase(BananaWarsChaseSizes[UnityEngine.Random.Range(0, BananaWarsChaseSizes.Length)]);
+			}
+			break;
+		case 12:
+		case 13:
+			if (_bananaWarsCash >= 500 && BananaWarsFreeSpace >= 5)
+			{
+				string text2 = BananaWarsSlingshotNames[UnityEngine.Random.Range(0, BananaWarsSlingshotNames.Length)];
+				ShowBananaWarsQuestion(BananaWarsQuestion.Slingshot, "WILL YOU BUY A " + text2 + " FOR " + FormatBananaWarsMoney(400L) + "? IT TAKES UP " + 5 + " BACKPACK SPACES.");
+			}
+			break;
+		case 14:
+			ShowBananaWarsQuestion(BananaWarsQuestion.GlowingBanana, "THERE'S A STRANGE GLOWING BANANA HERE THAT SMELLS REALLY GOOD! WILL YOU EAT IT?");
+			break;
+		case 15:
+			if (_bananaWarsCash >= 300)
+			{
+				ShowBananaWarsQuestion(BananaWarsQuestion.Backpack, "WILL YOU BUY A BIGGER BACKPACK WITH MORE POCKETS FOR " + FormatBananaWarsMoney(200L) + "?");
+			}
+			break;
+		case 16:
+			if (BananaWarsFreeSpace >= 8)
+			{
+				int num2 = UnityEngine.Random.Range(0, BananaWarsBananas.Length);
+				int num3 = Mathf.Min(UnityEngine.Random.Range(1, 8), BananaWarsFreeSpace);
+				_bananaWarsHeld[num2] += num3;
+				ShowBananaWarsMessage("YOU FOUND " + num3 + " " + BananaWarsBananas[num2] + " BANANAS IN AN OLD CRATE IN THE " + text + "!");
+			}
+			break;
+		case 17:
+			_bananaWarsPrices[2] = UnityEngine.Random.Range(250, 800);
+			ShowBananaWarsMessage("THE MARKET IS FLOODED WITH CHEAP HOMEGROWN RED BANANAS!");
+			break;
+		}
+		SaveBananaWarsGame();
+	}
+
+	private void SaveBananaWarsGame()
+	{
+		BananaWarsSave obj = new BananaWarsSave
+		{
+			Version = 1,
+			Day = _bananaWarsDay,
+			Location = _bananaWarsLocation,
+			Cash = _bananaWarsCash,
+			Bank = _bananaWarsBank,
+			Debt = _bananaWarsDebt,
+			Space = _bananaWarsSpace,
+			Slingshots = _bananaWarsSlingshots,
+			Damage = _bananaWarsDamage,
+			Prices = (long[])_bananaWarsPrices.Clone(),
+			Held = (int[])_bananaWarsHeld.Clone(),
+			ForecastReady = _bananaWarsForecastReady,
+			Forecast = (int[])_bananaWarsForecast.Clone(),
+			Rumor = (int[])_bananaWarsRumor.Clone(),
+			Page = _bananaWarsPage.ToString(),
+			AfterMessage = _bananaWarsAfterMessage.ToString(),
+			Question = _bananaWarsQuestion.ToString(),
+			Message = _bananaWarsMessage,
+			Officers = _bananaWarsOfficers,
+			ChaseIntro = _bananaWarsChaseIntro,
+			ChaseResult = _bananaWarsChaseResult
+		};
+		PlayerPrefs.SetString("bananaWarsSave", JsonUtility.ToJson(obj));
+		PlayerPrefs.Save();
+	}
+
+	private static void DeleteBananaWarsSave()
+	{
+		PlayerPrefs.DeleteKey("bananaWarsSave");
+		PlayerPrefs.Save();
+	}
+
+	private void LoadBananaWarsGame()
+	{
+		if (_bananaWarsSaveLoaded)
+		{
+			return;
+		}
+		_bananaWarsSaveLoaded = true;
+		if (_bananaWarsInGame)
+		{
+			return;
+		}
+		string text = PlayerPrefs.GetString("bananaWarsSave", string.Empty);
+		if (text.Length != 0)
+		{
+			BananaWarsSave bananaWarsSave = null;
+			try
+			{
+				bananaWarsSave = JsonUtility.FromJson<BananaWarsSave>(text);
+			}
+			catch (Exception ex)
+			{
+				Debug.LogWarning("GorillaComputer :: LoadBananaWarsGame :: Couldn't read the saved game: " + ex.Message);
+			}
+			int num = BananaWarsLocations.Length;
+			int num2 = BananaWarsBananas.Length;
+			if (bananaWarsSave == null || bananaWarsSave.Version != 1 || bananaWarsSave.Day < 1 || bananaWarsSave.Day > 30 || bananaWarsSave.Location < 0 || bananaWarsSave.Location >= num || bananaWarsSave.Prices == null || bananaWarsSave.Prices.Length != num2 || bananaWarsSave.Held == null || bananaWarsSave.Held.Length != num2 || bananaWarsSave.Forecast == null || bananaWarsSave.Forecast.Length != num || bananaWarsSave.Rumor == null || bananaWarsSave.Rumor.Length != num || !Enum.TryParse<BananaWarsPage>(bananaWarsSave.Page, out var result) || !Enum.TryParse<BananaWarsPage>(bananaWarsSave.AfterMessage, out var result2) || !Enum.TryParse<BananaWarsQuestion>(bananaWarsSave.Question, out var result3) || (result != BananaWarsPage.Market && result != BananaWarsPage.Message && result != BananaWarsPage.Question && result != BananaWarsPage.Chase))
+			{
+				DeleteBananaWarsSave();
+				return;
+			}
+			_bananaWarsInGame = true;
+			_bananaWarsDay = bananaWarsSave.Day;
+			_bananaWarsLocation = bananaWarsSave.Location;
+			_bananaWarsCash = bananaWarsSave.Cash;
+			_bananaWarsBank = bananaWarsSave.Bank;
+			_bananaWarsDebt = bananaWarsSave.Debt;
+			_bananaWarsSpace = bananaWarsSave.Space;
+			_bananaWarsSlingshots = bananaWarsSave.Slingshots;
+			_bananaWarsDamage = bananaWarsSave.Damage;
+			bananaWarsSave.Prices.CopyTo(_bananaWarsPrices, 0);
+			bananaWarsSave.Held.CopyTo(_bananaWarsHeld, 0);
+			_bananaWarsForecastReady = bananaWarsSave.ForecastReady;
+			bananaWarsSave.Forecast.CopyTo(_bananaWarsForecast, 0);
+			bananaWarsSave.Rumor.CopyTo(_bananaWarsRumor, 0);
+			_bananaWarsPage = result;
+			_bananaWarsAfterMessage = result2;
+			_bananaWarsQuestion = result3;
+			_bananaWarsMessage = bananaWarsSave.Message ?? string.Empty;
+			_bananaWarsOfficers = bananaWarsSave.Officers;
+			_bananaWarsChaseIntro = bananaWarsSave.ChaseIntro ?? string.Empty;
+			_bananaWarsChaseResult = bananaWarsSave.ChaseResult ?? string.Empty;
+			_bananaWarsStatus = string.Empty;
+		}
+	}
+
+	private static int RollBananaWarsEvent(int location)
+	{
+		BananaWarsArea bananaWarsArea = BananaWarsAreas[location];
+		float num = 0f;
+		BananaWarsEvent[] bananaWarsEventByRoll = BananaWarsEventByRoll;
+		foreach (BananaWarsEvent e in bananaWarsEventByRoll)
+		{
+			num += bananaWarsArea.EventWeight(e);
+		}
+		float num2 = UnityEngine.Random.value * num;
+		for (int j = 0; j < BananaWarsEventByRoll.Length; j++)
+		{
+			num2 -= bananaWarsArea.EventWeight(BananaWarsEventByRoll[j]);
+			if (num2 < 0f)
+			{
+				return j;
+			}
+		}
+		return BananaWarsEventByRoll.Length - 1;
+	}
+
+	private static string GetBananaWarsEventName(int roll)
+	{
+		switch (roll)
+		{
+		case 1:
+			return "CHEAP GREEN";
+		case 2:
+			return "CHEAP GROS MICHAEL";
+		case 3:
+			return "CHEAP BLUE JAVA";
+		case 4:
+		case 5:
+			return "BLUE JAVA SELLS HIGH";
+		case 6:
+		case 7:
+			return "GOLDEN SELLS HIGH";
+		case 8:
+			return "PICKPOCKETS";
+		case 9:
+		case 10:
+		case 11:
+			return "OFFICERS (" + 50 + "+ BANANAS)";
+		case 12:
+		case 13:
+			return "SLINGSHOT FOR SALE";
+		case 14:
+			return "GLOWING BANANA";
+		case 15:
+			return "BACKPACK FOR SALE";
+		case 16:
+			return "BANANA CRATE";
+		case 17:
+			return "CHEAP RED";
+		default:
+			return string.Empty;
+		}
+	}
+
+	private void ShowBananaWarsMessage(string message, BananaWarsPage after = BananaWarsPage.Market)
+	{
+		_bananaWarsMessage = message;
+		_bananaWarsAfterMessage = after;
+		_bananaWarsPage = BananaWarsPage.Message;
+	}
+
+	private void ShowBananaWarsQuestion(BananaWarsQuestion question, string message)
+	{
+		_bananaWarsQuestion = question;
+		_bananaWarsMessage = message;
+		_bananaWarsPage = BananaWarsPage.Question;
+	}
+
+	private void JetBananaWars(int location)
+	{
+		if (location == _bananaWarsLocation)
+		{
+			_bananaWarsStatus = "YOU'RE ALREADY IN THE " + BananaWarsLocations[location] + "!";
+			_bananaWarsPage = BananaWarsPage.Market;
+			return;
+		}
+		_bananaWarsDay++;
+		_bananaWarsDebt = (long)((double)_bananaWarsDebt * 1.1);
+		_bananaWarsBank = (long)((double)_bananaWarsBank * 1.06);
+		_bananaWarsLocation = location;
+		if (_bananaWarsDay > 30)
+		{
+			EndBananaWarsGame("TIME'S UP! YOUR " + 30 + " DAYS ARE OVER.");
+			return;
+		}
+		ArriveBananaWars();
+		PlayBananaWarsArrivalSound();
+	}
+
+	private void StartBananaWarsChase(int officers)
+	{
+		_bananaWarsOfficers = officers;
+		int num = officers - 1;
+		_bananaWarsChaseIntro = "OFFICER PEEL AND " + num + ((num == 1) ? " DEPUTY" : " DEPUTIES") + " ARE CHASING YOU!";
+		_bananaWarsChaseResult = string.Empty;
+		_bananaWarsPage = BananaWarsPage.Chase;
+	}
+
+	private void RunFromBananaWarsChase()
+	{
+		if (UnityEngine.Random.value < 0.5f)
+		{
+			ShowBananaWarsMessage("YOU LOST THEM IN THE " + BananaWarsLocations[_bananaWarsLocation] + "!");
+			PlayBananaWarsSound(BananaWarsJetClip);
+		}
+		else
+		{
+			_bananaWarsChaseResult = "YOU CAN'T SHAKE THEM!";
+			BananaWarsChaseShootBack();
+		}
+	}
+
+	private void FightBananaWarsChase()
+	{
+		if (_bananaWarsSlingshots == 0)
+		{
+			_bananaWarsChaseResult = "YOU DON'T HAVE ANY SLINGSHOTS! YOU HAVE TO RUN!";
+			PlayBananaWarsSound(BananaWarsErrorClip);
+			return;
+		}
+		if (UnityEngine.Random.value >= 0.5f)
+		{
+			_bananaWarsChaseResult = "YOU MISSED!";
+			BananaWarsChaseShootBack();
+			return;
+		}
+		_bananaWarsOfficers--;
+		if (_bananaWarsOfficers > 0)
+		{
+			_bananaWarsChaseResult = "YOU TAGGED ONE!";
+			if (!BananaWarsChaseShootBack())
+			{
+				PlayBananaWarsSound(BananaWarsTagClip);
+			}
+			return;
+		}
+		long num = UnityEngine.Random.Range(750, 2000);
+		_bananaWarsCash += num;
+		string text = "YOU TAGGED ALL OF THEM! YOU FOUND " + FormatBananaWarsMoney(num) + " THEY DROPPED.";
+		PlayBananaWarsSound(BananaWarsTagClip);
+		if (_bananaWarsDamage > 0 && _bananaWarsCash >= 1200)
+		{
+			ShowBananaWarsQuestion(BananaWarsQuestion.Bandage, text + " WILL YOU PAY " + FormatBananaWarsMoney(1000L) + " TO GET PATCHED UP?");
+		}
+		else
+		{
+			ShowBananaWarsMessage(text);
+		}
+	}
+
+	private bool BananaWarsChaseShootBack()
+	{
+		if (UnityEngine.Random.value < 0.5f)
+		{
+			_bananaWarsChaseResult += " THEY MISSED!";
+			return false;
+		}
+		_bananaWarsDamage += 3;
+		_bananaWarsChaseResult += " YOU'VE BEEN HIT!";
+		if (_bananaWarsDamage >= 50)
+		{
+			EndBananaWarsGame("YOU TOOK TOO MANY HITS AND GOT TAGGED OUT!");
+		}
+		else
+		{
+			PlayBananaWarsSound(BananaWarsHitClip);
+		}
+		return true;
+	}
+
+	private void AnswerBananaWarsQuestion(bool yes)
+	{
+		_bananaWarsPage = BananaWarsPage.Market;
+		if (yes)
+		{
+			if (_bananaWarsQuestion != BananaWarsQuestion.GlowingBanana)
+			{
+				PlayBananaWarsSound(BananaWarsBuyClip);
+			}
+			switch (_bananaWarsQuestion)
+			{
+			case BananaWarsQuestion.Slingshot:
+				_bananaWarsCash -= 400L;
+				_bananaWarsSlingshots++;
+				_bananaWarsSpace -= 5;
+				break;
+			case BananaWarsQuestion.Backpack:
+				_bananaWarsCash -= 200L;
+				_bananaWarsSpace += 10;
+				break;
+			case BananaWarsQuestion.GlowingBanana:
+				EatBananaWarsGlowingBanana();
+				break;
+			case BananaWarsQuestion.Bandage:
+				_bananaWarsCash -= 1000L;
+				_bananaWarsDamage = 0;
+				break;
+			}
+		}
+	}
+
+	private void EatBananaWarsGlowingBanana()
+	{
+		int num = UnityEngine.Random.Range(0, 100);
+		if (num < 15)
+		{
+			EndBananaWarsGame("THE BANANA WAS ROTTEN! YOU FEEL TERRIBLE AND HEAD HOME FOR GOOD.");
+		}
+		else if (num >= 30 && num < 42)
+		{
+			_bananaWarsSpace += 50;
+			ShowBananaWarsMessage("YOU FEEL SUPER STRONG! YOUR BACKPACK NOW HOLDS " + 50 + " MORE BANANAS.");
+			PlayBananaWarsSound(BananaWarsEventClip);
+		}
+		else if (num >= 42 && num < 54)
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				_bananaWarsDay++;
+				_bananaWarsDebt = (long)((double)_bananaWarsDebt * 1.1);
+				_bananaWarsBank = (long)((double)_bananaWarsBank * 1.06);
+			}
+			if (_bananaWarsDay > 30)
+			{
+				EndBananaWarsGame("YOU PASSED OUT AND SLEPT THROUGH THE END OF YOUR " + 30 + " DAYS!");
+				return;
+			}
+			ShowBananaWarsMessage("YOU PASS OUT AND WAKE UP " + 3 + " DAYS LATER. THE LOAN MONKE'S INTEREST DIDN'T SLEEP.");
+			PlayBananaWarsSound(BananaWarsHitClip);
+		}
+		else if (num >= 54 && num < 64 && _bananaWarsDay > 1)
+		{
+			int num2 = Mathf.Min(3, _bananaWarsDay - 1);
+			_bananaWarsDay -= num2;
+			ShowBananaWarsMessage("TIME RUNS BACKWARDS! YOU GET " + num2 + ((num2 == 1) ? " DAY" : " DAYS") + " BACK.");
+			PlayBananaWarsSound(BananaWarsEventClip);
+		}
+		else if (num >= 64 && num < 74 && _bananaWarsDebt > 0)
+		{
+			_bananaWarsDebt = 0L;
+			ShowBananaWarsMessage("YOU FORGET EVERYTHING... AND SO DOES THE LOAN MONKE! YOUR DEBT IS GONE.");
+			PlayBananaWarsSound(BananaWarsSellClip);
+		}
+		else if (num >= 74 && num < 84)
+		{
+			_bananaWarsDamage = 0;
+			_bananaWarsSlingshots++;
+			ShowBananaWarsMessage("YOU FEEL INVINCIBLE! YOU'RE ALL HEALED, AND THERE'S A FREE SLINGSHOT STUCK IN YOUR FUR.");
+			PlayBananaWarsSound(BananaWarsEventClip);
+		}
+		else if (num >= 84 && num < 92)
+		{
+			for (int j = 0; j < _bananaWarsPrices.Length; j++)
+			{
+				_bananaWarsPrices[j] = Math.Max(1L, (long)((float)_bananaWarsPrices[j] * UnityEngine.Random.Range(0.25f, 4f)));
+			}
+			ShowBananaWarsMessage("YOUR GLOWING BURP SPOOKS THE MARKET! EVERY PRICE HERE GOES WILD.");
+			PlayBananaWarsSound(BananaWarsEventClip);
+		}
+		else if (num >= 92 && num < 97 && BananaWarsBananasHeld > 0)
+		{
+			int bananaWarsBananasHeld = BananaWarsBananasHeld;
+			for (int k = 0; k < _bananaWarsHeld.Length; k++)
+			{
+				_bananaWarsHeld[k] = 0;
+			}
+			_bananaWarsHeld[0] = bananaWarsBananasHeld;
+			ShowBananaWarsMessage("EVERYTHING YOU TOUCH TURNS TO GOLD! " + ((bananaWarsBananasHeld == 1) ? "YOUR BANANA IS " : ("ALL " + bananaWarsBananasHeld + " OF YOUR BANANAS ARE ")) + BananaWarsBananas[0] + " NOW.");
+			PlayBananaWarsSound(BananaWarsSellClip);
+		}
+		else if (num >= 97)
+		{
+			StartBananaWarsChase(BananaWarsChaseSizes[BananaWarsChaseSizes.Length - 1]);
+			_bananaWarsChaseIntro = "OFFICER PEEL SMELLS THE BANANA ON YOUR BREATH! " + _bananaWarsChaseIntro;
+			PlayBananaWarsSound(BananaWarsChaseClip);
+		}
+		else
+		{
+			long num3 = (long)UnityEngine.Random.Range(10, 51) * 1000L;
+			_bananaWarsCash += num3;
+			ShowBananaWarsMessage("YOU COUGH UP A PILE OF COINS! YOU GAINED " + FormatBananaWarsMoney(num3) + ".");
+			PlayBananaWarsSound(BananaWarsSellClip);
+		}
+	}
+
+	private static int GetBananaWarsScore(long netWorth)
+	{
+		if (netWorth <= 0)
+		{
+			return 0;
+		}
+		double num = Math.Log10((double)netWorth / 10000.0) / Math.Log10(1000.0);
+		return (int)Math.Round(Math.Clamp(100.0 * num, 1.0, 100.0));
+	}
+
+	private void EndBananaWarsGame(string reason)
+	{
+		_bananaWarsInGame = false;
+		DeleteBananaWarsSave();
+		_bananaWarsEndReason = reason;
+		_bananaWarsNetWorth = _bananaWarsCash + _bananaWarsBank - _bananaWarsDebt;
+		_bananaWarsScore = GetBananaWarsScore(_bananaWarsNetWorth);
+		_bananaWarsNewBest = _bananaWarsScore > _bananaWarsBestScore;
+		if (_bananaWarsNewBest)
+		{
+			_bananaWarsBestScore = _bananaWarsScore;
+			PlayerPrefs.SetInt("bananaWarsBestScore", _bananaWarsBestScore);
+			PlayerPrefs.Save();
+		}
+		SaveBananaWarsRun(new BananaWarsRun
+		{
+			Score = _bananaWarsScore,
+			Days = Mathf.Clamp(_bananaWarsDay, 1, 30),
+			Money = _bananaWarsNetWorth
+		});
+		_bananaWarsPage = BananaWarsPage.GameOver;
+		PlayBananaWarsSound((_bananaWarsNewBest && _bananaWarsScore > 0) ? BananaWarsNewBestClip : BananaWarsGameOverClip);
+	}
+
+	private void LoadBananaWarsRuns()
+	{
+		if (_bananaWarsRuns != null)
+		{
+			return;
+		}
+		_bananaWarsRuns = new List<BananaWarsRun>();
+		string[] array = PlayerPrefs.GetString("bananaWarsRuns", string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries);
+		for (int i = 0; i < array.Length; i++)
+		{
+			string[] array2 = array[i].Split(',');
+			if (array2.Length == 3 && int.TryParse(array2[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) && int.TryParse(array2[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var result2) && long.TryParse(array2[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var result3))
+			{
+				_bananaWarsRuns.Add(new BananaWarsRun
+				{
+					Score = result,
+					Days = result2,
+					Money = result3
+				});
+			}
+		}
+		_bananaWarsRuns.Sort(CompareBananaWarsRuns);
+	}
+
+	private static int CompareBananaWarsRuns(BananaWarsRun a, BananaWarsRun b)
+	{
+		if (a.Score != b.Score)
+		{
+			return b.Score.CompareTo(a.Score);
+		}
+		if (a.Money != b.Money)
+		{
+			return b.Money.CompareTo(a.Money);
+		}
+		return a.Days.CompareTo(b.Days);
+	}
+
+	private void SaveBananaWarsRun(BananaWarsRun run)
+	{
+		LoadBananaWarsRuns();
+		int i;
+		for (i = 0; i < _bananaWarsRuns.Count && CompareBananaWarsRuns(_bananaWarsRuns[i], run) <= 0; i++)
+		{
+		}
+		_bananaWarsRuns.Insert(i, run);
+		if (_bananaWarsRuns.Count > 10)
+		{
+			_bananaWarsRuns.RemoveRange(10, _bananaWarsRuns.Count - 10);
+		}
+		_bananaWarsLastRunRank = ((i < 10) ? i : (-1));
+		StringBuilder stringBuilder = new StringBuilder();
+		foreach (BananaWarsRun bananaWarsRun in _bananaWarsRuns)
+		{
+			if (stringBuilder.Length > 0)
+			{
+				stringBuilder.Append(';');
+			}
+			stringBuilder.Append(bananaWarsRun.Score.ToString(CultureInfo.InvariantCulture)).Append(',').Append(bananaWarsRun.Days.ToString(CultureInfo.InvariantCulture))
+				.Append(',')
+				.Append(bananaWarsRun.Money.ToString(CultureInfo.InvariantCulture));
+		}
+		PlayerPrefs.SetString("bananaWarsRuns", stringBuilder.ToString());
+		PlayerPrefs.Save();
+	}
+
+	private void OpenBananaWarsHelp()
+	{
+		_bananaWarsHelpReturn = _bananaWarsPage;
+		_bananaWarsHelpPage = 0;
+		_bananaWarsPage = BananaWarsPage.Help;
+	}
+
+	private void StartBananaWarsAmount(BananaWarsAmountAction action, int banana = 0)
+	{
+		_bananaWarsAmountAction = action;
+		_bananaWarsAmountBanana = banana;
+		_bananaWarsAmountText = string.Empty;
+		_bananaWarsPage = BananaWarsPage.Amount;
+	}
+
+	private long GetBananaWarsAmountMost()
+	{
+		switch (_bananaWarsAmountAction)
+		{
+		case BananaWarsAmountAction.Buy:
+		{
+			long num = _bananaWarsPrices[_bananaWarsAmountBanana];
+			return Math.Max(0L, Math.Min((num > 0) ? (_bananaWarsCash / num) : 0, BananaWarsFreeSpace));
+		}
+		case BananaWarsAmountAction.Sell:
+			return _bananaWarsHeld[_bananaWarsAmountBanana];
+		case BananaWarsAmountAction.Borrow:
+			return 5000L;
+		case BananaWarsAmountAction.Repay:
+			return Math.Min(_bananaWarsCash, _bananaWarsDebt);
+		case BananaWarsAmountAction.Deposit:
+			return _bananaWarsCash;
+		case BananaWarsAmountAction.Withdraw:
+			return _bananaWarsBank;
+		default:
+			return 0L;
+		}
+	}
+
+	private void ConfirmBananaWarsAmount()
+	{
+		long result = 0L;
+		if (_bananaWarsAmountText.Length > 0)
+		{
+			long.TryParse(_bananaWarsAmountText, NumberStyles.None, CultureInfo.InvariantCulture, out result);
+		}
+		_bananaWarsPage = BananaWarsPage.Market;
+		if (result <= 0)
+		{
+			return;
+		}
+		if (result > GetBananaWarsAmountMost())
+		{
+			_bananaWarsStatus = GetBananaWarsTooMuchText(result);
+			_bananaWarsAmountText = string.Empty;
+			_bananaWarsPage = BananaWarsPage.Amount;
+			return;
+		}
+		int bananaWarsAmountBanana = _bananaWarsAmountBanana;
+		BananaWarsAmountAction bananaWarsAmountAction = _bananaWarsAmountAction;
+		bool flag = bananaWarsAmountAction == BananaWarsAmountAction.Buy || bananaWarsAmountAction == BananaWarsAmountAction.Repay || bananaWarsAmountAction == BananaWarsAmountAction.Deposit;
+		PlayBananaWarsSound(flag ? BananaWarsBuyClip : BananaWarsSellClip);
+		switch (bananaWarsAmountAction)
+		{
+		case BananaWarsAmountAction.Buy:
+			_bananaWarsCash -= result * _bananaWarsPrices[bananaWarsAmountBanana];
+			_bananaWarsHeld[bananaWarsAmountBanana] += (int)result;
+			break;
+		case BananaWarsAmountAction.Sell:
+			_bananaWarsCash += result * _bananaWarsPrices[bananaWarsAmountBanana];
+			_bananaWarsHeld[bananaWarsAmountBanana] -= (int)result;
+			break;
+		case BananaWarsAmountAction.Borrow:
+			_bananaWarsCash += result;
+			_bananaWarsDebt += result;
+			break;
+		case BananaWarsAmountAction.Repay:
+			_bananaWarsCash -= result;
+			_bananaWarsDebt -= result;
+			break;
+		case BananaWarsAmountAction.Deposit:
+			_bananaWarsCash -= result;
+			_bananaWarsBank += result;
+			break;
+		case BananaWarsAmountAction.Withdraw:
+			_bananaWarsCash += result;
+			_bananaWarsBank -= result;
+			break;
+		}
+	}
+
+	private string GetBananaWarsTooMuchText(long amount)
+	{
+		switch (_bananaWarsAmountAction)
+		{
+		case BananaWarsAmountAction.Buy:
+			if (amount <= BananaWarsFreeSpace)
+			{
+				return "YOU CAN'T AFFORD THAT MANY!";
+			}
+			return "YOUR BACKPACK CAN'T HOLD THAT MANY!";
+		case BananaWarsAmountAction.Sell:
+			return "YOU DON'T HAVE THAT MANY!";
+		case BananaWarsAmountAction.Borrow:
+			return "THE LOAN MONKE THINKS YOU'RE CRAZY!";
+		case BananaWarsAmountAction.Repay:
+			if (amount <= _bananaWarsDebt)
+			{
+				return "YOU DON'T HAVE THAT MUCH!";
+			}
+			return "YOU DON'T OWE THAT MUCH!";
+		default:
+			return "YOU DON'T HAVE THAT MUCH!";
+		}
+	}
+
+	private void ProcessBananaWarsState(GorillaKeyboardBindings buttonPressed)
+	{
+		int result;
+		bool flag = buttonPressed.FromNumberBindingToInt(out result);
+		int num = ((flag && result >= 1 && result <= BananaWarsBananas.Length) ? (result - 1) : (-1));
+		BananaWarsPage bananaWarsPage = _bananaWarsPage;
+		if (bananaWarsPage != BananaWarsPage.Amount)
+		{
+			_bananaWarsStatus = string.Empty;
+		}
+		string text = ((bananaWarsPage == BananaWarsPage.Amount && buttonPressed == GorillaKeyboardBindings.enter) ? string.Empty : _bananaWarsStatus);
+		switch (bananaWarsPage)
+		{
+		case BananaWarsPage.Title:
+			if (buttonPressed == GorillaKeyboardBindings.enter)
+			{
+				_bananaWarsPage = ((!_bananaWarsInGame) ? BananaWarsPage.Intro : _bananaWarsResumePage);
+				break;
+			}
+			if (buttonPressed == GorillaKeyboardBindings.N && _bananaWarsInGame)
+			{
+				_bananaWarsPage = BananaWarsPage.ConfirmNewGame;
+				break;
+			}
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.H:
+				_bananaWarsPage = BananaWarsPage.HighScores;
+				break;
+			case GorillaKeyboardBindings.Q:
+				OpenBananaWarsHelp();
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.Help:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.enter:
+				if (_bananaWarsHelpPage < BananaWarsHelpPages.Length - 1)
+				{
+					_bananaWarsHelpPage++;
+				}
+				else
+				{
+					_bananaWarsPage = _bananaWarsHelpReturn;
+				}
+				break;
+			case GorillaKeyboardBindings.down:
+				_bananaWarsHelpPage = (_bananaWarsHelpPage + 1) % BananaWarsHelpPages.Length;
+				break;
+			case GorillaKeyboardBindings.up:
+				_bananaWarsHelpPage = (_bananaWarsHelpPage + BananaWarsHelpPages.Length - 1) % BananaWarsHelpPages.Length;
+				break;
+			case GorillaKeyboardBindings.delete:
+			case GorillaKeyboardBindings.Q:
+				_bananaWarsPage = _bananaWarsHelpReturn;
+				break;
+			}
+			break;
+		case BananaWarsPage.ConfirmNewGame:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.Y:
+				StartBananaWarsGame();
+				break;
+			case GorillaKeyboardBindings.delete:
+			case GorillaKeyboardBindings.N:
+				_bananaWarsPage = BananaWarsPage.Title;
+				break;
+			}
+			break;
+		case BananaWarsPage.HighScores:
+			if (buttonPressed == GorillaKeyboardBindings.delete || buttonPressed == GorillaKeyboardBindings.enter)
+			{
+				_bananaWarsPage = BananaWarsPage.Title;
+			}
+			break;
+		case BananaWarsPage.Intro:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.enter:
+				StartBananaWarsGame();
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.Market:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.Q:
+				OpenBananaWarsHelp();
+				break;
+			case GorillaKeyboardBindings.B:
+				_bananaWarsPage = BananaWarsPage.PickBuy;
+				break;
+			case GorillaKeyboardBindings.S:
+				_bananaWarsPage = BananaWarsPage.PickSell;
+				break;
+			case GorillaKeyboardBindings.J:
+				_bananaWarsPage = BananaWarsPage.Jet;
+				break;
+			case GorillaKeyboardBindings.L:
+				if (_bananaWarsLocation == 0)
+				{
+					_bananaWarsPage = BananaWarsPage.LoanMonke;
+				}
+				else
+				{
+					_bananaWarsStatus = "THE LOAN MONKE IS IN THE " + BananaWarsLocations[0] + ".";
+				}
+				break;
+			case GorillaKeyboardBindings.K:
+				if (_bananaWarsLocation == 0)
+				{
+					_bananaWarsPage = BananaWarsPage.Bank;
+				}
+				else
+				{
+					_bananaWarsStatus = "THE BANK IS IN THE " + BananaWarsLocations[0] + ".";
+				}
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.PickBuy:
+		case BananaWarsPage.PickSell:
+			if (num >= 0)
+			{
+				if (bananaWarsPage == BananaWarsPage.PickSell && _bananaWarsHeld[num] == 0)
+				{
+					_bananaWarsStatus = "YOU HAVE NO " + BananaWarsBananas[num] + " BANANAS!";
+					_bananaWarsPage = BananaWarsPage.Market;
+				}
+				else
+				{
+					StartBananaWarsAmount((bananaWarsPage != BananaWarsPage.PickBuy) ? BananaWarsAmountAction.Sell : BananaWarsAmountAction.Buy, num);
+				}
+			}
+			else if (buttonPressed == GorillaKeyboardBindings.delete)
+			{
+				_bananaWarsPage = BananaWarsPage.Market;
+			}
+			break;
+		case BananaWarsPage.Jet:
+			if (num >= 0 && num < BananaWarsLocations.Length)
+			{
+				JetBananaWars(num);
+			}
+			else if (buttonPressed == GorillaKeyboardBindings.delete)
+			{
+				_bananaWarsPage = BananaWarsPage.Market;
+			}
+			break;
+		case BananaWarsPage.LoanMonke:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.R:
+				StartBananaWarsAmount(BananaWarsAmountAction.Repay);
+				break;
+			case GorillaKeyboardBindings.B:
+				StartBananaWarsAmount(BananaWarsAmountAction.Borrow);
+				break;
+			case GorillaKeyboardBindings.delete:
+				_bananaWarsPage = BananaWarsPage.Market;
+				break;
+			}
+			break;
+		case BananaWarsPage.Bank:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.D:
+				StartBananaWarsAmount(BananaWarsAmountAction.Deposit);
+				break;
+			case GorillaKeyboardBindings.W:
+				StartBananaWarsAmount(BananaWarsAmountAction.Withdraw);
+				break;
+			case GorillaKeyboardBindings.delete:
+				_bananaWarsPage = BananaWarsPage.Market;
+				break;
+			}
+			break;
+		case BananaWarsPage.Amount:
+			if (flag)
+			{
+				_bananaWarsStatus = string.Empty;
+				if (_bananaWarsAmountText.Length < 9 && (result > 0 || _bananaWarsAmountText.Length > 0))
+				{
+					_bananaWarsAmountText += result;
+				}
+				break;
+			}
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.M:
+			{
+				_bananaWarsStatus = string.Empty;
+				long bananaWarsAmountMost = GetBananaWarsAmountMost();
+				_bananaWarsAmountText = ((bananaWarsAmountMost > 0) ? bananaWarsAmountMost.ToString(CultureInfo.InvariantCulture) : string.Empty);
+				break;
+			}
+			case GorillaKeyboardBindings.enter:
+				_bananaWarsStatus = string.Empty;
+				ConfirmBananaWarsAmount();
+				break;
+			case GorillaKeyboardBindings.delete:
+				_bananaWarsStatus = string.Empty;
+				if (_bananaWarsAmountText.Length > 0)
+				{
+					_bananaWarsAmountText = _bananaWarsAmountText.Substring(0, _bananaWarsAmountText.Length - 1);
+				}
+				else
+				{
+					_bananaWarsPage = BananaWarsPage.Market;
+				}
+				break;
+			}
+			break;
+		case BananaWarsPage.Message:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.enter:
+				_bananaWarsPage = _bananaWarsAfterMessage;
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.Question:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.Y:
+				AnswerBananaWarsQuestion(yes: true);
+				break;
+			case GorillaKeyboardBindings.N:
+				AnswerBananaWarsQuestion(yes: false);
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.Chase:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.R:
+				RunFromBananaWarsChase();
+				break;
+			case GorillaKeyboardBindings.F:
+				FightBananaWarsChase();
+				break;
+			case GorillaKeyboardBindings.delete:
+				ExitBananaWars();
+				break;
+			}
+			break;
+		case BananaWarsPage.GameOver:
+			switch (buttonPressed)
+			{
+			case GorillaKeyboardBindings.enter:
+				StartBananaWarsGame();
+				break;
+			case GorillaKeyboardBindings.delete:
+				_bananaWarsPage = BananaWarsPage.Title;
+				ExitBananaWars();
+				break;
+			}
+			break;
+		}
+		if (_bananaWarsStatus.Length > 0 && _bananaWarsStatus != text)
+		{
+			PlayBananaWarsSound(BananaWarsErrorClip);
+		}
+	}
+
+	private static string FormatBananaWarsMoney(long amount)
+	{
+		return ((amount < 0) ? "-$" : "$") + Math.Abs(amount).ToString("N0", CultureInfo.InvariantCulture);
+	}
+
+	private static string FormatBananaWarsMoneyShort(long amount)
+	{
+		long num = Math.Abs(amount);
+		if (num < 10000)
+		{
+			return FormatBananaWarsMoney(amount);
+		}
+		string text = ((amount < 0) ? "-$" : "$");
+		if (num < 1000000)
+		{
+			return text + (num / 1000).ToString(CultureInfo.InvariantCulture) + "K";
+		}
+		if (num < 10000000)
+		{
+			return text + ((double)(num / 100000) / 10.0).ToString("0.#", CultureInfo.InvariantCulture) + "M";
+		}
+		if (num < 1000000000)
+		{
+			return text + (num / 1000000).ToString(CultureInfo.InvariantCulture) + "M";
+		}
+		return text + Math.Min(num / 1000000000, 999L).ToString(CultureInfo.InvariantCulture) + "B";
+	}
+
+	private void BananaWarsScreen()
+	{
+		if (_bananaWarsBestScore < 0)
+		{
+			_bananaWarsBestScore = PlayerPrefs.GetInt("bananaWarsBestScore", 0);
+		}
+		LoadBananaWarsGame();
+		if (!_bananaWarsInGame && _bananaWarsPage != BananaWarsPage.Intro && _bananaWarsPage != BananaWarsPage.GameOver && _bananaWarsPage != BananaWarsPage.HighScores && _bananaWarsPage != BananaWarsPage.Help)
+		{
+			_bananaWarsPage = BananaWarsPage.Title;
+		}
+		for (int i = 0; i < 13; i++)
+		{
+			_bananaWarsRows[i] = string.Empty;
+		}
+		_bananaWarsHighlights.Clear();
+		string text = (_bananaWarsInGame ? (" DAY " + Mathf.Min(_bananaWarsDay, 30) + "/" + 30 + " ") : " V1.0 ");
+		string text2 = (_bananaWarsInGame ? (" " + BananaWarsLocations[_bananaWarsLocation] + " ") : string.Empty);
+		string text3 = " DELETE: LEAVE ";
+		switch (_bananaWarsPage)
+		{
+		case BananaWarsPage.Title:
+			DrawBananaWarsTitle();
+			text = " V1.0 ";
+			text2 = string.Empty;
+			break;
+		case BananaWarsPage.ConfirmNewGame:
+			DrawBananaWarsMessage("START A NEW GAME? YOUR GAME ON DAY " + Mathf.Min(_bananaWarsDay, 30) + " WILL BE LOST!");
+			SetBananaWarsHintRow("Y: YES", "N: NO");
+			text = " V1.0 ";
+			text2 = string.Empty;
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.Market:
+			DrawBananaWarsMarket();
+			SetBananaWarsStatusRow(_bananaWarsStatus);
+			text3 = " Q: HELP  DELETE: LEAVE ";
+			SetBananaWarsHintRow((_bananaWarsLocation != 0) ? BananaWarsMarketHint : new string[5]
+			{
+				BananaWarsMarketHint[0],
+				BananaWarsMarketHint[1],
+				BananaWarsMarketHint[2],
+				BananaWarsHomeHint[0],
+				BananaWarsHomeHint[1]
+			});
+			break;
+		case BananaWarsPage.PickBuy:
+		case BananaWarsPage.PickSell:
+			DrawBananaWarsMarket();
+			SetBananaWarsStatusRow((_bananaWarsPage == BananaWarsPage.PickBuy) ? "BUY WHICH BANANA?" : "SELL WHICH BANANA?");
+			SetBananaWarsHintRow("1-6: PICK A BANANA");
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.Amount:
+		{
+			DrawBananaWarsMarket();
+			SetBananaWarsStatusRow((_bananaWarsStatus.Length > 0) ? _bananaWarsStatus : (GetBananaWarsAmountPrompt() + _bananaWarsAmountText + "_"));
+			long bananaWarsAmountMost = GetBananaWarsAmountMost();
+			bool flag = _bananaWarsAmountAction != BananaWarsAmountAction.Buy && _bananaWarsAmountAction != BananaWarsAmountAction.Sell;
+			SetBananaWarsHintRow("M: MAX (" + (flag ? FormatBananaWarsMoney(bananaWarsAmountMost) : bananaWarsAmountMost.ToString("N0", CultureInfo.InvariantCulture)) + ")", "ENTER: OK");
+			text3 = " DELETE: BACK ";
+			break;
+		}
+		case BananaWarsPage.Jet:
+			DrawBananaWarsJet();
+			SetBananaWarsStatusRow("JET WHERE?");
+			SetBananaWarsHintRow("1-6: GO");
+			text3 = " DELETE: STAY ";
+			break;
+		case BananaWarsPage.LoanMonke:
+			DrawBananaWarsMarket();
+			SetBananaWarsStatusRow("LOAN MONKE: YOU OWE " + FormatBananaWarsMoney(_bananaWarsDebt));
+			SetBananaWarsHintRow("R: REPAY", "B: BORROW");
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.Bank:
+			DrawBananaWarsMarket();
+			SetBananaWarsStatusRow("BANK: YOU HAVE " + FormatBananaWarsMoney(_bananaWarsBank));
+			SetBananaWarsHintRow("D: DEPOSIT", "W: WITHDRAW");
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.Intro:
+			DrawBananaWarsMessage("YOU OWE THE LOAN MONKE " + FormatBananaWarsMoney(5000L) + ". YOU HAVE " + 30 + " DAYS TO TRADE BANANAS AROUND THE MAPS AND GET AS RICH AS YOU CAN!");
+			SetBananaWarsHintRow("ENTER: START");
+			break;
+		case BananaWarsPage.Message:
+			DrawBananaWarsMessage(_bananaWarsMessage);
+			SetBananaWarsHintRow("ENTER: OK");
+			break;
+		case BananaWarsPage.Question:
+			DrawBananaWarsMessage(_bananaWarsMessage);
+			SetBananaWarsHintRow("Y: YES", "N: NO");
+			break;
+		case BananaWarsPage.Chase:
+			DrawBananaWarsChase();
+			SetBananaWarsHintRow("R: RUN", "F: FIGHT");
+			break;
+		case BananaWarsPage.HighScores:
+			DrawBananaWarsHighScores();
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.Help:
+			DrawBananaWarsHelp();
+			text = " HELP " + (_bananaWarsHelpPage + 1) + "/" + BananaWarsHelpPages.Length + " ";
+			SetBananaWarsHintRow("UP/DOWN: PAGE", (_bananaWarsHelpPage < BananaWarsHelpPages.Length - 1) ? "ENTER: NEXT" : "ENTER: DONE");
+			text3 = " DELETE: BACK ";
+			break;
+		case BananaWarsPage.GameOver:
+			DrawBananaWarsGameOver();
+			SetBananaWarsHintRow("ENTER: PLAY AGAIN");
+			text2 = string.Empty;
+			text = " V1.0 ";
+			break;
+		}
+		_bananaWarsScreen.Clear();
+		_bananaWarsScreen.Append('#');
+		AppendColored(_bananaWarsScreen, " BANANA WARS ", OptionTextHighlightColor);
+		_bananaWarsScreen.Append('#', Mathf.Max(1, 42 - " BANANA WARS ".Length - text.Length));
+		_bananaWarsScreen.Append(text);
+		_bananaWarsScreen.Append('#');
+		for (int j = 0; j < 13; j++)
+		{
+			_bananaWarsScreen.Append('\n');
+			_bananaWarsScreen.Append('#');
+			AppendBananaWarsRow(j);
+			_bananaWarsScreen.Append('#');
+		}
+		_bananaWarsScreen.Append('\n');
+		_bananaWarsScreen.Append('#');
+		if (text2.Length > 0)
+		{
+			AppendColored(_bananaWarsScreen, text2, OptionTextHighlightColor);
+		}
+		_bananaWarsScreen.Append('#', Mathf.Max(1, 42 - text2.Length - text3.Length));
+		_bananaWarsScreen.Append(text3);
+		_bananaWarsScreen.Append('#');
+		screenText.Set(_bananaWarsScreen.ToString());
+	}
+
+	private void AppendBananaWarsRow(int row)
+	{
+		string text = _bananaWarsRows[row];
+		if (text.Length > 42)
+		{
+			text = text.Substring(0, 42);
+		}
+		text = text.PadRight(42);
+		int num = 0;
+		foreach (var (num2, num3, a) in _bananaWarsHighlights)
+		{
+			if (num2 == row && num3 >= num && num3 < 42)
+			{
+				int num4 = Mathf.Min(a, 42 - num3);
+				_bananaWarsScreen.Append(text, num, num3 - num);
+				AppendColored(_bananaWarsScreen, text.Substring(num3, num4), OptionTextHighlightColor);
+				num = num3 + num4;
+			}
+		}
+		_bananaWarsScreen.Append(text, num, 42 - num);
+	}
+
+	private void SetBananaWarsRow(int row, string text, bool highlight = false)
+	{
+		if (row >= 0 && row < 13)
+		{
+			_bananaWarsRows[row] = text;
+			if (highlight && text.Length > 0)
+			{
+				_bananaWarsHighlights.Add((row, 0, text.Length));
+			}
+		}
+	}
+
+	private void SetBananaWarsRowCentered(int row, string text, bool highlight = false)
+	{
+		if (row >= 0 && row < 13)
+		{
+			int num = Mathf.Max(0, (42 - text.Length) / 2);
+			_bananaWarsRows[row] = new string(' ', num) + text;
+			if (highlight && text.Length > 0)
+			{
+				_bananaWarsHighlights.Add((row, num, text.Length));
+			}
+		}
+	}
+
+	private int SetBananaWarsWrappedCentered(int row, string text, bool highlight = false)
+	{
+		WrapBananaWarsText(text, 40);
+		foreach (string item in _bananaWarsWrapped)
+		{
+			SetBananaWarsRowCentered(row++, item, highlight);
+		}
+		return row;
+	}
+
+	private void WrapBananaWarsText(string text, int width)
+	{
+		_bananaWarsWrapped.Clear();
+		StringBuilder stringBuilder = new StringBuilder();
+		string[] array = text.Split(' ');
+		foreach (string text2 in array)
+		{
+			if (text2.Length != 0)
+			{
+				if (stringBuilder.Length > 0 && stringBuilder.Length + 1 + text2.Length > width)
+				{
+					_bananaWarsWrapped.Add(stringBuilder.ToString());
+					stringBuilder.Clear();
+				}
+				if (stringBuilder.Length > 0)
+				{
+					stringBuilder.Append(' ');
+				}
+				stringBuilder.Append(text2);
+			}
+		}
+		if (stringBuilder.Length > 0)
+		{
+			_bananaWarsWrapped.Add(stringBuilder.ToString());
+		}
+	}
+
+	private void SetBananaWarsStatusRow(string text)
+	{
+		int num = 11;
+		_bananaWarsRows[num] = " " + text;
+		if (text.Length > 0)
+		{
+			_bananaWarsHighlights.Add((num, 1, text.Length));
+		}
+	}
+
+	private void SetBananaWarsHintRow(params string[] hints)
+	{
+		int num = 12;
+		int num2 = 1;
+		string[] array = hints;
+		foreach (string text in array)
+		{
+			num2 += text.Length;
+		}
+		string text2 = ((num2 + 2 * (hints.Length - 1) < 42) ? "  " : " ");
+		StringBuilder stringBuilder = new StringBuilder();
+		array = hints;
+		foreach (string text3 in array)
+		{
+			stringBuilder.Append((stringBuilder.Length == 0) ? " " : text2);
+			int num3 = text3.IndexOf(':');
+			if (num3 > 0)
+			{
+				_bananaWarsHighlights.Add((num, stringBuilder.Length, num3));
+			}
+			stringBuilder.Append(text3);
+		}
+		_bananaWarsRows[num] = stringBuilder.ToString();
+	}
+
+	private void DrawBananaWarsTitle()
+	{
+		int length = BananaWarsTitleBanana[0].Length;
+		int num = 0;
+		string[] bananaWarsTitleArt = BananaWarsTitleArt;
+		foreach (string text in bananaWarsTitleArt)
+		{
+			num = Mathf.Max(num, text.Length);
+		}
+		int num2 = Mathf.Max(0, (42 - length - 1 - num) / 2);
+		int num3 = num2 + length + 1;
+		int num4 = num2 + (length - BananaWarsTitleWars[0].Length) / 2;
+		int num5 = Mathf.Max(BananaWarsTitleBanana.Length + BananaWarsTitleWars.Length, BananaWarsTitleArt.Length);
+		for (int j = 0; j < num5 && j < 13; j++)
+		{
+			string text2 = string.Empty;
+			if (j < BananaWarsTitleBanana.Length)
+			{
+				text2 = new string(' ', num2) + BananaWarsTitleBanana[j];
+				_bananaWarsHighlights.Add((j, num2, BananaWarsTitleBanana[j].Length));
+			}
+			else if (j - BananaWarsTitleBanana.Length < BananaWarsTitleWars.Length)
+			{
+				string text3 = BananaWarsTitleWars[j - BananaWarsTitleBanana.Length];
+				text2 = new string(' ', num4) + text3;
+				_bananaWarsHighlights.Add((j, num4, text3.Length));
+			}
+			if (j < BananaWarsTitleArt.Length)
+			{
+				text2 = text2.PadRight(num3) + BananaWarsTitleArt[j];
+				_bananaWarsHighlights.Add((j, num3, BananaWarsTitleArt[j].Length));
+			}
+			_bananaWarsRows[j] = text2;
+		}
+		SetBananaWarsRowCentered(num5, "V1.0");
+		SetBananaWarsRowCentered(num5 + 1, "BEST SCORE: " + Mathf.Max(0, _bananaWarsBestScore) + "/100" + ((_bananaWarsBestScore > 0) ? (" (" + GetBananaWarsScoreTitle(_bananaWarsBestScore) + ")") : string.Empty));
+		if (_bananaWarsInGame)
+		{
+			SetBananaWarsRowCentered(num5 + 2, "SAVED GAME: DAY " + Mathf.Min(_bananaWarsDay, 30) + "/" + 30 + ", CASH " + FormatBananaWarsMoney(_bananaWarsCash));
+			SetBananaWarsRowCentered(11, "ENTER: CONTINUE   N: NEW GAME");
+			int num6 = (42 - "ENTER: CONTINUE".Length - "   ".Length - "N: NEW GAME".Length) / 2;
+			_bananaWarsHighlights.Add((11, num6, 5));
+			_bananaWarsHighlights.Add((11, num6 + "ENTER: CONTINUE".Length + "   ".Length, 1));
+		}
+		else
+		{
+			SetBananaWarsRowCentered(11, "PRESS ENTER TO START");
+			_bananaWarsHighlights.Add((11, 17, 5));
+		}
+		SetBananaWarsRowCentered(12, "H: HIGH SCORES   Q: HELP & TIPS");
+		int num7 = (42 - "H: HIGH SCORES".Length - "   ".Length - "Q: HELP & TIPS".Length) / 2;
+		_bananaWarsHighlights.Add((12, num7, 1));
+		_bananaWarsHighlights.Add((12, num7 + "H: HIGH SCORES".Length + "   ".Length, 1));
+	}
+
+	private void DrawBananaWarsHelp()
+	{
+		BananaWarsHelpPage bananaWarsHelpPage = BananaWarsHelpPages[_bananaWarsHelpPage];
+		SetBananaWarsRow(0, " " + bananaWarsHelpPage.Title);
+		_bananaWarsHighlights.Add((0, 1, bananaWarsHelpPage.Title.Length));
+		int num = 2;
+		if (bananaWarsHelpPage.IsTable)
+		{
+			for (int i = 0; i < bananaWarsHelpPage.Points.Length; i++)
+			{
+				if (num >= 12)
+				{
+					break;
+				}
+				SetBananaWarsRow(num, "   " + bananaWarsHelpPage.Points[i]);
+				if (i == 0)
+				{
+					_bananaWarsHighlights.Add((num, 3, bananaWarsHelpPage.Points[i].Length));
+				}
+				num++;
+			}
+			return;
+		}
+		string[] points = bananaWarsHelpPage.Points;
+		foreach (string text in points)
+		{
+			WrapBananaWarsText(text, 38);
+			for (int k = 0; k < _bananaWarsWrapped.Count; k++)
+			{
+				if (num >= 12)
+				{
+					break;
+				}
+				SetBananaWarsRow(num++, ((k == 0) ? " - " : "   ") + _bananaWarsWrapped[k]);
+			}
+		}
+	}
+
+	private void DrawBananaWarsHighScores()
+	{
+		LoadBananaWarsRuns();
+		string text = string.Format(CultureInfo.InvariantCulture, " {0,3} {1,5} {2,4} {3,7}  {4}", "#", "SCORE", "DAYS", "MONEY", "TITLE");
+		SetBananaWarsRow(0, text);
+		_bananaWarsHighlights.Add((0, 1, text.Length - 1));
+		if (_bananaWarsRuns.Count == 0)
+		{
+			SetBananaWarsRowCentered(6, "NO FINISHED RUNS YET!");
+			return;
+		}
+		for (int i = 0; i < _bananaWarsRuns.Count && i + 2 < 13; i++)
+		{
+			BananaWarsRun bananaWarsRun = _bananaWarsRuns[i];
+			int num = i + 2;
+			string text2 = string.Format(CultureInfo.InvariantCulture, " {0,3} {1,5} {2,4} {3,7}  {4}", i + 1 + ".", bananaWarsRun.Score, bananaWarsRun.Days, FormatBananaWarsMoneyShort(bananaWarsRun.Money), GetBananaWarsScoreTitle(bananaWarsRun.Score));
+			SetBananaWarsRow(num, text2);
+			if (i == _bananaWarsLastRunRank)
+			{
+				_bananaWarsHighlights.Add((num, 1, text2.Length - 1));
+			}
+		}
+	}
+
+	private void DrawBananaWarsMarket()
+	{
+		SetBananaWarsRow(0, string.Format(CultureInfo.InvariantCulture, "    {0,-13}{1,11}{2,10}", "BANANA", "PRICE", "HELD"));
+		for (int i = 0; i < BananaWarsBananas.Length; i++)
+		{
+			int num = i + 1;
+			SetBananaWarsRow(num, string.Format(CultureInfo.InvariantCulture, " {0}) {1,-13}{2,11}{3,10}", i + 1, BananaWarsBananas[i], FormatBananaWarsMoney(_bananaWarsPrices[i]), _bananaWarsHeld[i].ToString("N0", CultureInfo.InvariantCulture)));
+			_bananaWarsHighlights.Add((num, 1, 2));
+		}
+		SetBananaWarsRow(8, string.Format(CultureInfo.InvariantCulture, " {0,-20}{1}", "CASH " + FormatBananaWarsMoney(_bananaWarsCash), "BANK " + FormatBananaWarsMoney(_bananaWarsBank)));
+		SetBananaWarsRow(9, string.Format(CultureInfo.InvariantCulture, " {0,-20}{1}", "DEBT " + FormatBananaWarsMoney(_bananaWarsDebt), "BACKPACK " + BananaWarsBananasHeld + "/" + _bananaWarsSpace));
+		SetBananaWarsRow(10, string.Format(CultureInfo.InvariantCulture, " {0,-20}{1}", "SLINGSHOTS " + _bananaWarsSlingshots, "DAMAGE " + _bananaWarsDamage + "/" + 50));
+	}
+
+	private void DrawBananaWarsJet()
+	{
+		SetBananaWarsRow(0, string.Format(CultureInfo.InvariantCulture, "    {0,-12}{1}", "WHERE", "RUMORS"));
+		for (int i = 0; i < BananaWarsLocations.Length; i++)
+		{
+			int num = i + 2;
+			string arg = BananaWarsLocations[i] + ((i == 0) ? "*" : string.Empty);
+			string text;
+			if (i == _bananaWarsLocation)
+			{
+				text = "(YOU ARE HERE)";
+			}
+			else if (!_bananaWarsForecastReady)
+			{
+				text = string.Empty;
+			}
+			else
+			{
+				text = GetBananaWarsEventName(_bananaWarsRumor[i]);
+				if (text.Length == 0)
+				{
+					text = "-";
+				}
+			}
+			SetBananaWarsRow(num, string.Format(CultureInfo.InvariantCulture, " {0}) {1,-12}{2}", i + 1, arg, text));
+			_bananaWarsHighlights.Add((num, 1, 2));
+		}
+		SetBananaWarsRow(BananaWarsLocations.Length + 3, " * LOAN MONKE AND BANK");
+		SetBananaWarsRow(BananaWarsLocations.Length + 4, " RUMORS AREN'T ALWAYS RIGHT!");
+	}
+
+	private void DrawBananaWarsMessage(string message)
+	{
+		WrapBananaWarsText(message, 40);
+		int row = Mathf.Max(0, (11 - _bananaWarsWrapped.Count) / 2);
+		SetBananaWarsWrappedCentered(row, message);
+	}
+
+	private void DrawBananaWarsChase()
+	{
+		int num = SetBananaWarsWrappedCentered(1, _bananaWarsChaseIntro, highlight: true);
+		num++;
+		SetBananaWarsRowCentered(num++, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,6}", "OFFICERS", _bananaWarsOfficers));
+		SetBananaWarsRowCentered(num++, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,6}", "SLINGSHOTS", _bananaWarsSlingshots));
+		SetBananaWarsRowCentered(num++, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,6}", "DAMAGE", _bananaWarsDamage + "/" + 50));
+		num++;
+		SetBananaWarsWrappedCentered(num, _bananaWarsChaseResult);
+	}
+
+	private void DrawBananaWarsGameOver()
+	{
+		SetBananaWarsRowCentered(1, "GAME OVER", highlight: true);
+		int num = SetBananaWarsWrappedCentered(3, _bananaWarsEndReason);
+		num++;
+		SetBananaWarsRowCentered(num++, "MONEY AFTER DEBT: " + FormatBananaWarsMoney(_bananaWarsNetWorth));
+		SetBananaWarsRowCentered(num++, "SCORE: " + _bananaWarsScore + "/100");
+		SetBananaWarsRowCentered(num++, "TITLE: " + GetBananaWarsScoreTitle(_bananaWarsScore), highlight: true);
+		if (_bananaWarsNewBest && _bananaWarsScore > 0)
+		{
+			SetBananaWarsRowCentered(num, "NEW BEST SCORE!", highlight: true);
+		}
+		else
+		{
+			SetBananaWarsRowCentered(num, "BEST SCORE: " + _bananaWarsBestScore + "/100");
+		}
+	}
+
+	private string GetBananaWarsAmountPrompt()
+	{
+		return _bananaWarsAmountAction switch
+		{
+			BananaWarsAmountAction.Buy => "BUY HOW MANY " + BananaWarsBananas[_bananaWarsAmountBanana] + "? ", 
+			BananaWarsAmountAction.Sell => "SELL HOW MANY " + BananaWarsBananas[_bananaWarsAmountBanana] + "? ", 
+			BananaWarsAmountAction.Borrow => "BORROW HOW MUCH? $", 
+			BananaWarsAmountAction.Repay => "REPAY HOW MUCH? $", 
+			BananaWarsAmountAction.Deposit => "DEPOSIT HOW MUCH? $", 
+			_ => "WITHDRAW HOW MUCH? $", 
+		};
 	}
 
 	private void InitializeColorState()
@@ -1810,7 +3956,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		{
 			string fallback = "NO WIFI OR LAN CONNECTION DETECTED.";
 			string localisedText = GetLocalisedText("NO_CONNECTION", fallback, "Wifi Issue");
-			UpdateFailureText(localisedText);
+			UpdateFailureText(localisedText, FailureScreen.Disconnected);
 			internetFailure = true;
 		}
 		else if (internetFailure)
@@ -1818,7 +3964,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			internetFailure = false;
 			if (generalFailureText != null)
 			{
-				UpdateFailureText(generalFailureText);
+				UpdateFailureText(generalFailureText, generalFailureScreen);
 				return;
 			}
 			RestoreFromFailureState();
@@ -1979,12 +4125,12 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			}
 			if (jsonObject.TryGetValue("Fail", out value) && (bool)value)
 			{
-				GeneralFailureMessage(versionMismatch);
+				GeneralFailureMessage(versionMismatch, FailureScreen.VersionMismatch);
 				return;
 			}
 			if (jsonObject.TryGetValue("ResultCode", out value) && (ulong)value != 0L)
 			{
-				GeneralFailureMessage(versionMismatch);
+				GeneralFailureMessage(versionMismatch, FailureScreen.VersionMismatch);
 				return;
 			}
 			if (jsonObject.TryGetValue("QueueStats", out value))
@@ -2016,7 +4162,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		else
 		{
-			GeneralFailureMessage(versionMismatch);
+			GeneralFailureMessage(versionMismatch, FailureScreen.VersionMismatch);
 		}
 	}
 
@@ -2028,7 +4174,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		lastKeyPressTime = Time.time;
 		nameCheckRateLimited = false;
-		if ((buttonPressed == GorillaKeyboardBindings.none || buttonPressed == GorillaKeyboardBindings.messages) && currentState != ComputerState.Snake)
+		if ((buttonPressed == GorillaKeyboardBindings.none || buttonPressed == GorillaKeyboardBindings.messages) && currentState != ComputerState.Snake && currentState != ComputerState.BananaWars)
 		{
 			ProcessMessagesKey();
 			return;
@@ -2041,7 +4187,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		if (currentState == ComputerState.Startup)
 		{
-			if (buttonPressed != GorillaKeyboardBindings.delete || !TryToggleStartupRoomCode())
+			if ((buttonPressed != GorillaKeyboardBindings.delete || !TryToggleStartupRoomCode()) && (buttonPressed != GorillaKeyboardBindings.P || !TryCycleStartupArt()))
 			{
 				ProcessStartupState(buttonPressed);
 				UpdateScreen();
@@ -2054,9 +4200,16 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			UpdateScreen();
 			return;
 		}
+		if (currentState == ComputerState.BananaWars)
+		{
+			ProcessBananaWarsState(buttonPressed);
+			UpdateScreen();
+			return;
+		}
 		if (currentState != ComputerState.Room)
 		{
 			ResetSnakeSecretCode();
+			ResetBananaWarsSecretCode();
 		}
 		RequestTroopPopulation();
 		bool flag = true;
@@ -2310,6 +4463,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				break;
 			case ComputerState.Messages:
 				MessagesScreen();
+				break;
+			case ComputerState.BananaWars:
+				BananaWarsScreen();
 				break;
 			}
 		}
@@ -2594,12 +4750,13 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		return true;
 	}
 
-	public void UpdateFailureText(string failMessage)
+	public void UpdateFailureText(string failMessage, FailureScreen kind = FailureScreen.Error)
 	{
 		GorillaScoreboardTotalUpdater.instance.SetOfflineFailureText(failMessage);
 		PhotonNetworkController.Instance.UpdateTriggerScreens();
-		screenText.EnableFailedState(BuildFailureScreen(failMessage));
-		functionSelectText.EnableFailedState(failMessage);
+		Material material = ((kind == FailureScreen.Error) ? null : disconnectedMaterial);
+		screenText.EnableFailedState(BuildFailureScreen(failMessage, kind == FailureScreen.Disconnected), material);
+		functionSelectText.EnableFailedState(failMessage, material);
 		UpdateKeyLabelColors();
 	}
 
@@ -2611,12 +4768,13 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		functionSelectText.DisableFailedState();
 	}
 
-	public void GeneralFailureMessage(string failMessage)
+	public void GeneralFailureMessage(string failMessage, FailureScreen kind = FailureScreen.Error)
 	{
 		generalFailureText = failMessage;
+		generalFailureScreen = kind;
 		isConnectedToMaster = false;
 		NetworkSystem.Instance.SetWrongVersion();
-		UpdateFailureText(failMessage);
+		UpdateFailureText(failMessage, kind);
 		UpdateScreen();
 	}
 
@@ -3570,10 +5728,13 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		else
 		{
 			mailCheckoutState = MailCheckoutState.None;
-			if (BananaMail.Status == BananaMail.BananaMailStatus.ready)
+			if (BananaMail.Status != BananaMail.BananaMailStatus.ready || mailIndex >= BananaMail.Messages.Length)
 			{
-				mailIndex = (mailIndex + 1) % (BananaMail.Messages.Length + 1);
+				SwitchState(ComputerState.Startup);
+				UpdateScreen();
+				return;
 			}
+			mailIndex++;
 		}
 		mailPage = 0;
 		UpdateScreen();
@@ -4443,7 +6604,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void ProcessRoomState(GorillaKeyboardBindings buttonPressed)
 	{
-		if (TryEnterSnakeSecretCode(buttonPressed) || IsRoomLimitedInRanked)
+		if (TryEnterSnakeSecretCode(buttonPressed) || TryEnterBananaWarsSecretCode(buttonPressed) || IsRoomLimitedInRanked)
 		{
 			return;
 		}
@@ -4681,6 +6842,11 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void PlaySnakeSound(AudioClip clip)
 	{
+		PlayComputerGameSound(clip, SnakeSoundVolume);
+	}
+
+	private void PlayComputerGameSound(AudioClip clip, float volume)
+	{
 		if (!(clip == null))
 		{
 			if (_snakeAudioSource == null)
@@ -4689,7 +6855,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				_snakeAudioSource.playOnAwake = false;
 				_snakeAudioSource.spatialBlend = 0f;
 			}
-			_snakeAudioSource.GTPlayOneShot(clip, SnakeSoundVolume);
+			_snakeAudioSource.GTPlayOneShot(clip, volume);
 		}
 	}
 
@@ -5280,6 +7446,121 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		return startupFaceEye;
 	}
 
+	private void CollectStartupArtChoices(DateTime now)
+	{
+		startupArtChoices.Clear();
+		foreach (StartupScreenArt startupArt in startupArts)
+		{
+			if (startupArt != null && startupArt.IsSeasonal && startupArt.ShowsOn(now))
+			{
+				startupArtChoices.Add(startupArt);
+			}
+		}
+		if (startupArtChoices.Count > 0)
+		{
+			return;
+		}
+		startupArtChoices.Add(null);
+		foreach (StartupScreenArt startupArt2 in startupArts)
+		{
+			if (startupArt2 != null && !startupArt2.IsSeasonal && startupArt2.ShowsOn(now))
+			{
+				startupArtChoices.Add(startupArt2);
+			}
+		}
+	}
+
+	private void PickStartupArt()
+	{
+		startupArtPicked = true;
+		startupArt = null;
+		shownStartupArtFrame = -1;
+		CollectStartupArtChoices(DateTime.Now);
+		if (startupArtChoices[0] != null)
+		{
+			startupArt = PickWeightedStartupArt(0);
+		}
+		else if (startupArtChoices.Count > 1 && UnityEngine.Random.value < startupArtChance)
+		{
+			startupArt = PickWeightedStartupArt(1);
+		}
+	}
+
+	private StartupScreenArt PickWeightedStartupArt(int first)
+	{
+		float num = 0f;
+		for (int i = first; i < startupArtChoices.Count; i++)
+		{
+			num += startupArtChoices[i].Weight;
+		}
+		float num2 = UnityEngine.Random.value * num;
+		for (int j = first; j < startupArtChoices.Count; j++)
+		{
+			num2 -= startupArtChoices[j].Weight;
+			if (num2 < 0f)
+			{
+				return startupArtChoices[j];
+			}
+		}
+		return startupArtChoices[startupArtChoices.Count - 1];
+	}
+
+	private bool TryCycleStartupArt()
+	{
+		if (!CanCycleStartupArt)
+		{
+			return false;
+		}
+		int index = (startupArtChoices.IndexOf(startupArt) + 1) % startupArtChoices.Count;
+		startupArt = startupArtChoices[index];
+		shownStartupArtFrame = -1;
+		UpdateScreen();
+		return true;
+	}
+
+	private void AppendStartupArt(int innerWidth)
+	{
+		shownStartupArtFrame = startupArt.GetFrame(Time.time);
+		string[] array = startupArt.Frames[shownStartupArtFrame];
+		int num = innerWidth + 2;
+		int count = Mathf.Max(0, (num - startupArt.Width) / 2);
+		int num2 = 9 - startupArt.Height;
+		for (int i = 0; i < 9; i++)
+		{
+			int num3 = i - num2;
+			string text = ((num3 >= 0 && num3 < array.Length) ? array[num3] : string.Empty);
+			if (text.Length > 42)
+			{
+				text = text.Substring(0, 42);
+			}
+			text = (new string(' ', count) + text).PadRight(num);
+			AppendBorderedLineNoPadding((text.Length > num) ? text.Substring(0, num) : text);
+		}
+	}
+
+	private static string GetBottomBorder(string horizontalBorder, string creator, bool showCycleHint)
+	{
+		string text = horizontalBorder;
+		if (!string.IsNullOrEmpty(creator))
+		{
+			string text2 = GetLocalisedText("STARTUP_ART_BY", "ART BY {creator}", "Start Up").Trim().Replace("{creator}", creator);
+			if (text2.Length + 4 <= text.Length)
+			{
+				text = text.Substring(0, text.Length - text2.Length - 3) + " " + text2 + " =";
+			}
+		}
+		if (showCycleHint)
+		{
+			string text3 = GetLocalisedText("STARTUP_NEXT_ART", "P: CYCLE", "Start Up").Trim();
+			int num = text3.Length + 3;
+			if (num < text.Length && text.Substring(0, num + 1).Trim('=').Length == 0)
+			{
+				text = "= " + text3 + " " + text.Substring(num);
+			}
+		}
+		return text;
+	}
+
 	private bool IsStartupPressKeyVisible()
 	{
 		float num = Mathf.Max(0.1f, startupPressKeyFlashInterval);
@@ -5288,7 +7569,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void UpdateStartupScreensaver()
 	{
-		if (currentState == ComputerState.Startup || currentState == ComputerState.Loading || currentState == ComputerState.NameWarning || currentState == ComputerState.Snake || screenText.IsFailed)
+		if (currentState == ComputerState.Startup || currentState == ComputerState.Loading || currentState == ComputerState.NameWarning || currentState == ComputerState.Snake || currentState == ComputerState.BananaWars || screenText.IsFailed)
 		{
 			lastKeyPressTime = Time.time;
 		}
@@ -5301,7 +7582,11 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void UpdateStartupScreenAnimation()
 	{
-		if (currentState == ComputerState.Startup && !internetFailure && (GetStartupFaceFrame() != shownStartupFaceFrame || IsStartupPressKeyVisible() != shownStartupPressKey))
+		if (currentState != ComputerState.Startup)
+		{
+			startupArtPicked = false;
+		}
+		else if (!internetFailure && (((startupArt != null) ? (startupArt.GetFrame(Time.time) != shownStartupArtFrame) : (GetStartupFaceFrame() != shownStartupFaceFrame)) || IsStartupPressKeyVisible() != shownStartupPressKey))
 		{
 			UpdateScreen();
 		}
@@ -5359,16 +7644,27 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	{
 		GetStartupScreenText(out var header, out var players, out var pressKey);
 		int borderedInnerWidth = GetBorderedInnerWidth(header, players, pressKey);
-		string value = new string('=', borderedInnerWidth + 4);
+		string text = new string('=', borderedInnerWidth + 4);
+		if (!startupArtPicked)
+		{
+			PickStartupArt();
+		}
 		borderedScreen.Clear();
-		borderedScreen.Append(value);
+		borderedScreen.Append(text);
 		borderedLineCount = 1;
 		AppendBorderedLine(header.PadRight(borderedInnerWidth));
 		AppendBorderedLine(GetStartupPlayersLine(players, borderedInnerWidth));
 		AppendBorderedLine(GetStartupRoomLine(borderedInnerWidth));
-		AppendBorderedLine(string.Empty.PadRight(borderedInnerWidth));
-		shownStartupFaceFrame = GetStartupFaceFrame();
-		AppendBorderedFace(StartupFaceLookCycle[shownStartupFaceFrame].Replace('O', GetStartupFaceEye()), borderedInnerWidth);
+		if (startupArt != null)
+		{
+			AppendStartupArt(borderedInnerWidth);
+		}
+		else
+		{
+			AppendBorderedLine(string.Empty.PadRight(borderedInnerWidth));
+			shownStartupFaceFrame = GetStartupFaceFrame();
+			AppendBorderedFace(StartupFaceLookCycle[shownStartupFaceFrame].Replace('O', GetStartupFaceEye()), borderedInnerWidth);
+		}
 		if (KIDManager.GetActiveAccountStatus() == AgeStatusType.DIGITALMINOR)
 		{
 			foreach (string item in WrapBorderedText(GetLocalisedText("STARTUP_MANAGED", "YOU ARE PLAYING ON A MANAGED ACCOUNT. SOME SETTINGS MAY BE DISABLED WITHOUT PARENT OR GUARDIAN APPROVAL", "Start Up").Trim(), borderedInnerWidth))
@@ -5384,11 +7680,11 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		shownStartupPressKey = IsStartupPressKeyVisible();
 		AppendBorderedLine(shownStartupPressKey ? CentreBorderedText(pressKey, borderedInnerWidth) : string.Empty.PadRight(borderedInnerWidth));
 		borderedScreen.Append("\n");
-		borderedScreen.Append(value);
+		borderedScreen.Append(GetBottomBorder(text, (startupArt != null) ? startupArt.Creator : null, CanCycleStartupArt));
 		screenText.Set(borderedScreen.ToString());
 	}
 
-	private string BuildFailureScreen(string failMessage)
+	private string BuildFailureScreen(string failMessage, bool disconnected)
 	{
 		GetStartupScreenText(out var header, out var players, out var pressKey);
 		int borderedInnerWidth = GetBorderedInnerWidth(header, players, pressKey);
@@ -5409,11 +7705,20 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				AppendBorderedLine(item.PadRight(borderedInnerWidth));
 			}
 		}
-		while (borderedLineCount < 15 - StartupFace.Length - 1)
+		int num = (disconnected ? (FailureArtDisconnected.Length + 1) : StartupFace.Length);
+		while (borderedLineCount < 15 - num - 1)
 		{
 			AppendBorderedLine(string.Empty.PadRight(borderedInnerWidth));
 		}
-		AppendBorderedFace("       [ | (X) (X) | ]        ", borderedInnerWidth);
+		if (disconnected)
+		{
+			AppendBorderedBlock(FailureArtDisconnected, borderedInnerWidth);
+			AppendBorderedLine(string.Empty.PadRight(borderedInnerWidth));
+		}
+		else
+		{
+			AppendBorderedFace("       [ | (X) (X) | ]        ", borderedInnerWidth);
+		}
 		borderedScreen.Append("\n");
 		borderedScreen.Append(value);
 		return borderedScreen.ToString();
@@ -5427,12 +7732,37 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		borderedScreen.Append(" |");
 	}
 
+	private void AppendBorderedLineNoPadding(string paddedContent)
+	{
+		borderedLineCount++;
+		borderedScreen.Append("\n|");
+		borderedScreen.Append(paddedContent);
+		borderedScreen.Append("|");
+	}
+
 	private void AppendBorderedFace(string eyesLine, int innerWidth)
 	{
 		for (int i = 0; i < StartupFace.Length; i++)
 		{
 			string text = ((i == 4) ? eyesLine : StartupFace[i]);
 			AppendBorderedLine(CentreBorderedText(text, innerWidth));
+		}
+	}
+
+	private void AppendBorderedBlock(string[] lines, int innerWidth)
+	{
+		int num = 0;
+		string[] array = lines;
+		foreach (string text in array)
+		{
+			num = Mathf.Max(num, text.Length);
+		}
+		string text2 = new string(' ', Mathf.Max(0, (innerWidth - num) / 2));
+		array = lines;
+		foreach (string text3 in array)
+		{
+			string text4 = (text2 + text3).PadRight(innerWidth);
+			AppendBorderedLine((text4.Length > innerWidth) ? text4.Substring(0, innerWidth) : text4);
 		}
 	}
 

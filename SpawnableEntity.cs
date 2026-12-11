@@ -1,13 +1,14 @@
 using System;
+using GorillaTag.Cosmetics;
 using UnityEngine;
 
 [RequireComponent(typeof(GameEntity))]
 [AddComponentMenu("GorillaTag/Game Entity/Spawnable Entity")]
-public class SpawnableEntity : MonoBehaviour, IGorillaSliceableSimple
+public class SpawnableEntity : MonoBehaviour, IGorillaSliceableSimple, IHeldItem
 {
 	public GameEntity entity;
 
-	[Tooltip("Lifespan in seconds.  If zero, object will not expire.")]
+	[Tooltip("Lifespan in seconds.  If zero, object will not expire.  Does not expire while held.")]
 	public float lifespan = 300f;
 
 	public string type;
@@ -30,10 +31,11 @@ public class SpawnableEntity : MonoBehaviour, IGorillaSliceableSimple
 
 	private void Start()
 	{
-		if (entity == null)
+		if (!entity)
 		{
 			entity = GetComponent<GameEntity>();
 		}
+		_held = entity.IsHeld();
 		if (lifespan > 0f)
 		{
 			if (entity != null)
@@ -98,5 +100,32 @@ public class SpawnableEntity : MonoBehaviour, IGorillaSliceableSimple
 		{
 			entity.manager.RequestDestroyItem(entity.id);
 		}
+	}
+
+	public bool InLeftHand()
+	{
+		if (entity != null)
+		{
+			return entity.EquippedHandedness == EHandedness.Left;
+		}
+		return false;
+	}
+
+	public bool InHand()
+	{
+		if (entity != null)
+		{
+			return entity.EquippedHandedness != EHandedness.None;
+		}
+		return false;
+	}
+
+	public bool IsMyItem()
+	{
+		if (entity != null)
+		{
+			return entity.IsHeldOrSnappedByLocalPlayer;
+		}
+		return false;
 	}
 }

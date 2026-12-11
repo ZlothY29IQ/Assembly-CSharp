@@ -583,6 +583,11 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		sceneUnloadedCallback = onSceneUnloaded;
 	}
 
+	public static bool IsLocalMap(long mapModId)
+	{
+		return mapModId == 999999999;
+	}
+
 	public static void LoadMap(long mapModId, string mapFilePath)
 	{
 		if (hasInstance && !isLoading)
@@ -754,7 +759,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		}
 		loadedMapModId = attemptedLoadID;
 		loadedMapModFileId = 0L;
-		if (loadedMapModId != 999999999L)
+		if (!IsLocalMap(loadedMapModId))
 		{
 			ModIOManager.GetMod(new ModId(loadedMapModId), forceUpdate: false, delegate(Error error, Mod mod)
 			{

@@ -2,6 +2,7 @@ using System.Collections;
 using GT_CustomMapSupportRuntime;
 using GorillaExtensions;
 using GorillaGameModes;
+using GorillaTagScripts.Builder;
 using TMPro;
 using UnityEngine;
 
@@ -17,6 +18,9 @@ public class VirtualStumpReturnWatch : MonoBehaviour
 
 	[SerializeField]
 	private TMP_Text countdownText;
+
+	[SerializeField]
+	private float sharedBlocksHoldDuration = 1f;
 
 	private static VirtualStumpReturnWatchProps currentCustomMapProps;
 
@@ -56,6 +60,10 @@ public class VirtualStumpReturnWatch : MonoBehaviour
 
 	private float GetCurrentHoldDuration()
 	{
+		if (SMBReturnWatchArea.IsWatchActive)
+		{
+			return sharedBlocksHoldDuration;
+		}
 		if (GorillaGameManager.instance.IsNull())
 		{
 			return currentCustomMapProps.holdDuration;
@@ -102,7 +110,7 @@ public class VirtualStumpReturnWatch : MonoBehaviour
 	private void OnButtonPressed()
 	{
 		currentlyBeingPressed = false;
-		if (!ZoneManagement.IsInZone(GTZone.customMaps) || CustomMapManager.IsLocalPlayerInVirtualStump())
+		if (SMBReturnWatchArea.TryReturnToLobby() || !ZoneManagement.IsInZone(GTZone.customMaps) || CustomMapManager.IsLocalPlayerInVirtualStump())
 		{
 			return;
 		}

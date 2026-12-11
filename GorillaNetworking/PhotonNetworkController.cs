@@ -203,6 +203,7 @@ public class PhotonNetworkController : MonoBehaviour
 		NetworkSystem.Instance.OnJoinedRoomEvent += new Action(OnJoinedRoom);
 		NetworkSystem.Instance.OnReturnedToSinglePlayer += new Action(OnDisconnected);
 		PhotonNetwork.NetworkingClient.LoadBalancingPeer.ReuseEventInstance = true;
+		PhotonNetwork.NetworkingClient.LoadBalancingPeer.UseByteArraySlicePoolForEvents = false;
 	}
 
 	private IEnumerator DisableOnStart()

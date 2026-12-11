@@ -33,13 +33,13 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 
 	private string tempCosmetics;
 
-	private RigContainer tempRC;
-
 	private List<string> inventory;
 
-	private const string inventoryKey = "InventoryDict";
+	internal const string inventoryKey = "InventoryDict";
 
-	private static readonly string subscriptionKey = "subscriptions.fan_club";
+	internal static readonly string subscriptionKey = "subscriptions.fan_club";
+
+	private const string subGiftsKey = "subGifts";
 
 	private static PlayerCosmeticsSystem instance;
 
@@ -87,6 +87,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 			inventory = new List<string>();
 			inventory.Add("InventoryDict");
 			inventory.Add(subscriptionKey);
+			inventory.Add("subGifts");
 			NetworkSystem.Instance.OnRaiseEvent += OnNetEvent;
 		}
 		else
@@ -185,6 +186,9 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 				else
 				{
 					bool flag = false;
+					PlayFab.ClientModels.SharedGroupDataRecord value;
+					int result2;
+					int giftsPurchased = ((result.Data.TryGetValue("subGifts", out value) && int.TryParse(value.Value, out result2)) ? result2 : 0);
 					foreach (KeyValuePair<string, PlayFab.ClientModels.SharedGroupDataRecord> datum in result.Data)
 					{
 						if (datum.Key == "InventoryDict")
@@ -192,17 +196,17 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 							if (Utils.PlayerInRoom(playerActorNumberList[j]))
 							{
 								tempCosmetics = datum.Value.Value;
-								if (!userCosmeticCallback.TryGetValue(playerActorNumberList[j], out var value))
+								if (!userCosmeticCallback.TryGetValue(playerActorNumberList[j], out var value2))
 								{
 									userCosmeticsWaiting[playerActorNumberList[j]] = tempCosmetics;
 								}
 								else
 								{
-									value.PendingUpdate = false;
-									if (!value.OnGetUserCosmetics(tempCosmetics))
+									value2.PendingUpdate = false;
+									if (!value2.OnGetUserCosmetics(tempCosmetics))
 									{
 										playersToLookUp.Enqueue(player);
-										value.PendingUpdate = true;
+										value2.PendingUpdate = true;
 									}
 								}
 							}
@@ -239,7 +243,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 										Debug.LogError("Failed to deserialize subscription data for " + netPlayer.NickName + ": " + ex.Message);
 									}
 								}
-								SubscriptionManager.UpdatePlayerSubscriptionData(netPlayer, isSubscribed, daysAccrued);
+								SubscriptionManager.UpdatePlayerSubscriptionData(netPlayer, isSubscribed, daysAccrued, giftsPurchased);
 							}
 						}
 					}
@@ -257,7 +261,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 						}
 						if (netPlayer3 != null)
 						{
-							SubscriptionManager.UpdatePlayerSubscriptionData(netPlayer3, isSubscribed: false);
+							SubscriptionManager.UpdatePlayerSubscriptionData(netPlayer3, isSubscribed: false, 0, giftsPurchased);
 						}
 					}
 				}

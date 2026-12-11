@@ -1,13 +1,14 @@
 using System;
 using GorillaExtensions;
 using GorillaTag;
+using GorillaTag.CosmeticSystem;
 using Photon.Pun;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace Cosmetics;
 
-public class GenericNetworkedEventsProvider : MonoBehaviour, PrefabNameSerialized
+public class GenericNetworkedEventsProvider : MonoBehaviour, PrefabNameSerialized, ISpawnable
 {
 	private enum EventType : byte
 	{
@@ -56,6 +57,19 @@ public class GenericNetworkedEventsProvider : MonoBehaviour, PrefabNameSerialize
 		{
 			m_prefabName = value;
 		}
+	}
+
+	public bool IsSpawned { get; set; }
+
+	public ECosmeticSelectSide CosmeticSelectedSide { get; set; }
+
+	public void OnSpawn(VRRig rig)
+	{
+		myRig = rig;
+	}
+
+	public void OnDespawn()
+	{
 	}
 
 	private void OnEnable()

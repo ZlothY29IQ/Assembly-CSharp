@@ -22,12 +22,35 @@ public class PlayerNameText : MonoBehaviour, IBuildValidation
 	[SerializeField]
 	private TMP_Text tmp_text;
 
+	private int _seed;
+
+	private bool _hasSeed;
+
 	private void OnEnable()
 	{
-		FetchName();
+		if (_hasSeed)
+		{
+			FetchNameSeeded(_seed);
+		}
+		else
+		{
+			FetchName();
+		}
 	}
 
 	public void FetchName()
+	{
+		FetchName(null);
+	}
+
+	public void FetchNameSeeded(int seed)
+	{
+		_seed = seed;
+		_hasSeed = true;
+		FetchName(new SRand(seed));
+	}
+
+	private void FetchName(SRand? seeded)
 	{
 		VRRig vRRig = null;
 		List<VRRig> list = new List<VRRig>();
@@ -41,17 +64,11 @@ public class PlayerNameText : MonoBehaviour, IBuildValidation
 			break;
 		case Mode.RandomPlayer:
 			VRRigCache.Instance.GetActiveRigs(list);
-			if (list.Count > 0)
-			{
-				vRRig = list[Random.Range(0, list.Count)];
-			}
+			vRRig = PickRandom(list, seeded);
 			break;
 		case Mode.RandomOtherPlayer:
 			VRRigCache.Instance.GetAllUsedRigs(list);
-			if (list.Count > 0)
-			{
-				vRRig = list[Random.Range(0, list.Count)];
-			}
+			vRRig = PickRandom(list, seeded);
 			break;
 		case Mode.NearestPlayer:
 			VRRigCache.Instance.GetActiveRigs(list);
@@ -71,6 +88,28 @@ public class PlayerNameText : MonoBehaviour, IBuildValidation
 			break;
 		}
 		tmp_text.text = ((vRRig != null) ? vRRig.playerNameVisible : "MONKE");
+	}
+
+	private static VRRig PickRandom(List<VRRig> rigs, SRand? seeded)
+	{
+		if (rigs.Count == 0)
+		{
+			return null;
+		}
+		if (seeded.HasValue)
+		{
+			SRand valueOrDefault = seeded.GetValueOrDefault();
+			rigs.Sort(CompareByActorNumber);
+			return rigs[valueOrDefault.NextInt(rigs.Count)];
+		}
+		return rigs[Random.Range(0, rigs.Count)];
+	}
+
+	private static int CompareByActorNumber(VRRig a, VRRig b)
+	{
+		int num = ((a.Creator != null) ? a.Creator.ActorNumber : int.MinValue);
+		int value = ((b.Creator != null) ? b.Creator.ActorNumber : int.MinValue);
+		return num.CompareTo(value);
 	}
 
 	private VRRig getNearest(List<VRRig> rigs)

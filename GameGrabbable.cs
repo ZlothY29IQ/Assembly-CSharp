@@ -11,6 +11,9 @@ public class GameGrabbable : MonoBehaviour
 		public bool isLeftHand;
 
 		public Transform handTransform;
+
+		[Tooltip("Snap to this point however the hand approaches, ignoring its distance and angle. For objects like balls that can be grabbed from any side.")]
+		public bool anyApproach;
 	}
 
 	public GameEntity gameEntity;
@@ -38,7 +41,13 @@ public class GameGrabbable : MonoBehaviour
 			for (int i = 0; i < this.snapGrabPoints.Count; i++)
 			{
 				SnapGrabPoints snapGrabPoints = this.snapGrabPoints[i];
-				if (snapGrabPoints.isLeftHand == flag2 && !(Vector3.Dot(snapGrabPoints.handTransform.rotation * GRAB_UP, handRot * GRAB_UP) < 0f) && !(Vector3.Dot(snapGrabPoints.handTransform.rotation * GRAB_PALM, handRot * GRAB_PALM) < 0f) && !((double)(handPos - snapGrabPoints.handTransform.position).sqrMagnitude > 0.0225))
+				if (snapGrabPoints.isLeftHand == flag2 && snapGrabPoints.anyApproach)
+				{
+					grab.position = handPos + handRot * Quaternion.Inverse(snapGrabPoints.handTransform.localRotation) * -snapGrabPoints.handTransform.localPosition;
+					grab.rotation = handRot * Quaternion.Inverse(snapGrabPoints.handTransform.localRotation);
+					flag = true;
+				}
+				else if (snapGrabPoints.isLeftHand == flag2 && !(Vector3.Dot(snapGrabPoints.handTransform.rotation * GRAB_UP, handRot * GRAB_UP) < 0f) && !(Vector3.Dot(snapGrabPoints.handTransform.rotation * GRAB_PALM, handRot * GRAB_PALM) < 0f) && !((double)(handPos - snapGrabPoints.handTransform.position).sqrMagnitude > 0.0225))
 				{
 					grab.position = handPos + handRot * Quaternion.Inverse(snapGrabPoints.handTransform.localRotation) * -snapGrabPoints.handTransform.localPosition;
 					grab.rotation = handRot * Quaternion.Inverse(snapGrabPoints.handTransform.localRotation);
@@ -56,5 +65,24 @@ public class GameGrabbable : MonoBehaviour
 			grab.position = handPos + vector.normalized * num;
 		}
 		return true;
+	}
+
+	public bool TryGetHandLocalPose(bool isLeftHand, out Vector3 localPosition, out Quaternion localRotation)
+	{
+		if (snapGrabPoints != null)
+		{
+			foreach (SnapGrabPoints snapGrabPoint in snapGrabPoints)
+			{
+				if (snapGrabPoint != null && snapGrabPoint.isLeftHand == isLeftHand && !(snapGrabPoint.handTransform == null))
+				{
+					localRotation = Quaternion.Inverse(snapGrabPoint.handTransform.localRotation);
+					localPosition = localRotation * -snapGrabPoint.handTransform.localPosition;
+					return true;
+				}
+			}
+		}
+		localPosition = Vector3.zero;
+		localRotation = Quaternion.identity;
+		return false;
 	}
 }

@@ -70,6 +70,10 @@ public class DynamicCosmeticStand : MonoBehaviour, iFlagForBaking
 	[HideInInspector]
 	public StoreDepartment parentDepartment;
 
+	private StoreController _cosmeticsUpdatedRegistrar;
+
+	private bool _subscribedToCosmeticsUpdatedDirectly;
+
 	private int searchIndex;
 
 	private WaitForSeconds wait;
@@ -102,10 +106,16 @@ public class DynamicCosmeticStand : MonoBehaviour, iFlagForBaking
 		addToCartTextTMP?.gameObject.SetActive(value: true);
 		slotPriceTextTMP?.gameObject.SetActive(value: true);
 		AddStandToStoreController();
-		if (CosmeticsController.hasInstance)
+		_cosmeticsUpdatedRegistrar = StoreController.instance;
+		if (_cosmeticsUpdatedRegistrar == null || !_cosmeticsUpdatedRegistrar.RegisterStandForCosmeticsUpdated(this))
 		{
-			CosmeticsController instance = CosmeticsController.instance;
-			instance.OnCosmeticsUpdated = (Action)Delegate.Combine(instance.OnCosmeticsUpdated, new Action(RefreshPurchaseGate));
+			_cosmeticsUpdatedRegistrar = null;
+			if (CosmeticsController.hasInstance)
+			{
+				CosmeticsController instance = CosmeticsController.instance;
+				instance.OnCosmeticsUpdated = (Action)Delegate.Combine(instance.OnCosmeticsUpdated, new Action(RefreshPurchaseGate));
+				_subscribedToCosmeticsUpdatedDirectly = true;
+			}
 		}
 	}
 
@@ -114,10 +124,19 @@ public class DynamicCosmeticStand : MonoBehaviour, iFlagForBaking
 		addToCartTextTMP?.gameObject.SetActive(value: false);
 		slotPriceTextTMP?.gameObject.SetActive(value: false);
 		RemoveStandFromStoreController();
-		if (CosmeticsController.hasInstance)
+		if (_cosmeticsUpdatedRegistrar != null)
 		{
-			CosmeticsController instance = CosmeticsController.instance;
-			instance.OnCosmeticsUpdated = (Action)Delegate.Remove(instance.OnCosmeticsUpdated, new Action(RefreshPurchaseGate));
+			_cosmeticsUpdatedRegistrar.UnregisterStandForCosmeticsUpdated(this);
+			_cosmeticsUpdatedRegistrar = null;
+		}
+		if (_subscribedToCosmeticsUpdatedDirectly)
+		{
+			if (CosmeticsController.hasInstance)
+			{
+				CosmeticsController instance = CosmeticsController.instance;
+				instance.OnCosmeticsUpdated = (Action)Delegate.Remove(instance.OnCosmeticsUpdated, new Action(RefreshPurchaseGate));
+			}
+			_subscribedToCosmeticsUpdatedDirectly = false;
 		}
 	}
 

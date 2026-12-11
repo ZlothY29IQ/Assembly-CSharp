@@ -177,7 +177,13 @@ public class VRRigCache : MonoBehaviour
 
 	internal bool TryGetVrrig(int targetPlayerId, out RigContainer playerRig)
 	{
-		return TryGetVrrig(NetworkSystem.Instance.GetPlayer(targetPlayerId), out playerRig);
+		NetPlayer player = NetworkSystem.Instance.GetPlayer(targetPlayerId);
+		if (player == null)
+		{
+			playerRig = null;
+			return false;
+		}
+		return TryGetVrrig(player, out playerRig);
 	}
 
 	internal bool TryGetVrrig(NetPlayer targetPlayer, out RigContainer playerRig)

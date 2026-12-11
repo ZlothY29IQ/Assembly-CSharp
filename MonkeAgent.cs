@@ -385,7 +385,7 @@ public class MonkeAgent : MonoBehaviour, IGorillaSliceableSimple
 		}
 	}
 
-	private bool IncrementRPCTracker(in NetPlayer sender, in string rpcFunction, in int callLimit)
+	internal bool IncrementRPCTracker(in NetPlayer sender, in string rpcFunction, in int callLimit)
 	{
 		return IncrementRPCTracker(sender.UserId, in rpcFunction, in callLimit);
 	}

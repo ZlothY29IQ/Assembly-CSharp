@@ -282,7 +282,6 @@ public class RigContainer : MonoBehaviour
 		}
 		vrrig.netView = netView;
 		vrrig.rigSerializer = vrRigSerializer;
-		vrrig.OwningNetPlayer = NetworkSystem.Instance.GetPlayer(NetworkSystem.Instance.GetOwningPlayerID(vrRigSerializer.gameObject));
 		m_cachedNetViewID = netView.ViewID;
 		if (!Initialized)
 		{

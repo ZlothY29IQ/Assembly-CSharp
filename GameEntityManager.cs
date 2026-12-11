@@ -228,6 +228,8 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 
 	private readonly List<ScenePlacedRecord> scenePlacedEntities = new List<ScenePlacedRecord>(16);
 
+	public const float MAX_CLIENT_CLAIM_DIST = 3f;
+
 	private readonly List<GameEntityId> _leavingItemScratch = new List<GameEntityId>(4);
 
 	private List<Collider> _collidersList = new List<Collider>(16);
@@ -603,14 +605,7 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 		}
 		if (netIdsForCreate.Count > 0 && Time.time > lastCreateSent + createCooldown)
 		{
-			lastCreateSent = Time.time;
-			photonView.RPC("CreateItemRPC", RpcTarget.Others, netIdsForCreate.ToArray(), entityTypeIdsForCreate.ToArray(), packedPositionsForCreate.ToArray(), packedRotationsForCreate.ToArray(), createDataForCreate.ToArray(), createdByEntityNetIdForCreate.ToArray());
-			netIdsForCreate.Clear();
-			entityTypeIdsForCreate.Clear();
-			packedPositionsForCreate.Clear();
-			packedRotationsForCreate.Clear();
-			createDataForCreate.Clear();
-			createdByEntityNetIdForCreate.Clear();
+			SendPendingCreates();
 		}
 		if (netIdsForDelete.Count > 0 && Time.time > lastDestroySent + destroyCooldown)
 		{
@@ -752,6 +747,21 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 			return -1;
 		}
 		return netIds[id.index];
+	}
+
+	private void SendPendingCreates()
+	{
+		if (netIdsForCreate.Count != 0)
+		{
+			lastCreateSent = Time.time;
+			photonView.RPC("CreateItemRPC", RpcTarget.Others, netIdsForCreate.ToArray(), entityTypeIdsForCreate.ToArray(), packedPositionsForCreate.ToArray(), packedRotationsForCreate.ToArray(), createDataForCreate.ToArray(), createdByEntityNetIdForCreate.ToArray());
+			netIdsForCreate.Clear();
+			entityTypeIdsForCreate.Clear();
+			packedPositionsForCreate.Clear();
+			packedRotationsForCreate.Clear();
+			createDataForCreate.Clear();
+			createdByEntityNetIdForCreate.Clear();
+		}
 	}
 
 	private void ClearPendingRPCBatches()
@@ -1166,6 +1176,102 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 		createDataForCreate.Add(createData);
 		createdByEntityNetIdForCreate.Add(netIdFromEntityId);
 		return CreateAndInitItemLocal(num, entityTypeId, position, rotation, createData, netIdFromEntityId);
+	}
+
+	public void RequestClaimEntity(GameEntityId entityId)
+	{
+		GameEntity gameEntity = GetGameEntity(entityId);
+		if (gameEntity == null || !gameEntity.TryGetComponent<GameEntityClaimable>(out var _))
+		{
+			return;
+		}
+		if (IsAuthority())
+		{
+			GamePlayer gamePlayer = ((GamePlayerLocal.instance != null) ? GamePlayerLocal.instance.gamePlayer : null);
+			ClaimEntityAuthority(gamePlayer, GetNetIdFromEntityId(entityId));
+			return;
+		}
+		Player authorityPlayer = GetAuthorityPlayer();
+		if (authorityPlayer != null)
+		{
+			photonView.RPC("RequestClaimEntityRPC", authorityPlayer, GetNetIdFromEntityId(entityId));
+		}
+	}
+
+	[PunRPC]
+	public void RequestClaimEntityRPC(int entityNetId, PhotonMessageInfo info)
+	{
+		if (IsValidAuthorityRPC(info.Sender, entityNetId) && GamePlayer.TryGetGamePlayer(info.Sender, out var gamePlayer) && gamePlayer.netClientCreateLimiter.CheckCallTime(Time.unscaledTime))
+		{
+			ClaimEntityAuthority(gamePlayer, entityNetId);
+		}
+	}
+
+	private void ClaimEntityAuthority(GamePlayer gamePlayer, int entityNetId)
+	{
+		if (IsAuthority() && !(gamePlayer == null))
+		{
+			GameEntity gameEntityFromNetId = GetGameEntityFromNetId(entityNetId);
+			if (!(gameEntityFromNetId == null) && gameEntityFromNetId.TryGetComponent<GameEntityClaimable>(out var _) && IsPlayerHandNearEntity(gamePlayer, entityNetId, isLeftHand: false, checkBothHands: true, 3f))
+			{
+				RequestDestroyItem(gameEntityFromNetId.id);
+			}
+		}
+	}
+
+	public void RequestCreateItemInLocalHand(int entityTypeId, bool isLeftHand, Vector3 localPosition, Quaternion localRotation)
+	{
+		long num = BitPackUtils.PackHandPosRotForNetwork(localPosition, localRotation);
+		if (IsAuthority())
+		{
+			GamePlayer gamePlayer = ((GamePlayerLocal.instance != null) ? GamePlayerLocal.instance.gamePlayer : null);
+			CreateItemInHandAuthority(gamePlayer, PhotonNetwork.LocalPlayer, entityTypeId, isLeftHand, num);
+			return;
+		}
+		Player authorityPlayer = GetAuthorityPlayer();
+		if (authorityPlayer != null)
+		{
+			photonView.RPC("RequestCreateItemInHandRPC", authorityPlayer, entityTypeId, isLeftHand, num);
+		}
+	}
+
+	[PunRPC]
+	public void RequestCreateItemInHandRPC(int entityTypeId, bool isLeftHand, long packedPosRot, PhotonMessageInfo info)
+	{
+		if (IsValidAuthorityRPC(info.Sender) && GamePlayer.TryGetGamePlayer(info.Sender, out var gamePlayer) && gamePlayer.netClientCreateLimiter.CheckCallTime(Time.unscaledTime))
+		{
+			CreateItemInHandAuthority(gamePlayer, info.Sender, entityTypeId, isLeftHand, packedPosRot);
+		}
+	}
+
+	private void CreateItemInHandAuthority(GamePlayer gamePlayer, Player player, int entityTypeId, bool isLeftHand, long packedPosRot)
+	{
+		if (!IsAuthority() || gamePlayer == null || player == null || !GlobalGameEntityRegistry.IsGlobalType(entityTypeId) || !FactoryHasEntity(entityTypeId))
+		{
+			return;
+		}
+		BitPackUtils.UnpackHandPosRotFromNetwork(packedPosRot, out var localPos, out var handRot);
+		if (!localPos.IsValid(10000f) || !handRot.IsValid() || localPos.sqrMagnitude > 6400f || IsValidEntity(gamePlayer.GetGameEntityId(isLeftHand)))
+		{
+			return;
+		}
+		Transform handTransform = gamePlayer.GetHandTransform(GamePlayer.GetHandIndex(isLeftHand));
+		if (handTransform == null)
+		{
+			return;
+		}
+		GameEntityId gameEntityId = RequestCreateItem(entityTypeId, handTransform.TransformPoint(localPos), handTransform.rotation * handRot, 0L);
+		if (gameEntityId.IsValid())
+		{
+			if (!PhotonNetwork.InRoom)
+			{
+				GrabEntityLocal(gameEntityId, isLeftHand, localPos, handRot, NetPlayer.Get(player));
+				return;
+			}
+			SendPendingCreates();
+			photonView.RPC("GrabEntityRPC", RpcTarget.All, GetNetIdFromEntityId(gameEntityId), isLeftHand, packedPosRot, player);
+			PhotonNetwork.SendAllOutgoingCommands();
+		}
 	}
 
 	[PunRPC]
@@ -1621,7 +1727,7 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 		{
 			createdItemTypeCount[entityTypeId] = 0;
 		}
-		if (createdItemTypeCount[entityTypeId] > 100)
+		if (createdItemTypeCount[entityTypeId] >= 100)
 		{
 			return null;
 		}
@@ -1876,14 +1982,19 @@ public class GameEntityManager : NetworkComponent, IRequestableOwnershipGuardCal
 			return;
 		}
 		BitPackUtils.UnpackHandPosRotFromNetwork(packedPosRot, out var localPos, out var handRot);
-		if (localPos.IsValid(10000f) && handRot.IsValid() && !(localPos.sqrMagnitude > 6400f) && GamePlayer.TryGetGamePlayer(info.Sender, out var gamePlayer) && IsPlayerHandNearEntity(gamePlayer, entityNetId, isLeftHand, checkBothHands: false) && !IsValidEntity(gamePlayer.GetGameEntityId(isLeftHand)) && gamePlayer.netGrabLimiter.CheckCallTime(Time.time) && !gamePlayer.IsHoldingEntity(this, isLeftHand))
+		if (!localPos.IsValid(10000f) || !handRot.IsValid() || localPos.sqrMagnitude > 6400f || !GamePlayer.TryGetGamePlayer(info.Sender, out var gamePlayer) || !IsPlayerHandNearEntity(gamePlayer, entityNetId, isLeftHand, checkBothHands: false) || IsValidEntity(gamePlayer.GetGameEntityId(isLeftHand)) || !gamePlayer.netGrabLimiter.CheckCallTime(Time.time) || gamePlayer.IsHoldingEntity(this, isLeftHand))
 		{
-			GameEntity gameEntity = GetGameEntity(GetEntityIdFromNetId(entityNetId));
-			if (!(gameEntity == null) && ValidateGrab(gameEntity, info.Sender.ActorNumber, isLeftHand))
+			return;
+		}
+		GameEntity gameEntity = GetGameEntity(GetEntityIdFromNetId(entityNetId));
+		if (!(gameEntity == null) && ValidateGrab(gameEntity, info.Sender.ActorNumber, isLeftHand))
+		{
+			if (netIdsForCreate.Contains(entityNetId))
 			{
-				photonView.RPC("GrabEntityRPC", RpcTarget.All, entityNetId, isLeftHand, packedPosRot, info.Sender);
-				PhotonNetwork.SendAllOutgoingCommands();
+				SendPendingCreates();
 			}
+			photonView.RPC("GrabEntityRPC", RpcTarget.All, entityNetId, isLeftHand, packedPosRot, info.Sender);
+			PhotonNetwork.SendAllOutgoingCommands();
 		}
 	}
 

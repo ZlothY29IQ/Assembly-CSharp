@@ -245,6 +245,17 @@ public class BuilderAttachGridPlane : MonoBehaviour
 		}
 	}
 
+	public bool AreBoundsOnPlane(SnapBounds bounds)
+	{
+		int num = width / 2 - ((width % 2 == 0) ? 1 : 0);
+		int num2 = length / 2 - ((length % 2 == 0) ? 1 : 0);
+		if (bounds.min.x <= bounds.max.x && bounds.min.y <= bounds.max.y && num + bounds.min.x >= 0 && num + bounds.max.x < width && num2 + bounds.min.y >= 0)
+		{
+			return num2 + bounds.max.y < length;
+		}
+		return false;
+	}
+
 	private void SetConnected(SnapBounds bounds, bool connect)
 	{
 		int num = width / 2 - ((width % 2 == 0) ? 1 : 0);

@@ -15,4 +15,13 @@ public class RandomizeLabel : MonoBehaviour
 		strings.distinct = distinct;
 		label.text = strings.NextItem();
 	}
+
+	public void RandomizeSeeded(int seed)
+	{
+		if (!(strings == null) && strings.items != null && strings.items.Length != 0)
+		{
+			SRand sRand = new SRand(StaticHash.Compute(seed, strings.name.GetStaticHash()));
+			label.text = strings.GetItem(sRand.NextInt(strings.items.Length));
+		}
+	}
 }

@@ -5675,13 +5675,18 @@ public class BuilderTable : MonoBehaviour, ITickSystemTick
 					continue;
 				}
 				UnpackSnapInfo(packed, out var attachGridIndex, out var otherAttachGridIndex, out var min, out var max);
-				if (attachGridIndex >= 0 && attachGridIndex < piece.gridPlanes.Count && otherAttachGridIndex >= 0 && otherAttachGridIndex < piece2.gridPlanes.Count)
+				if (attachGridIndex < 0 || attachGridIndex >= piece.gridPlanes.Count || otherAttachGridIndex < 0 || otherAttachGridIndex >= piece2.gridPlanes.Count)
 				{
-					SnapOverlapKey item = BuildOverlapKey(num6, num7, attachGridIndex, otherAttachGridIndex);
-					if (!tempDuplicateOverlaps.Contains(item))
+					continue;
+				}
+				SnapOverlapKey item = BuildOverlapKey(num6, num7, attachGridIndex, otherAttachGridIndex);
+				if (!tempDuplicateOverlaps.Contains(item))
+				{
+					tempDuplicateOverlaps.Add(item);
+					SnapBounds bounds = new SnapBounds(min, max);
+					if (piece.gridPlanes[attachGridIndex].AreBoundsOnPlane(bounds))
 					{
-						tempDuplicateOverlaps.Add(item);
-						piece.gridPlanes[attachGridIndex].AddSnapOverlap(builderPool.CreateSnapOverlap(piece2.gridPlanes[otherAttachGridIndex], new SnapBounds(min, max)));
+						piece.gridPlanes[attachGridIndex].AddSnapOverlap(builderPool.CreateSnapOverlap(piece2.gridPlanes[otherAttachGridIndex], bounds));
 					}
 				}
 			}
@@ -6141,13 +6146,18 @@ public class BuilderTable : MonoBehaviour, ITickSystemTick
 				continue;
 			}
 			UnpackSnapInfo(packed, out var attachGridIndex, out var otherAttachGridIndex, out var min, out var max);
-			if (attachGridIndex >= 0 && attachGridIndex < piece.gridPlanes.Count && otherAttachGridIndex >= 0 && otherAttachGridIndex < piece2.gridPlanes.Count)
+			if (attachGridIndex < 0 || attachGridIndex >= piece.gridPlanes.Count || otherAttachGridIndex < 0 || otherAttachGridIndex >= piece2.gridPlanes.Count)
 			{
-				SnapOverlapKey item7 = BuildOverlapKey(pieceId, num20, attachGridIndex, otherAttachGridIndex);
-				if (!tempDuplicateOverlaps.Contains(item7))
+				continue;
+			}
+			SnapOverlapKey item7 = BuildOverlapKey(pieceId, num20, attachGridIndex, otherAttachGridIndex);
+			if (!tempDuplicateOverlaps.Contains(item7))
+			{
+				tempDuplicateOverlaps.Add(item7);
+				SnapBounds bounds = new SnapBounds(min, max);
+				if (piece.gridPlanes[attachGridIndex].AreBoundsOnPlane(bounds))
 				{
-					tempDuplicateOverlaps.Add(item7);
-					piece.gridPlanes[attachGridIndex].AddSnapOverlap(builderPool.CreateSnapOverlap(piece2.gridPlanes[otherAttachGridIndex], new SnapBounds(min, max)));
+					piece.gridPlanes[attachGridIndex].AddSnapOverlap(builderPool.CreateSnapOverlap(piece2.gridPlanes[otherAttachGridIndex], bounds));
 				}
 			}
 		}

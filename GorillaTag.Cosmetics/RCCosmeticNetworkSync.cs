@@ -1,3 +1,4 @@
+using System;
 using GorillaExtensions;
 using Photon.Pun;
 using UnityEngine;
@@ -21,9 +22,68 @@ public class RCCosmeticNetworkSync : MonoBehaviourPun, IPunObservable, IPunInsta
 		public byte dataC;
 	}
 
+	private struct PoseSnapshot
+	{
+		public double time;
+
+		public Vector3 position;
+
+		public Quaternion rotation;
+	}
+
 	public SyncedState syncedState;
 
 	private RCRemoteHoldable rcRemote;
+
+	private const int k_maxSnapshots = 8;
+
+	private readonly PoseSnapshot[] _snapshots = new PoseSnapshot[8];
+
+	private int _snapshotCount;
+
+	private void AddSnapshot(double sentServerTime, Vector3 position, Quaternion rotation)
+	{
+		if (_snapshotCount > 0)
+		{
+			double num = sentServerTime - _snapshots[_snapshotCount - 1].time;
+			if (num <= 0.0 || num > 1.0)
+			{
+				_snapshotCount = 0;
+			}
+		}
+		if (_snapshotCount == 8)
+		{
+			Array.Copy(_snapshots, 1, _snapshots, 0, 7);
+			_snapshotCount--;
+		}
+		_snapshots[_snapshotCount++] = new PoseSnapshot
+		{
+			time = sentServerTime,
+			position = position,
+			rotation = rotation
+		};
+	}
+
+	public bool TryGetInterpolatedPose(out Vector3 position, out Quaternion rotation)
+	{
+		position = default(Vector3);
+		rotation = Quaternion.identity;
+		if (_snapshotCount == 0)
+		{
+			return false;
+		}
+		double num = PhotonNetwork.Time - 2.0 / (double)PhotonNetwork.SerializationRate;
+		int i;
+		for (i = 0; i < _snapshotCount && _snapshots[i].time <= num; i++)
+		{
+		}
+		PoseSnapshot poseSnapshot = _snapshots[Mathf.Min(i, _snapshotCount - 1)];
+		PoseSnapshot poseSnapshot2 = _snapshots[Mathf.Max(i - 1, 0)];
+		float t = ((poseSnapshot.time > poseSnapshot2.time) ? ((float)((num - poseSnapshot2.time) / (poseSnapshot.time - poseSnapshot2.time))) : 1f);
+		position = Vector3.Lerp(poseSnapshot2.position, poseSnapshot.position, t);
+		rotation = Quaternion.Slerp(poseSnapshot2.rotation, poseSnapshot.rotation, t);
+		return true;
+	}
 
 	public void OnPhotonInstantiate(PhotonMessageInfo info)
 	{
@@ -83,6 +143,14 @@ public class RCCosmeticNetworkSync : MonoBehaviourPun, IPunObservable, IPunInsta
 			syncedState.dataA = (byte)stream.ReceiveNext();
 			syncedState.dataB = (byte)stream.ReceiveNext();
 			syncedState.dataC = (byte)stream.ReceiveNext();
+			if (RCVehicle.IsMobilizedState(syncedState.state))
+			{
+				AddSnapshot(info.SentServerTime, syncedState.position, syncedState.rotation);
+			}
+			else
+			{
+				_snapshotCount = 0;
+			}
 			if (state != syncedState.state && rcRemote != null && rcRemote.Vehicle != null && !rcRemote.Vehicle.enabled)
 			{
 				rcRemote.WakeUpRemoteVehicle();

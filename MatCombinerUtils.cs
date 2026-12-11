@@ -7,6 +7,12 @@ public static class MatCombinerUtils
 {
 	private const string _k_logPre = "MaterialCombiner: ";
 
+	private const string k_useVertexColorKeyword = "_USE_VERTEX_COLOR";
+
+	private const string k_useVertexColorProp = "_UseVertexColor";
+
+	private static readonly string[] _k_vertexColorReadingKeywords = new string[5] { "_USE_VERTEX_COLOR", "_USE_DEFORM_MAP", "_VERTEX_ANIM_FLAP", "_VERTEX_ANIM_WAVE", "_VERTEX_ANIM_WAVE_DEBUG" };
+
 	public static void ApplyExtraFingerprintRules(ref UberShaderMatUsedProps matUsedProps)
 	{
 		matUsedProps.fingerprint._BaseColor = new int4(100, 100, 100, 100);
@@ -125,6 +131,48 @@ public static class MatCombinerUtils
 			}
 		}
 		material.SetColor(ShaderProps._BaseColor, Color.white);
+		if (_AnyTinted(oldMats) && !material.IsKeywordEnabled("_USE_VERTEX_COLOR"))
+		{
+			if (ReadsVertexColor(material))
+			{
+				Debug.LogWarning("MaterialCombiner: " + $"Merged material from \"{oldMats[0].name}\" (+{oldMats.Count - 1}) has tinted members " + "but uses vertex colors for animation masks; their tint will be lost. Label the tinted materials MatCombiner-Skip if the tint matters.");
+			}
+			else
+			{
+				material.SetFloat("_UseVertexColor", 1f);
+				material.EnableKeyword("_USE_VERTEX_COLOR");
+			}
+		}
 		return material;
+	}
+
+	public static bool ReadsVertexColor(Material mat)
+	{
+		if (mat == null)
+		{
+			return false;
+		}
+		string[] k_vertexColorReadingKeywords = _k_vertexColorReadingKeywords;
+		foreach (string keyword in k_vertexColorReadingKeywords)
+		{
+			if (mat.IsKeywordEnabled(keyword))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static bool _AnyTinted(List<Material> mats)
+	{
+		foreach (Material mat in mats)
+		{
+			Color color = mat.GetColor(ShaderProps._BaseColor);
+			if (Mathf.Abs(1f - color.r) > 0.003921569f || Mathf.Abs(1f - color.g) > 0.003921569f || Mathf.Abs(1f - color.b) > 0.003921569f)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 }

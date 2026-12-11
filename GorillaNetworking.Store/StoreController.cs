@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GorillaExtensions;
@@ -26,6 +27,12 @@ public class StoreController : MonoBehaviour
 
 	private StandImport standImport;
 
+	private readonly List<DynamicCosmeticStand> _cosmeticsUpdatedStands = new List<DynamicCosmeticStand>(512);
+
+	private readonly Dictionary<DynamicCosmeticStand, int> _cosmeticsUpdatedStandIndices = new Dictionary<DynamicCosmeticStand, int>(512);
+
+	private CosmeticsController _cosmeticsUpdatedSource;
+
 	public void Awake()
 	{
 		if (instance == null)
@@ -34,11 +41,77 @@ public class StoreController : MonoBehaviour
 		}
 		else if (instance != this)
 		{
-			Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(base.gameObject);
 			return;
 		}
 		CosmeticStandsDict = new Dictionary<string, DynamicCosmeticStand>();
 		StandsByPlayfabID = new Dictionary<string, List<DynamicCosmeticStand>>();
+	}
+
+	private void OnDestroy()
+	{
+		if (_cosmeticsUpdatedSource != null)
+		{
+			CosmeticsController cosmeticsUpdatedSource = _cosmeticsUpdatedSource;
+			cosmeticsUpdatedSource.OnCosmeticsUpdated = (Action)Delegate.Remove(cosmeticsUpdatedSource.OnCosmeticsUpdated, new Action(HandleCosmeticsUpdated));
+			_cosmeticsUpdatedSource = null;
+		}
+		_cosmeticsUpdatedStands.Clear();
+		_cosmeticsUpdatedStandIndices.Clear();
+	}
+
+	public bool RegisterStandForCosmeticsUpdated(DynamicCosmeticStand stand)
+	{
+		if (_cosmeticsUpdatedSource == null)
+		{
+			if (!CosmeticsController.hasInstance)
+			{
+				return false;
+			}
+			_cosmeticsUpdatedSource = CosmeticsController.instance;
+			CosmeticsController cosmeticsUpdatedSource = _cosmeticsUpdatedSource;
+			cosmeticsUpdatedSource.OnCosmeticsUpdated = (Action)Delegate.Combine(cosmeticsUpdatedSource.OnCosmeticsUpdated, new Action(HandleCosmeticsUpdated));
+		}
+		if (!_cosmeticsUpdatedStandIndices.ContainsKey(stand))
+		{
+			_cosmeticsUpdatedStandIndices.Add(stand, _cosmeticsUpdatedStands.Count);
+			_cosmeticsUpdatedStands.Add(stand);
+		}
+		return true;
+	}
+
+	public void UnregisterStandForCosmeticsUpdated(DynamicCosmeticStand stand)
+	{
+		if (_cosmeticsUpdatedStandIndices.Remove(stand, out var value))
+		{
+			int num = _cosmeticsUpdatedStands.Count - 1;
+			if (value != num)
+			{
+				DynamicCosmeticStand dynamicCosmeticStand = _cosmeticsUpdatedStands[num];
+				_cosmeticsUpdatedStands[value] = dynamicCosmeticStand;
+				_cosmeticsUpdatedStandIndices[dynamicCosmeticStand] = value;
+			}
+			_cosmeticsUpdatedStands.RemoveAt(num);
+		}
+	}
+
+	private void HandleCosmeticsUpdated()
+	{
+		for (int num = _cosmeticsUpdatedStands.Count - 1; num >= 0; num--)
+		{
+			if (num < _cosmeticsUpdatedStands.Count)
+			{
+				DynamicCosmeticStand dynamicCosmeticStand = _cosmeticsUpdatedStands[num];
+				try
+				{
+					dynamicCosmeticStand.RefreshPurchaseGate();
+				}
+				catch (Exception exception)
+				{
+					Debug.LogException(exception, dynamicCosmeticStand);
+				}
+			}
+		}
 	}
 
 	public void RefreshCosmeticStandsDictionaryFromDepartments()
@@ -254,7 +327,7 @@ public class StoreController : MonoBehaviour
 
 	public void FindAllDepartments()
 	{
-		Departments = Object.FindObjectsByType<StoreDepartment>(FindObjectsSortMode.None).ToList();
+		Departments = UnityEngine.Object.FindObjectsByType<StoreDepartment>(FindObjectsSortMode.None).ToList();
 	}
 
 	public void SaveAllCosmeticsPositions()
@@ -278,7 +351,7 @@ public class StoreController : MonoBehaviour
 	{
 		if (instance == null)
 		{
-			instance = Object.FindAnyObjectByType<StoreController>();
+			instance = UnityEngine.Object.FindAnyObjectByType<StoreController>();
 		}
 		instance.RefreshCosmeticStandsDictionaryFromDepartments();
 		foreach (DynamicCosmeticStand value in instance.CosmeticStandsDict.Values)

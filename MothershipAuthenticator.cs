@@ -76,6 +76,12 @@ public class MothershipAuthenticator : MonoBehaviour, IGorillaSliceableSimple
 	public void BeginLoginFlow()
 	{
 		Debug.Log("making login call");
+		loginAttempts = 0;
+		AttemptLogin();
+	}
+
+	private void AttemptLogin()
+	{
 		LogInWithSteam();
 	}
 
@@ -84,8 +90,7 @@ public class MothershipAuthenticator : MonoBehaviour, IGorillaSliceableSimple
 		MothershipClientApiUnity.LogInWithInsecure1(TestNickname, TestAccountId, delegate(LoginResponse LoginResponse)
 		{
 			Debug.Log("Logged in with Mothership Id " + LoginResponse.MothershipPlayerId);
-			MothershipClientApiUnity.OpenNotificationsSocket();
-			OnLoginSuccess?.Invoke();
+			LoginSuccess();
 		}, delegate(MothershipError MothershipError, int errorCode)
 		{
 			Debug.LogError($"Failed to log in, error {MothershipError.Message} trace ID: {MothershipError.TraceId} status: {errorCode} Mothership error code: {MothershipError.MothershipErrorCode}");
@@ -108,36 +113,63 @@ public class MothershipAuthenticator : MonoBehaviour, IGorillaSliceableSimple
 				{
 					ticketHandle.Dispose();
 					Debug.Log("Logged in to Mothership with Steam");
-					MothershipClientApiUnity.OpenNotificationsSocket();
-					OnLoginSuccess?.Invoke();
+					LoginSuccess();
 				}, delegate(MothershipError MothershipError, int errorCode)
 				{
 					ticketHandle.Dispose();
 					Debug.LogError($"Couldn't log into Mothership with Steam error {MothershipError.Message} trace ID: {MothershipError.TraceId} status: {errorCode} Mothership error code: {MothershipError.MothershipErrorCode}");
-					loginAttempts++;
-					OnLoginAttemptFailure?.Invoke(loginAttempts);
-					if (MothershipError.StatusCode == 400 || loginAttempts >= MaxLoginAttempts)
-					{
-						OnLoginFailure?.Invoke(MothershipError.Message, MothershipError.MothershipErrorCode, MothershipError.TraceId);
-					}
-					else
-					{
-						LogInWithSteam();
-					}
+					LoginFailure(MothershipError);
 				});
 			}, delegate(EResult error)
 			{
 				string text = $"Couldn't get an auth ticket for logging into Mothership with Steam: {error}";
 				Debug.LogError(text);
-				OnLoginAttemptFailure?.Invoke(1);
-				OnLoginFailure?.Invoke(text, "", "");
+				FatalLoginFailure(text, "", "");
 			});
 		}, delegate(MothershipError MothershipError, int errorCode)
 		{
 			Debug.LogError($"Couldn't start Mothership auth for Steam error {MothershipError.Message} trace ID: {MothershipError.TraceId} status: {errorCode} Mothership error code: {MothershipError.MothershipErrorCode}");
-			OnLoginAttemptFailure?.Invoke(1);
-			OnLoginFailure?.Invoke(MothershipError.Message, MothershipError.MothershipErrorCode, MothershipError.TraceId);
+			LoginFailure(MothershipError);
 		});
+	}
+
+	private void LoginSuccess()
+	{
+		MothershipClientApiUnity.OpenNotificationsSocket();
+		OnLoginSuccess?.Invoke();
+	}
+
+	private void LoginFailure(MothershipError error)
+	{
+		if (error.StatusCode == 400)
+		{
+			FatalLoginFailure(error.Message, error.MothershipErrorCode, error.TraceId);
+		}
+		else
+		{
+			LoginFailure(error.Message, error.MothershipErrorCode, error.TraceId);
+		}
+	}
+
+	private void LoginFailure(string errorMessage, string errorCode, string traceId)
+	{
+		if (loginAttempts + 1 >= MaxLoginAttempts)
+		{
+			Debug.LogError("Mothership login attempts exhausted, giving up");
+			FatalLoginFailure(errorMessage, errorCode, traceId);
+			return;
+		}
+		Debug.LogWarning($"Mothership login attempt {loginAttempts + 1} of {MaxLoginAttempts} failed, attempting again");
+		loginAttempts++;
+		OnLoginAttemptFailure?.Invoke(loginAttempts);
+		AttemptLogin();
+	}
+
+	private void FatalLoginFailure(string errorMessage, string errorCode, string traceId)
+	{
+		loginAttempts++;
+		OnLoginAttemptFailure?.Invoke(loginAttempts);
+		OnLoginFailure?.Invoke(errorMessage, errorCode, traceId);
 	}
 
 	public void OnEnable()

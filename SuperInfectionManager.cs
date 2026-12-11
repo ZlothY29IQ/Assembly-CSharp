@@ -898,6 +898,10 @@ public class SuperInfectionManager : MonoBehaviour, IGameEntityZoneComponent, IF
 
 	public bool ValidateDeserializeItem(int nedId, int entityTypeId, Vector3 position, Quaternion rotation)
 	{
+		if (GlobalGameEntityRegistry.IsGlobalType(entityTypeId))
+		{
+			return true;
+		}
 		if (!IsSuperInfectionEntityType(entityTypeId) || !IsSuperGameMode())
 		{
 			return false;
@@ -908,6 +912,10 @@ public class SuperInfectionManager : MonoBehaviour, IGameEntityZoneComponent, IF
 	public bool ValidateCreateItem(int nedId, int entityTypeId, Vector3 position, Quaternion rotation, long createData, int createdByEntityNetId)
 	{
 		gameEntityManager.IsAuthority();
+		if (GlobalGameEntityRegistry.IsGlobalType(entityTypeId))
+		{
+			return true;
+		}
 		if (!IsSuperInfectionEntityType(entityTypeId) || !IsSuperGameMode())
 		{
 			return false;

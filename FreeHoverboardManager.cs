@@ -100,21 +100,8 @@ public class FreeHoverboardManager : NetworkSceneObject
 		{
 			return null;
 		}
-		NetPlayer localPlayer = NetworkSystem.Instance.LocalPlayer;
-		VRRig vRRig;
-		if (localPlayer != null && skinActorNumber == localPlayer.ActorNumber)
-		{
-			vRRig = VRRig.LocalRig;
-		}
-		else
-		{
-			NetPlayer netPlayerByID = NetworkSystem.Instance.GetNetPlayerByID(skinActorNumber);
-			if (netPlayerByID == null || !VRRigCache.Instance.TryGetVrrig(netPlayerByID, out var playerRig))
-			{
-				return null;
-			}
-			vRRig = playerRig.Rig;
-		}
+		RigContainer playerRig;
+		VRRig vRRig = (VRRigCache.Instance.TryGetVrrig(skinActorNumber, out playerRig) ? playerRig.Rig : null);
 		string text = ((vRRig != null) ? vRRig.mergedSet : null)?.items[32].displayName;
 		if (!string.IsNullOrEmpty(text) && !(text == "NOTHING"))
 		{

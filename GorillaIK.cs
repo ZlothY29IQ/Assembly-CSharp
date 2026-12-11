@@ -118,6 +118,11 @@ public class GorillaIK : MonoBehaviour
 
 	private void Awake()
 	{
+		if (bodyBone == null)
+		{
+			base.enabled = false;
+			return;
+		}
 		bodyInitialRot = bodyBone.localRotation;
 		myRig = GetComponent<VRRig>();
 		anchorOverrides = GetComponentInChildren<VRRigAnchorOverrides>(includeInactive: true);

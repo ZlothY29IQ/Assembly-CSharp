@@ -27,21 +27,16 @@ public class ZoneConditionalGameObjectEnabling : MonoBehaviour
 
 	private void OnZoneChanged()
 	{
-		if (invisibleWhileLoaded)
+		if (gameObjects == null)
 		{
-			if (gameObjects != null)
-			{
-				for (int i = 0; i < gameObjects.Length; i++)
-				{
-					gameObjects[i].SetActive(!ZoneManagement.IsInZone(zone));
-				}
-			}
+			return;
 		}
-		else if (gameObjects != null)
+		bool active = ZoneManagement.IsInZone(zone) != invisibleWhileLoaded;
+		for (int i = 0; i < gameObjects.Length; i++)
 		{
-			for (int j = 0; j < gameObjects.Length; j++)
+			if (gameObjects[i] != null)
 			{
-				gameObjects[j].SetActive(ZoneManagement.IsInZone(zone));
+				gameObjects[i].SetActive(active);
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using GorillaExtensions;
 using GorillaGameModes;
 using GorillaNetworking;
 using GorillaTagScripts;
@@ -267,7 +268,8 @@ public class GorillaScoreBoard : MonoBehaviour
 			}
 			stringBuilder.Append("\n ");
 			SubscriptionManager.SubscriptionDetails subscriptionDetails = SubscriptionManager.GetSubscriptionDetails(lines[j].linePlayer);
-			if (subscriptionDetails.active && subscriptionDetails.tier > 0)
+			VRRig playerVRRig = lines[j].playerVRRig;
+			if (subscriptionDetails.active && subscriptionDetails.tier > 0 && !playerVRRig.IsNull() && playerVRRig.ShowGoldNameTag)
 			{
 				stringBuilder.Append("<color=#ffc600>");
 			}

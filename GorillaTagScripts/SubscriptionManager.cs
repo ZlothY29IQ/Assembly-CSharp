@@ -32,6 +32,7 @@ public class SubscriptionManager : MonoBehaviour
 		GoldenName,
 		IOBT,
 		HandTracking,
+		GiftSubWatch,
 		SubscriptionFeatureCount
 	}
 
@@ -43,6 +44,8 @@ public class SubscriptionManager : MonoBehaviour
 
 		public bool[] subscriptionFeatureSettings;
 
+		public int giftsPurchased;
+
 		public int tier;
 
 		public DateTime subscriptionActiveUntilDate;
@@ -50,6 +53,8 @@ public class SubscriptionManager : MonoBehaviour
 		public bool autoRenew;
 
 		public int autoRenewMonths;
+
+		public int freeDays;
 	}
 
 	[Serializable]
@@ -124,6 +129,24 @@ public class SubscriptionManager : MonoBehaviour
 		public Dictionary<string, List<GrantedSubscriptionBenefit>> NewlyGrantedBenefitsBySubscriptionSku;
 
 		public bool? SharedGroupDataUpdateSucceeded;
+
+		public SubGiftEligibility SubGiftEligibility;
+
+		public SubGiftCounts SubGiftCounts;
+
+		public int? SubGiftFreeDays;
+	}
+
+	[Serializable]
+	public class SubGiftEligibility
+	{
+		public DateTimeOffset? NextEligibleTime;
+	}
+
+	[Serializable]
+	public class SubGiftCounts
+	{
+		public int Purchased;
 	}
 
 	public const string FAN_CLUB_BASE_SKU = "fan_club";
@@ -139,8 +162,6 @@ public class SubscriptionManager : MonoBehaviour
 	public static int DEFAULT_SEND_RATE = 30;
 
 	public static int PERF_CHANGE_ROOMSIZE = 10;
-
-	private static SubscriptionManager Instance;
 
 	public static Action OnSubscriptionData;
 
@@ -168,6 +189,8 @@ public class SubscriptionManager : MonoBehaviour
 
 	private static Dictionary<string, int> subSettings = new Dictionary<string, int>();
 
+	public static SubscriptionManager Instance { get; private set; }
+
 	public static bool LocalSubscriptionDataInitialized => _localSubscriptionDataInitialized;
 
 	public static bool LocalSubscriptionDataResolved => _localSubscriptionDataResolved;
@@ -185,6 +208,10 @@ public class SubscriptionManager : MonoBehaviour
 		}
 	}
 
+	public static SubGiftEligibility LocalSubGiftEligibility { get; private set; }
+
+	public static SubGiftCounts LocalSubGiftCounts { get; private set; }
+
 	public static string GetSubsFeatureKey(SubscriptionFeatures feature)
 	{
 		return SUBS_KEYS[(int)feature];
@@ -195,7 +222,7 @@ public class SubscriptionManager : MonoBehaviour
 		if (Instance == null)
 		{
 			Instance = this;
-			SUBS_KEYS = new string[3];
+			SUBS_KEYS = new string[4];
 			for (int i = 0; i < SUBS_KEYS.Length; i++)
 			{
 				SubscriptionFeatures subscriptionFeatures = (SubscriptionFeatures)i;
@@ -228,6 +255,46 @@ public class SubscriptionManager : MonoBehaviour
 		RoomSystem.PlayerJoinedEvent += new Action<NetPlayer>(OnPlayerJoinedRoom);
 		RoomSystem.PlayerLeftEvent += new Action<NetPlayer>(OnPlayerLeft);
 		InitializePersonalSubscriptionData();
+	}
+
+	private static GorillaTagSubscription PickFanClubSubscription(List<GorillaTagSubscription> subscriptions)
+	{
+		GorillaTagSubscription gorillaTagSubscription = null;
+		foreach (GorillaTagSubscription subscription in subscriptions)
+		{
+			if (subscription != null && !(subscription.Sku != "fan_club") && (gorillaTagSubscription == null || (subscription.IsActive && !gorillaTagSubscription.IsActive) || (subscription.IsActive == gorillaTagSubscription.IsActive && SubscriptionEnd(subscription) > SubscriptionEnd(gorillaTagSubscription))))
+			{
+				gorillaTagSubscription = subscription;
+			}
+		}
+		return gorillaTagSubscription;
+	}
+
+	private static DateTimeOffset SubscriptionEnd(GorillaTagSubscription sub)
+	{
+		return sub.ExpirationTime ?? sub.MostRecentBillingCycleEndDate;
+	}
+
+	private static void LogSubscriptions(List<GorillaTagSubscription> subscriptions)
+	{
+		if (subscriptions == null)
+		{
+			PersistLog.Log("[SubscriptionResults] Refetch returned no subscription list");
+			return;
+		}
+		GorillaTagSubscription gorillaTagSubscription = PickFanClubSubscription(subscriptions);
+		StringBuilder stringBuilder = new StringBuilder($"[SubscriptionResults] Refetch returned {subscriptions.Count} subscription(s)");
+		for (int i = 0; i < subscriptions.Count; i++)
+		{
+			GorillaTagSubscription gorillaTagSubscription2 = subscriptions[i];
+			if (gorillaTagSubscription2 == null)
+			{
+				stringBuilder.Append($"\n  [{i}] null");
+				continue;
+			}
+			stringBuilder.Append(string.Format("\n  [{0}]{1} sku={2} id={3} ", i, (gorillaTagSubscription2 == gorillaTagSubscription) ? " (used)" : "", gorillaTagSubscription2.Sku, gorillaTagSubscription2.SubscriptionId) + $"active={gorillaTagSubscription2.IsActive} cancelling={gorillaTagSubscription2.IsCancelling} trial={gorillaTagSubscription2.TrialType} " + $"service={gorillaTagSubscription2.ExternalServiceName} cycle={gorillaTagSubscription2.MostRecentBillingCycleStartDate:u} to " + string.Format("{0:u} expires={1} ", gorillaTagSubscription2.MostRecentBillingCycleEndDate, gorillaTagSubscription2.ExpirationTime?.ToString("u") ?? "null") + $"lifetimeDays={gorillaTagSubscription2.TotalLifetimeSeconds / 86400}");
+		}
+		PersistLog.Log(stringBuilder.ToString());
 	}
 
 	public static async void InitializePersonalSubscriptionData()
@@ -271,33 +338,38 @@ public class SubscriptionManager : MonoBehaviour
 					MarkResolved();
 					break;
 				}
+				LocalSubGiftEligibility = getMySubscriptionsAndTheirBenefitsResponse?.SubGiftEligibility;
+				LocalSubGiftCounts = getMySubscriptionsAndTheirBenefitsResponse?.SubGiftCounts;
+				LogSubscriptions(getMySubscriptionsAndTheirBenefitsResponse?.Subscriptions);
 				if (getMySubscriptionsAndTheirBenefitsResponse != null && getMySubscriptionsAndTheirBenefitsResponse.Subscriptions != null)
 				{
-					for (int i = 0; i < getMySubscriptionsAndTheirBenefitsResponse.Subscriptions.Count; i++)
+					GorillaTagSubscription gorillaTagSubscription = PickFanClubSubscription(getMySubscriptionsAndTheirBenefitsResponse.Subscriptions);
+					if (gorillaTagSubscription != null)
 					{
-						if (!(getMySubscriptionsAndTheirBenefitsResponse.Subscriptions[i].Sku != "fan_club"))
+						int daysAccrued = gorillaTagSubscription.TotalLifetimeSeconds / 86400;
+						DateTime localDateTime = gorillaTagSubscription.MostRecentBillingCycleStartDate.LocalDateTime;
+						DateTime localDateTime2 = gorillaTagSubscription.MostRecentBillingCycleEndDate.LocalDateTime;
+						int autoRenewMonths = Mathf.RoundToInt((float)(localDateTime2 - localDateTime).Days / 30f);
+						localSubscriptionDetails = new SubscriptionDetails
 						{
-							GorillaTagSubscription gorillaTagSubscription = getMySubscriptionsAndTheirBenefitsResponse.Subscriptions[i];
-							int daysAccrued = gorillaTagSubscription.TotalLifetimeSeconds / 86400;
-							DateTime localDateTime = gorillaTagSubscription.MostRecentBillingCycleStartDate.LocalDateTime;
-							DateTime localDateTime2 = gorillaTagSubscription.MostRecentBillingCycleEndDate.LocalDateTime;
-							int autoRenewMonths = Mathf.RoundToInt((float)(localDateTime2 - localDateTime).Days / 30f);
-							localSubscriptionDetails = new SubscriptionDetails
-							{
-								active = (DateTimeOffset.UtcNow < (gorillaTagSubscription.ExpirationTime ?? gorillaTagSubscription.MostRecentBillingCycleEndDate)),
-								daysAccrued = daysAccrued,
-								tier = 1,
-								autoRenew = !gorillaTagSubscription.IsCancelling,
-								autoRenewMonths = autoRenewMonths,
-								subscriptionActiveUntilDate = localDateTime2
-							};
-							Instance.subData[NetworkSystem.Instance.LocalPlayer] = localSubscriptionDetails;
-							MarkInitialized();
-							return;
-						}
+							active = (DateTimeOffset.UtcNow < (gorillaTagSubscription.ExpirationTime ?? gorillaTagSubscription.MostRecentBillingCycleEndDate)),
+							daysAccrued = daysAccrued,
+							tier = 1,
+							autoRenew = !gorillaTagSubscription.IsCancelling,
+							autoRenewMonths = autoRenewMonths,
+							subscriptionActiveUntilDate = localDateTime2,
+							freeDays = getMySubscriptionsAndTheirBenefitsResponse.SubGiftFreeDays.GetValueOrDefault(),
+							giftsPurchased = (LocalSubGiftCounts?.Purchased ?? 0)
+						};
+						Instance.subData[NetworkSystem.Instance.LocalPlayer] = localSubscriptionDetails;
+						MarkInitialized();
+						break;
 					}
 				}
-				localSubscriptionDetails = default(SubscriptionDetails);
+				localSubscriptionDetails = new SubscriptionDetails
+				{
+					giftsPurchased = (LocalSubGiftCounts?.Purchased ?? 0)
+				};
 				Instance.subData[NetworkSystem.Instance.LocalPlayer] = localSubscriptionDetails;
 				MarkInitialized();
 				break;
@@ -312,30 +384,24 @@ public class SubscriptionManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_0486;
+						goto IL_04c4;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_0486;
+					goto IL_04c4;
 				}
 				flag2 = false;
-				goto IL_048e;
+				goto IL_04cc;
 			}
-			goto IL_0492;
-			IL_0486:
+			goto IL_04d0;
+			IL_04c4:
 			flag2 = true;
-			goto IL_048e;
-			IL_0546:
-			MarkResolved();
-			break;
-			IL_048e:
-			flag = flag2;
-			goto IL_0492;
-			IL_0492:
+			goto IL_04cc;
+			IL_04d0:
 			if (!flag)
 			{
-				goto IL_0546;
+				goto IL_0584;
 			}
 			if (retryCount < maxRetries)
 			{
@@ -345,7 +411,13 @@ public class SubscriptionManager : MonoBehaviour
 				continue;
 			}
 			Debug.LogError("[SubscriptionResults] Maximum retries attempted");
-			goto IL_0546;
+			goto IL_0584;
+			IL_04cc:
+			flag = flag2;
+			goto IL_04d0;
+			IL_0584:
+			MarkResolved();
+			break;
 		}
 		static void MarkInitialized()
 		{
@@ -448,7 +520,7 @@ public class SubscriptionManager : MonoBehaviour
 		}
 	}
 
-	private void UpdatePlayerSubsDetails(NetPlayer player, bool? isSubscribed = null, int? daysAccrued = null)
+	private void UpdatePlayerSubsDetails(NetPlayer player, bool? isSubscribed = null, int? daysAccrued = null, int giftsPurchased = 0)
 	{
 		if (player != null)
 		{
@@ -475,7 +547,8 @@ public class SubscriptionManager : MonoBehaviour
 			{
 				active = flag,
 				tier = tier,
-				daysAccrued = daysAccrued2
+				daysAccrued = daysAccrued2,
+				giftsPurchased = giftsPurchased
 			};
 			subData[player] = value;
 		}
@@ -622,7 +695,7 @@ public class SubscriptionManager : MonoBehaviour
 	{
 	}
 
-	public static void UpdatePlayerSubscriptionData(NetPlayer player, bool isSubscribed, int daysAccrued = 0)
+	public static void UpdatePlayerSubscriptionData(NetPlayer player, bool isSubscribed, int daysAccrued = 0, int giftsPurchased = 0)
 	{
 		if (Instance == null)
 		{
@@ -634,7 +707,7 @@ public class SubscriptionManager : MonoBehaviour
 			Debug.LogWarning("SubscriptionManager: NetPlayer is null, cannot update subscription data");
 			return;
 		}
-		Instance.UpdatePlayerSubsDetails(player, isSubscribed, daysAccrued);
+		Instance.UpdatePlayerSubsDetails(player, isSubscribed, daysAccrued, giftsPurchased);
 		if (OnSubscriptionData != null)
 		{
 			OnSubscriptionData();

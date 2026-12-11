@@ -31,6 +31,15 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 		public bool granted { get; set; }
 	}
 
+	public class ClaimItemsResult
+	{
+		public readonly List<string> Granted = new List<string>();
+
+		public readonly List<string> Refused = new List<string>();
+
+		public readonly Dictionary<string, string> Errors = new Dictionary<string, string>();
+	}
+
 	public static volatile GorillaServer Instance;
 
 	public string FeatureFlagsTitleDataKey = "DeployFeatureFlags";
@@ -160,6 +169,45 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 		else
 		{
 			StartCoroutine(SendClaimItem(playFabItemId, successCallback, errorCallback));
+		}
+	}
+
+	public void ClaimItems(IReadOnlyList<string> playFabItemIds, Action<ClaimItemsResult> onComplete)
+	{
+		ClaimItemsResult result = new ClaimItemsResult();
+		if (playFabItemIds == null || playFabItemIds.Count == 0)
+		{
+			onComplete?.Invoke(result);
+			return;
+		}
+		if (!MothershipClientContext.IsClientLoggedIn())
+		{
+			foreach (string playFabItemId in playFabItemIds)
+			{
+				result.Errors[playFabItemId] = "Not logged in to Mothership";
+			}
+			onComplete?.Invoke(result);
+			return;
+		}
+		int pending = playFabItemIds.Count;
+		foreach (string itemId in playFabItemIds)
+		{
+			StartCoroutine(SendClaimItem(itemId, delegate(ClaimItemResponse response)
+			{
+				(response.granted ? result.Granted : result.Refused).Add(itemId);
+				Finish();
+			}, delegate(string error)
+			{
+				result.Errors[itemId] = error;
+				Finish();
+			}));
+		}
+		void Finish()
+		{
+			if (--pending == 0)
+			{
+				onComplete?.Invoke(result);
+			}
 		}
 	}
 

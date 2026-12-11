@@ -14,6 +14,8 @@ public class SecondLookSkeletonEnabler : Tappable
 
 	private SecondLookSkeleton skele;
 
+	private bool disablingFromTap;
+
 	private void Awake()
 	{
 		isTapped = false;
@@ -21,13 +23,15 @@ public class SecondLookSkeletonEnabler : Tappable
 		skele.spookyText = spookyText;
 	}
 
-	protected override void OnDisable()
+	protected void OnDestroy()
 	{
-		base.OnDisable();
-		isTapped = false;
-		if (skele.IsNotNull())
+		if (!disablingFromTap)
 		{
-			skele.tapped = false;
+			isTapped = false;
+			if (skele.IsNotNull())
+			{
+				skele.tapped = false;
+			}
 		}
 	}
 
@@ -40,8 +44,10 @@ public class SecondLookSkeletonEnabler : Tappable
 			{
 				skele.tapped = true;
 			}
-			base.gameObject.SetActive(value: false);
 			isTapped = true;
+			disablingFromTap = true;
+			base.gameObject.SetActive(value: false);
+			disablingFromTap = false;
 			playOnDisappear.GTPlay();
 			particles.Play();
 		}
