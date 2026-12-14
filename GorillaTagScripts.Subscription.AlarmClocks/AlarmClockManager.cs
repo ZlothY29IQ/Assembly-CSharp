@@ -281,7 +281,7 @@ public sealed class AlarmClockManager : MonoBehaviour
 		}
 		PlayerPrefs.SetString("AlarmClock", ActiveKey);
 		PlayerPrefs.Save();
-		AlarmClockManager.OnActiveKeyChanged?.Invoke(ActiveKey);
+		OnActiveKeyChanged?.Invoke(ActiveKey);
 	}
 
 	private void OnDestroy()
@@ -432,7 +432,7 @@ public sealed class AlarmClockManager : MonoBehaviour
 		PlayerPrefs.SetString("AlarmClock", "");
 		PlayerPrefs.Save();
 		ActiveKey = "";
-		AlarmClockManager.OnActiveKeyChanged?.Invoke(ActiveKey);
+		OnActiveKeyChanged?.Invoke(ActiveKey);
 		GTZone[] zonesBeforeWakeUp = _zonesBeforeWakeUp;
 		if (zonesBeforeWakeUp != null && zonesBeforeWakeUp.Length > 0)
 		{

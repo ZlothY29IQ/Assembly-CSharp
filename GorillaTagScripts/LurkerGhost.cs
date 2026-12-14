@@ -214,7 +214,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 		}
 		int index = UnityEngine.Random.Range(0, waypoints.Count);
 		currentWaypoint = waypoints[index];
-		targetRotation = Quaternion.LookRotation(currentWaypoint.position - base.transform.position);
+		targetRotation = Quaternion.LookRotation(currentWaypoint.position - transform.position);
 		waypoints.RemoveAt(index);
 	}
 
@@ -244,10 +244,10 @@ public class LurkerGhost : AnnoyingNetworkComponent
 
 	private bool PickPlayer(float maxDistance)
 	{
-		if (base.IsMine)
+		if (IsMine)
 		{
 			possibleTargets.Clear();
-			Vector3 position = base.transform.position;
+			Vector3 position = transform.position;
 			float num = maxDistance * maxDistance;
 			for (int i = 0; i < VRRigCache.ActiveRigContainers.Count; i++)
 			{
@@ -306,15 +306,15 @@ public class LurkerGhost : AnnoyingNetworkComponent
 			return;
 		}
 		targetPosition = targetTransform.position + targetTransform.forward.x0z() * seekAheadDistance;
-		targetRotation = Quaternion.LookRotation(targetTransform.position - base.transform.position);
-		base.transform.position = Vector3.MoveTowards(base.transform.position, targetPosition, seekSpeed * Time.deltaTime);
-		base.transform.rotation = Quaternion.RotateTowards(base.transform.rotation, targetRotation, 720f * Time.deltaTime);
+		targetRotation = Quaternion.LookRotation(targetTransform.position - transform.position);
+		transform.position = Vector3.MoveTowards(transform.position, targetPosition, seekSpeed * Time.deltaTime);
+		transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, 720f * Time.deltaTime);
 	}
 
 	private void ChargeAtPlayer()
 	{
-		base.transform.position = Vector3.MoveTowards(base.transform.position, targetPosition, chargeSpeed * Time.deltaTime);
-		base.transform.rotation = Quaternion.RotateTowards(base.transform.rotation, targetRotation, 720f * Time.deltaTime);
+		transform.position = Vector3.MoveTowards(transform.position, targetPosition, chargeSpeed * Time.deltaTime);
+		transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, 720f * Time.deltaTime);
 	}
 
 	private void UpdateGhostVisibility()
@@ -356,7 +356,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 	private void HauntObjects()
 	{
 		Collider[] array = new Collider[20];
-		int num = Physics.OverlapSphereNonAlloc(base.transform.position, sphereColliderRadius, array);
+		int num = Physics.OverlapSphereNonAlloc(transform.position, sphereColliderRadius, array);
 		for (int i = 0; i < num; i++)
 		{
 			if (array[i].CompareTag("HauntedObject"))
@@ -389,7 +389,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 			{
 				targetPosition = targetTransform.position;
 			}
-			Vector3 forward = targetPosition - base.transform.position;
+			Vector3 forward = targetPosition - transform.position;
 			if (forward.sqrMagnitude > 0.0001f)
 			{
 				targetRotation = Quaternion.LookRotation(forward);
@@ -430,7 +430,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 		{
 		case ghostState.patrol:
 			Patrol();
-			if (!base.IsMine)
+			if (!IsMine)
 			{
 				break;
 			}
@@ -442,7 +442,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 					PickNextWaypoint();
 				}
 			}
-			else if ((base.transform.position - currentWaypoint.position).sqrMagnitude < 0.040000003f)
+			else if ((transform.position - currentWaypoint.position).sqrMagnitude < 0.040000003f)
 			{
 				PickNextWaypoint();
 			}
@@ -458,14 +458,14 @@ public class LurkerGhost : AnnoyingNetworkComponent
 			break;
 		case ghostState.seek:
 			SeekPlayer();
-			if (base.IsMine && (targetPosition - base.transform.position).sqrMagnitude < seekCloseEnoughDistance * seekCloseEnoughDistance)
+			if (IsMine && (targetPosition - transform.position).sqrMagnitude < seekCloseEnoughDistance * seekCloseEnoughDistance)
 			{
 				ChangeState(ghostState.charge);
 			}
 			break;
 		case ghostState.charge:
 			ChargeAtPlayer();
-			if (!base.IsMine)
+			if (!IsMine)
 			{
 				break;
 			}
@@ -474,7 +474,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 				huntedPassedTime = 0f;
 				ChangeState(ghostState.patrol);
 			}
-			else if ((targetPosition - base.transform.position).sqrMagnitude < 0.25f)
+			else if ((targetPosition - transform.position).sqrMagnitude < 0.25f)
 			{
 				if ((targetTransform.position - targetPosition).magnitude < minCatchDistance)
 				{
@@ -492,10 +492,10 @@ public class LurkerGhost : AnnoyingNetworkComponent
 				float num2 = HauntedMagicNumbers.x * MathF.Sin(Time.time * HauntedMagicNumbers.y) + HauntedMagicNumbers.z * MathF.Sin(Time.time * HauntedMagicNumbers.w);
 				float y = 0.5f + 0.5f * MathF.Sin(Time.time * SpookyMagicNumbers.z);
 				Vector3 target = targetTransform.position + new Vector3(num * (float)Math.Sin(num2), y, num * (float)Math.Cos(num2));
-				base.transform.position = Vector3.MoveTowards(base.transform.position, target, chargeSpeed);
-				base.transform.rotation = Quaternion.LookRotation(base.transform.position - targetTransform.position);
+				transform.position = Vector3.MoveTowards(transform.position, target, chargeSpeed);
+				transform.rotation = Quaternion.LookRotation(transform.position - targetTransform.position);
 			}
-			if (!base.IsMine)
+			if (!IsMine)
 			{
 				break;
 			}
@@ -549,7 +549,7 @@ public class LurkerGhost : AnnoyingNetworkComponent
 
 	private void ReadDataShared(ghostState state, int index, int targetActorNumber, Vector3 targetPos)
 	{
-		ghostState num = currentState;
+		ghostState ghostState2 = currentState;
 		currentState = state;
 		currentIndex = index;
 		NetPlayer netPlayer = targetPlayer;
@@ -563,14 +563,14 @@ public class LurkerGhost : AnnoyingNetworkComponent
 			}
 			else
 			{
-				targetPosition = base.transform.position;
+				targetPosition = transform.position;
 			}
 		}
 		if (targetPlayer != netPlayer)
 		{
 			PickPlayer(targetPlayer);
 		}
-		if (num != currentState || targetPlayer != netPlayer)
+		if (ghostState2 != currentState || targetPlayer != netPlayer)
 		{
 			ChangeState(currentState);
 		}

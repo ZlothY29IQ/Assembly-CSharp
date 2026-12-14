@@ -85,7 +85,7 @@ public class NetworkedGatedButton : NetworkComponent
 		{
 			if (PhotonNetwork.InRoom)
 			{
-				return base.IsMine;
+				return IsMine;
 			}
 			return true;
 		}
@@ -135,7 +135,7 @@ public class NetworkedGatedButton : NetworkComponent
 		foreach (XSceneRef<XSceneEventReceiver<float>> receiver in OnPressElapsed.Receivers)
 		{
 			XSceneRef<XSceneEventReceiver<float>> captured = receiver;
-			Action action = delegate
+			Action action = () =>
 			{
 				CatchUpReceiver(captured);
 			};
@@ -277,8 +277,7 @@ public class NetworkedGatedButton : NetworkComponent
 		{
 			return;
 		}
-		float elapsed;
-		bool elapsedKnown = TryGetElapsed(num2, out elapsed);
+		bool elapsedKnown = TryGetElapsed(num2, out var elapsed);
 		if (flag && elapsed > 1f)
 		{
 			flag = false;
@@ -330,7 +329,7 @@ public class NetworkedGatedButton : NetworkComponent
 
 	private static bool TryGetServerNow(out DateTime now)
 	{
-		now = default(DateTime);
+		now = default;
 		if (GorillaComputer.instance == null)
 		{
 			return false;

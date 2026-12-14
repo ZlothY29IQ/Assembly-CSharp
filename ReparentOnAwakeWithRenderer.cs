@@ -15,7 +15,7 @@ public class ReparentOnAwakeWithRenderer : MonoBehaviour, IBuildValidation
 	{
 		if (GetComponent<MeshRenderer>() != null && myRenderer == null)
 		{
-			Debug.Log(base.name + " needs a reference to its renderer since it has one - ");
+			Debug.Log(name + " needs a reference to its renderer since it has one - ");
 			return false;
 		}
 		return true;
@@ -25,14 +25,14 @@ public class ReparentOnAwakeWithRenderer : MonoBehaviour, IBuildValidation
 	{
 		if (newParent.IsNotNull())
 		{
-			base.transform.SetParent(newParent, worldPositionStays: true);
+			transform.SetParent(newParent, worldPositionStays: true);
 			if (sortLast)
 			{
-				base.transform.SetAsLastSibling();
+				transform.SetAsLastSibling();
 			}
 			else
 			{
-				base.transform.SetAsFirstSibling();
+				transform.SetAsFirstSibling();
 			}
 			if (myRenderer != null)
 			{

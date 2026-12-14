@@ -58,9 +58,9 @@ public class Voxel_Pickaxe : MonoBehaviour, IGameEntityComponent
 	{
 		_gameEntity = GetComponent<GameEntity>();
 		_layerMask = LayerMask.GetMask("Default");
-		if (sound.transform == base.transform)
+		if (sound.transform == transform)
 		{
-			Debug.LogError("Audio source for " + base.name + " must be on a separate gameobject!", this);
+			Debug.LogError("Audio source for " + name + " must be on a separate gameobject!", this);
 		}
 	}
 
@@ -146,7 +146,7 @@ public class Voxel_Pickaxe : MonoBehaviour, IGameEntityComponent
 			return;
 		}
 		ChunkComponent component = hitInfo.collider.GetComponent<ChunkComponent>();
-		if ((bool)component && flag && magnitude >= minMineSpeed)
+		if (((bool)component & flag) && magnitude >= minMineSpeed)
 		{
 			Play(goodHit, hitInfo.point);
 			if (_isLocal)
@@ -182,9 +182,9 @@ public class Voxel_Pickaxe : MonoBehaviour, IGameEntityComponent
 
 	public void OnEntityDestroy()
 	{
-		if (!ApplicationQuittingState.IsQuitting && !(this == null) && !(sound == null) && base.gameObject.scene.isLoaded)
+		if (!ApplicationQuittingState.IsQuitting && !(this == null) && !(sound == null) && gameObject.scene.isLoaded)
 		{
-			sound.transform.parent = base.transform;
+			sound.transform.parent = transform;
 		}
 	}
 

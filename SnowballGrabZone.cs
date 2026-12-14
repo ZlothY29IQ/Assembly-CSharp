@@ -45,7 +45,7 @@ public class SnowballGrabZone : HoldableObject, ISpawnable
 		InteractionPoint[] componentsInChildren = GetComponentsInChildren<InteractionPoint>(includeInactive: true);
 		foreach (InteractionPoint interactionPoint in componentsInChildren)
 		{
-			if (!(interactionPoint.parentHoldableObject != base.gameObject))
+			if (!(interactionPoint.parentHoldableObject != gameObject))
 			{
 				interactionPoint.enabled = false;
 				Collider component = interactionPoint.GetComponent<Collider>();

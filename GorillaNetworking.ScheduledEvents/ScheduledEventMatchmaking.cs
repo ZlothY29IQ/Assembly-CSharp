@@ -29,7 +29,7 @@ public static class ScheduledEventMatchmaking
 		}
 		DateTime dateTime = e.scheduledStart + ScheduledEventManager.Instance.GracePeriod;
 		bool flag = serverNow > dateTime - TimeSpan.FromMinutes(5.0);
-		if (!(serverNow < e.scheduledStart) && (creatorSeenRecently || flag))
+		if (!(serverNow < e.scheduledStart) && (creatorSeenRecently | flag))
 		{
 			return "post-event";
 		}

@@ -333,7 +333,7 @@ public class ZoneShaderSettings : MonoBehaviour, ITickSystemPost
 			result = defaultValue;
 			return true;
 		}
-		result = default(T);
+		result = default;
 		return false;
 	}
 
@@ -385,8 +385,8 @@ public class ZoneShaderSettings : MonoBehaviour, ITickSystemPost
 		if (hasDefaultsInstance && defaultsInstance != null && defaultsInstance != this)
 		{
 			string path = defaultsInstance.transform.GetPath();
-			Debug.LogError("ZoneShaderSettings: Destroying conflicting defaults instance.\n- keeping: \"" + path + "\"\n- destroying (this): \"" + base.transform.GetPath() + "\"", this);
-			Object.Destroy(base.gameObject);
+			Debug.LogError("ZoneShaderSettings: Destroying conflicting defaults instance.\n- keeping: \"" + path + "\"\n- destroying (this): \"" + transform.GetPath() + "\"", this);
+			Object.Destroy(gameObject);
 			return false;
 		}
 		defaultsInstance = this;

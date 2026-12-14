@@ -21,7 +21,7 @@ public class TeleportMarker : MonoBehaviour
 
 	public void SetMarkAtLocalPlayer()
 	{
-		if (base.enabled)
+		if (enabled)
 		{
 			Transform transform = GTPlayer.Instance.mainCamera.transform;
 			base.transform.SetPositionAndRotation(transform.position, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
@@ -30,9 +30,9 @@ public class TeleportMarker : MonoBehaviour
 
 	public void TeleportLocalPlayerToMark()
 	{
-		if (base.enabled)
+		if (enabled)
 		{
-			GTPlayer.Instance.TeleportTo(base.transform, matchRotation, maintainVelocity);
+			GTPlayer.Instance.TeleportTo(transform, matchRotation, maintainVelocity);
 			if (teleportToZone != GTZone.none)
 			{
 				ZoneManagement.SetActiveZone(teleportToZone);

@@ -176,7 +176,7 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 
 	public void JoinGameInProgress(double anchorFrameTimestamp, int anchorFrame, object[] anchorFrameData)
 	{
-		PaddleballSimState anchorState = default(PaddleballSimState);
+		PaddleballSimState anchorState = default;
 		if (anchorState.Deserialize(anchorFrameData))
 		{
 			rollbackEngine.JoinGameInProgress(anchorFrameTimestamp, anchorFrame, anchorState);

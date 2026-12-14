@@ -46,7 +46,7 @@ public class SecondLookSkeletonEnabler : Tappable
 			}
 			isTapped = true;
 			disablingFromTap = true;
-			base.gameObject.SetActive(value: false);
+			gameObject.SetActive(value: false);
 			disablingFromTap = false;
 			playOnDisappear.GTPlay();
 			particles.Play();

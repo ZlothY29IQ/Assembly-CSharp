@@ -803,7 +803,7 @@ public sealed class GorillaPaintbrawlManager : GorillaGameManager
 	{
 		bool num = OnRedTeam(playerA) && OnRedTeam(playerB);
 		bool flag = OnBlueTeam(playerA) && OnBlueTeam(playerB);
-		return num || flag;
+		return num | flag;
 	}
 
 	public bool OnSameTeam(NetPlayer myPlayer, NetPlayer otherPlayer)
@@ -815,9 +815,9 @@ public sealed class GorillaPaintbrawlManager : GorillaGameManager
 
 	public bool LocalCanHit(NetPlayer myPlayer, NetPlayer otherPlayer)
 	{
-		bool num = !OnSameTeam(myPlayer, otherPlayer);
-		bool flag = GetPlayerLives(otherPlayer) != 0;
-		return num && flag;
+		bool flag = !OnSameTeam(myPlayer, otherPlayer);
+		bool flag2 = GetPlayerLives(otherPlayer) != 0;
+		return flag & flag2;
 	}
 
 	private void CopyBattleDictToArray()

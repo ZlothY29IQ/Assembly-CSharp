@@ -193,7 +193,15 @@ public class XSceneRef<T> where T : Component
 			return target.GetComponent<T>();
 		}
 		target.GetComponents(s_components);
-		T result = ((index < s_components.Count) ? s_components[index] : ((s_components.Count > 0) ? s_components[0] : null));
+		T result;
+		if (index < s_components.Count)
+		{
+			result = s_components[index];
+		}
+		else
+		{
+			result = ((s_components.Count > 0) ? s_components[0] : null);
+		}
 		s_components.Clear();
 		return result;
 	}

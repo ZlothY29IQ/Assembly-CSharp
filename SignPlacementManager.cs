@@ -52,7 +52,7 @@ public class SignPlacementManager : MonoBehaviour
 
 	public bool TryParseSignData(string source, out SignDataList parsed)
 	{
-		parsed = default(SignDataList);
+		parsed = default;
 		if (string.IsNullOrWhiteSpace(source))
 		{
 			return false;

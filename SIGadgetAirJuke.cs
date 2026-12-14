@@ -119,14 +119,14 @@ public class SIGadgetAirJuke : SIGadget
 
 	private void Awake()
 	{
-		GameEntity obj = gameEntity;
-		obj.OnGrabbed = (Action)Delegate.Combine(obj.OnGrabbed, new Action(_HandleStartInteraction));
-		GameEntity obj2 = gameEntity;
-		obj2.OnSnapped = (Action)Delegate.Combine(obj2.OnSnapped, new Action(_HandleStartInteraction));
-		GameEntity obj3 = gameEntity;
-		obj3.OnReleased = (Action)Delegate.Combine(obj3.OnReleased, new Action(_HandleStopInteraction));
-		GameEntity obj4 = gameEntity;
-		obj4.OnUnsnapped = (Action)Delegate.Combine(obj4.OnUnsnapped, new Action(_HandleStopInteraction));
+		GameEntity gameEntity = base.gameEntity;
+		gameEntity.OnGrabbed = (Action)Delegate.Combine(gameEntity.OnGrabbed, new Action(_HandleStartInteraction));
+		GameEntity gameEntity2 = base.gameEntity;
+		gameEntity2.OnSnapped = (Action)Delegate.Combine(gameEntity2.OnSnapped, new Action(_HandleStartInteraction));
+		GameEntity gameEntity3 = base.gameEntity;
+		gameEntity3.OnReleased = (Action)Delegate.Combine(gameEntity3.OnReleased, new Action(_HandleStopInteraction));
+		GameEntity gameEntity4 = base.gameEntity;
+		gameEntity4.OnUnsnapped = (Action)Delegate.Combine(gameEntity4.OnUnsnapped, new Action(_HandleStopInteraction));
 		_fxGObj = m_particleSystem.gameObject;
 		_fxXform = m_particleSystem.transform;
 		_fxMain = m_particleSystem.main;
@@ -148,14 +148,14 @@ public class SIGadgetAirJuke : SIGadget
 	{
 		if (!ApplicationQuittingState.IsQuitting)
 		{
-			GameEntity obj = gameEntity;
-			obj.OnGrabbed = (Action)Delegate.Remove(obj.OnGrabbed, new Action(_HandleStartInteraction));
-			GameEntity obj2 = gameEntity;
-			obj2.OnSnapped = (Action)Delegate.Remove(obj2.OnSnapped, new Action(_HandleStartInteraction));
-			GameEntity obj3 = gameEntity;
-			obj3.OnReleased = (Action)Delegate.Remove(obj3.OnReleased, new Action(_HandleStopInteraction));
-			GameEntity obj4 = gameEntity;
-			obj4.OnUnsnapped = (Action)Delegate.Remove(obj4.OnUnsnapped, new Action(_HandleStopInteraction));
+			GameEntity gameEntity = base.gameEntity;
+			gameEntity.OnGrabbed = (Action)Delegate.Remove(gameEntity.OnGrabbed, new Action(_HandleStartInteraction));
+			GameEntity gameEntity2 = base.gameEntity;
+			gameEntity2.OnSnapped = (Action)Delegate.Remove(gameEntity2.OnSnapped, new Action(_HandleStartInteraction));
+			GameEntity gameEntity3 = base.gameEntity;
+			gameEntity3.OnReleased = (Action)Delegate.Remove(gameEntity3.OnReleased, new Action(_HandleStopInteraction));
+			GameEntity gameEntity4 = base.gameEntity;
+			gameEntity4.OnUnsnapped = (Action)Delegate.Remove(gameEntity4.OnUnsnapped, new Action(_HandleStopInteraction));
 		}
 	}
 

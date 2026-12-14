@@ -8,13 +8,13 @@ public class Immobilize : MonoBehaviour
 
 	private void Start()
 	{
-		lockedPosition = base.transform.position;
-		lockedRotation = base.transform.rotation;
+		lockedPosition = transform.position;
+		lockedRotation = transform.rotation;
 	}
 
 	private void LateUpdate()
 	{
-		base.transform.position = lockedPosition;
-		base.transform.rotation = lockedRotation;
+		transform.position = lockedPosition;
+		transform.rotation = lockedRotation;
 	}
 }

@@ -25,7 +25,7 @@ public class GhostLabReliableState : NetworkComponent
 
 	protected override void WriteDataPUN(PhotonStream stream, PhotonMessageInfo info)
 	{
-		if (base.IsMine || info.Sender.IsMasterClient)
+		if (IsMine || info.Sender.IsMasterClient)
 		{
 			stream.SendNext(doorState);
 			for (int i = 0; i < singleDoorOpen.Length; i++)
@@ -37,7 +37,7 @@ public class GhostLabReliableState : NetworkComponent
 
 	protected override void ReadDataPUN(PhotonStream stream, PhotonMessageInfo info)
 	{
-		if (base.IsMine || info.Sender.IsMasterClient)
+		if (IsMine || info.Sender.IsMasterClient)
 		{
 			doorState = (GhostLab.EntranceDoorsState)stream.ReceiveNext();
 			for (int i = 0; i < singleDoorOpen.Length; i++)
@@ -75,7 +75,7 @@ public class GhostLabReliableState : NetworkComponent
 	public void RemoteEntranceDoorState(GhostLab.EntranceDoorsState newState, PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "RemoteEntranceDoorState");
-		if (base.IsMine)
+		if (IsMine)
 		{
 			doorState = newState;
 		}
@@ -85,7 +85,7 @@ public class GhostLabReliableState : NetworkComponent
 	public void RemoteSingleDoorState(int doorIndex, PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "RemoteSingleDoorState");
-		if (base.IsMine && doorIndex < singleDoorCount)
+		if (IsMine && doorIndex < singleDoorCount)
 		{
 			singleDoorOpen[doorIndex] = !singleDoorOpen[doorIndex];
 		}

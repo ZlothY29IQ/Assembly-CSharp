@@ -137,7 +137,7 @@ public class GTDoor : NetworkSceneObject
 			if (peopleInHoldOpenVolume)
 			{
 				currentState = DoorState.HeldOpenLocally;
-				if (NetworkSystem.Instance.InRoom && base.IsMine)
+				if (NetworkSystem.Instance.InRoom && IsMine)
 				{
 					photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, DoorState.HeldOpen);
 				}
@@ -146,7 +146,7 @@ public class GTDoor : NetworkSceneObject
 			{
 				CloseDoor();
 			}
-			else if (base.IsMine)
+			else if (IsMine)
 			{
 				currentState = DoorState.ClosingWaitingOnRPC;
 				photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, DoorState.Closing);
@@ -160,7 +160,7 @@ public class GTDoor : NetworkSceneObject
 			if (peopleInHoldOpenVolume)
 			{
 				currentState = DoorState.HeldOpenLocally;
-				if (NetworkSystem.Instance.InRoom && base.IsMine)
+				if (NetworkSystem.Instance.InRoom && IsMine)
 				{
 					photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, DoorState.HeldOpen);
 				}
@@ -180,7 +180,7 @@ public class GTDoor : NetworkSceneObject
 				{
 					CloseDoor();
 				}
-				else if (base.IsMine)
+				else if (IsMine)
 				{
 					currentState = DoorState.ClosingWaitingOnRPC;
 					photonView.RPC("ChangeDoorState", RpcTarget.AllViaServer, DoorState.Closing);

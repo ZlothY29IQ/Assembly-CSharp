@@ -38,7 +38,7 @@ public class StoreUpdater : MonoBehaviour
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -263,11 +263,11 @@ public class StoreUpdater : MonoBehaviour
 			HandleRecievingEventsFromTitleData(updateEvents);
 			return;
 		}
-		PlayFabTitleDataCache.Instance.GetTitleData("TOTD", delegate(string result)
+		PlayFabTitleDataCache.Instance.GetTitleData("TOTD", (string result) =>
 		{
 			List<StoreUpdateEvent> updateEvents2 = StoreUpdateEvent.DeserializeFromJSonList(result);
 			HandleRecievingEventsFromTitleData(updateEvents2);
-		}, delegate(PlayFabError error)
+		}, (PlayFabError error) =>
 		{
 			Debug.Log("StoreUpdater - Error Title Data : " + error.ErrorMessage);
 		});

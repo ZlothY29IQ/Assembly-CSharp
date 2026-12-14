@@ -57,7 +57,7 @@ public class GorillaMetaReport : MonoBehaviour
 	{
 		_localPlayer.inOverlay = false;
 		MothershipClientApiUnity.OnMessageNotificationSocket += new Action<NotificationsMessageResponse, IntPtr>(OnNotification);
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 	}
 
 	private void OnDisable()
@@ -226,7 +226,7 @@ public class GorillaMetaReport : MonoBehaviour
 		_localPlayer.SetPlayerVelocity(Vector3.zero);
 		_localPlayer.SetVelocity(Vector3.zero);
 		ToggleLevelVisibility(state: true);
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 		foreach (GorillaPlayerScoreboardLine line in currentScoreboard.lines)
 		{
 			line.doneReporting = false;
@@ -277,7 +277,7 @@ public class GorillaMetaReport : MonoBehaviour
 			_localPlayer.InReportMenu = true;
 			_localPlayer.disableMovement = true;
 			_localPlayer.inOverlay = true;
-			base.gameObject.SetActive(value: true);
+			gameObject.SetActive(value: true);
 			if (PhotonNetwork.InRoom && !isSanction)
 			{
 				DuplicateScoreboard();

@@ -353,8 +353,7 @@ public class FriendshipGroupDetection : NetworkSceneObject, ITickSystemTick
 		using (profiler_updateProvisionalGroup.Auto())
 		{
 			playersInProvisionalGroup.Clear();
-			bool isLeftHand;
-			VRMap makingFist = VRRig.LocalRig.GetMakingFist(debug, out isLeftHand);
+			VRMap makingFist = VRRig.LocalRig.GetMakingFist(debug, out var isLeftHand);
 			if (makingFist == null || !NetworkSystem.Instance.InRoom || VRRig.LocalRig.leftHandLink.IsLinkActive() || VRRig.LocalRig.rightHandLink.IsLinkActive() || VRRigCache.ActiveRigs.Count == 0 || Time.time < suppressPartyCreationUntilTimestamp || (GameMode.ActiveGameMode != null && !GameMode.ActiveGameMode.CanJoinFrienship(NetworkSystem.Instance.LocalPlayer)))
 			{
 				midpoint = Vector3.zero;
@@ -369,8 +368,7 @@ public class FriendshipGroupDetection : NetworkSceneObject, ITickSystemTick
 			foreach (RigContainer activeRigContainer in VRRigCache.ActiveRigContainers)
 			{
 				VRRig rig = activeRigContainer.Rig;
-				bool isLeftHand2;
-				VRMap makingFist2 = rig.GetMakingFist(debug, out isLeftHand2);
+				VRMap makingFist2 = rig.GetMakingFist(debug, out var isLeftHand2);
 				if (makingFist2 != null && !rig.leftHandLink.IsLinkActive() && !rig.rightHandLink.IsLinkActive() && (!GameMode.ActiveGameMode.IsNotNull() || GameMode.ActiveGameMode.CanJoinFrienship(rig.Creator)))
 				{
 					PlayerFist item = new PlayerFist

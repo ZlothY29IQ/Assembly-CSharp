@@ -89,7 +89,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 		Rigidbody component = GetComponent<Rigidbody>();
 		component.useGravity = false;
 		component.isKinematic = true;
-		base.gameObject.layer = LayerMask.NameToLayer("Gorilla Trigger");
+		gameObject.layer = LayerMask.NameToLayer("Gorilla Trigger");
 	}
 
 	private void Awake()
@@ -124,7 +124,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 			ref Action reference = ref _grabHandlers[i];
 			if (reference == null)
 			{
-				reference = delegate
+				reference = () =>
 				{
 					AddPlayer(ball.heldByActorNumber);
 				};
@@ -172,7 +172,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 		entity.SetState(0L);
 		_scores.Clear();
 		ClearPendingRequests();
-		this.OnScoresChanged?.Invoke();
+		OnScoresChanged?.Invoke();
 	}
 
 	private void OnPlayerLeftRoom(NetPlayer player)
@@ -181,7 +181,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 		if (num >= 0)
 		{
 			_scores.RemoveAt(num);
-			this.OnScoresChanged?.Invoke();
+			OnScoresChanged?.Invoke();
 		}
 	}
 
@@ -373,7 +373,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 		{
 			actorNumber = actorNumber
 		});
-		this.OnScoresChanged?.Invoke();
+		OnScoresChanged?.Invoke();
 		return _scores.Count - 1;
 	}
 
@@ -385,7 +385,7 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 			ScoreEntry value = _scores[num];
 			value.score += amount;
 			_scores[num] = value;
-			this.OnScoresChanged?.Invoke();
+			OnScoresChanged?.Invoke();
 		}
 	}
 
@@ -409,12 +409,12 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 				}
 			}
 		}
-		this.OnScoresChanged?.Invoke();
+		OnScoresChanged?.Invoke();
 	}
 
 	public void OnEntityInit()
 	{
-		this.OnScoresChanged?.Invoke();
+		OnScoresChanged?.Invoke();
 	}
 
 	public void OnEntityDestroy()
@@ -473,6 +473,6 @@ public class BasketballHoop : MonoBehaviour, IGameEntityComponent, IGameEntitySe
 				_scores.Add(item);
 			}
 		}
-		this.OnScoresChanged?.Invoke();
+		OnScoresChanged?.Invoke();
 	}
 }

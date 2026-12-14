@@ -264,7 +264,7 @@ public class GorillaEventAnimationController : MonoBehaviour
 		{
 			if (clips[i].clip == null)
 			{
-				Debug.LogError($"Clip on {base.name} at index {i} is null.");
+				Debug.LogError($"Clip on {name} at index {i} is null.");
 				result = false;
 			}
 			else if (clips[i].clip.wrapMode != WrapMode.Once)

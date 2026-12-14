@@ -65,7 +65,7 @@ public class EndCapSpawnPoint : MonoBehaviour
 		{
 			if (!(standParent != null))
 			{
-				return base.transform;
+				return transform;
 			}
 			return standParent;
 		}

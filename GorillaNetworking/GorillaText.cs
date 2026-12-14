@@ -50,7 +50,7 @@ public class GorillaText
 		if (modified && !failedState)
 		{
 			modified = false;
-			if (currentText == null || !stringBuilder.Equals(MemoryExtensions.AsSpan(currentText)))
+			if (currentText == null || !stringBuilder.Equals(currentText))
 			{
 				currentText = stringBuilder.ToString();
 				updateTextCallback?.Invoke(currentText);

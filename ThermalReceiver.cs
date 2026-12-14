@@ -76,7 +76,7 @@ public class ThermalReceiver : MonoBehaviour, IDynamicFloat, IResettableItem, IS
 	{
 		if (cachedTransform == null)
 		{
-			cachedTransform = base.transform;
+			cachedTransform = transform;
 		}
 		ResolveOwnerRig();
 		ApplyCooldownWhileDisabled();

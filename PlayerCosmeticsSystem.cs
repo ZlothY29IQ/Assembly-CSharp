@@ -82,7 +82,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 		if (instance == null)
 		{
 			instance = this;
-			base.transform.SetParent(null, worldPositionStays: true);
+			transform.SetParent(null, worldPositionStays: true);
 			UnityEngine.Object.DontDestroyOnLoad(this);
 			inventory = new List<string>();
 			inventory.Add("InventoryDict");
@@ -99,7 +99,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 	private void Start()
 	{
 		playerLookUpCooldown = Mathf.Max(playerLookUpCooldown, 3f);
-		PlayFabTitleDataCache.Instance.GetTitleData("EnableTempCosmeticUnlocks", delegate(string data)
+		PlayFabTitleDataCache.Instance.GetTitleData("EnableTempCosmeticUnlocks", (string data) =>
 		{
 			if (bool.TryParse(data, out var result))
 			{
@@ -109,7 +109,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 			{
 				Debug.LogError("PlayerCosmeticsSystem: error parsing EnableTempCosmeticUnlocks data");
 			}
-		}, delegate
+		}, (PlayFabError error) =>
 		{
 		});
 	}
@@ -164,7 +164,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 		{
 			player = playersToLookUp.Dequeue();
 			string item = player.ActorNumber.ToString();
-			if (player.InRoom() && !playerIDsList.Contains(item))
+			if (Utils.InRoom(player) && !playerIDsList.Contains(item))
 			{
 				playerIDsList.Add(player.UserId);
 				playerActorNumberList.Add(player.ActorNumber);
@@ -177,7 +177,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 			{
 				Keys = inventory,
 				SharedGroupId = playerIDsList[j] + "Inventory"
-			}, delegate(GetSharedGroupDataResult result)
+			}, (GetSharedGroupDataResult result) =>
 			{
 				if (!NetworkSystem.Instance.InRoom)
 				{
@@ -186,9 +186,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 				else
 				{
 					bool flag = false;
-					PlayFab.ClientModels.SharedGroupDataRecord value;
-					int result2;
-					int giftsPurchased = ((result.Data.TryGetValue("subGifts", out value) && int.TryParse(value.Value, out result2)) ? result2 : 0);
+					int giftsPurchased = ((result.Data.TryGetValue("subGifts", out var value) && int.TryParse(value.Value, out var result2)) ? result2 : 0);
 					foreach (KeyValuePair<string, PlayFab.ClientModels.SharedGroupDataRecord> datum in result.Data)
 					{
 						if (datum.Key == "InventoryDict")
@@ -265,7 +263,7 @@ internal class PlayerCosmeticsSystem : MonoBehaviour, ITickSystemPre
 						}
 					}
 				}
-			}, delegate(PlayFabError error)
+			}, (PlayFabError error) =>
 			{
 				if (error.Error == PlayFabErrorCode.NotAuthenticated)
 				{

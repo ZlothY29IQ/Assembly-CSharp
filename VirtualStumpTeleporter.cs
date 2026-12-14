@@ -76,7 +76,7 @@ public class VirtualStumpTeleporter : MonoBehaviour, IBuildValidation, IGorillaS
 	{
 		if (netSerializer.IsNull())
 		{
-			Debug.LogError("VStump Teleporter \"" + base.gameObject.GetPath() + "\" needs a reference to a VirtualStumpTeleporterSerializer for networked FX to function. Check out the teleporter prefabs in arcade or the stump", this);
+			Debug.LogError("VStump Teleporter \"" + gameObject.GetPath() + "\" needs a reference to a VirtualStumpTeleporterSerializer for networked FX to function. Check out the teleporter prefabs in arcade or the stump", this);
 			return false;
 		}
 		return true;
@@ -98,7 +98,7 @@ public class VirtualStumpTeleporter : MonoBehaviour, IBuildValidation, IGorillaS
 	{
 		if (netSerializer.IsNull())
 		{
-			Debug.LogWarning("[VStumpTeleporter.OnEnable] Net Serializer is null for \"" + base.gameObject.GetPath() + "\", networked teleport FX will not function.");
+			Debug.LogWarning("[VStumpTeleporter.OnEnable] Net Serializer is null for \"" + gameObject.GetPath() + "\", networked teleport FX will not function.");
 		}
 		if (UGCPermissionManager.HasNoMapAccess || (NetworkSystem.Instance.netState != NetSystemState.Idle && NetworkSystem.Instance.netState != NetSystemState.InGame))
 		{

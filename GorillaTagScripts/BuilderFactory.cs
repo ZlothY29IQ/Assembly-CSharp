@@ -92,13 +92,16 @@ public class BuilderFactory : MonoBehaviour
 		{
 			string text = list[i].name;
 			int staticHash = text.GetStaticHash();
-			int value;
 			if (pieceTypeToIndex.TryAdd(staticHash, i))
 			{
 				pieceTypes.Add(staticHash);
 			}
-			else if (pieceTypeToIndex.TryGetValue(staticHash, out value))
+			else
 			{
+				if (!pieceTypeToIndex.TryGetValue(staticHash, out var value))
+				{
+					continue;
+				}
 				string text2 = "BuilderFactory: ERROR!! " + $"Could not add pieceType \"{text}\" with hash {staticHash} " + "to 'pieceTypeToIndex' Dictionary because because it was already added!";
 				if (value < 0 || value >= list.Count)
 				{
@@ -107,7 +110,14 @@ public class BuilderFactory : MonoBehaviour
 				else
 				{
 					BuilderPiece builderPiece = list[value];
-					text2 = ((!(builderPiece != null)) ? (text2 + "And (should never happen) the piece at that slot is null!") : ((!(text == builderPiece.name)) ? (text2 + "Also the conflicting pieceType has the same hash but different name \"" + builderPiece.name + "\"!") : (text2 + "The conflicting piece has the same name (as expected).")));
+					if (builderPiece != null)
+					{
+						text2 = ((!(text == builderPiece.name)) ? (text2 + "Also the conflicting pieceType has the same hash but different name \"" + builderPiece.name + "\"!") : (text2 + "The conflicting piece has the same name (as expected)."));
+					}
+					else
+					{
+						text2 += "And (should never happen) the piece at that slot is null!";
+					}
 				}
 				Debug.LogError(text2, this);
 			}

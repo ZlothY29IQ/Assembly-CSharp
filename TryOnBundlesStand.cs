@@ -200,7 +200,7 @@ public class TryOnBundlesStand : MonoBehaviour, IBuildValidation
 		for (int i = 0; i < items.Length; i++)
 		{
 			CosmeticsController.CosmeticItem cosmeticItem = items[i];
-			if (!tryOnItems.Contains(cosmeticItem.itemName))
+			if (!Enumerable.Contains(tryOnItems, cosmeticItem.itemName))
 			{
 				CosmeticsController.instance.RemoveCosmeticItemFromSet(CosmeticsController.instance.tryOnSet, cosmeticItem.itemName, applyToPlayerPrefs: false);
 			}
@@ -440,7 +440,7 @@ public class TryOnBundlesStand : MonoBehaviour, IBuildValidation
 	{
 		if (creatorCodeProvider == null || !creatorCodeProvider.TryGetComponent<ICreatorCodeProvider>(out var _))
 		{
-			Debug.LogError(base.name + " has no Creator Code Provider. This will break bundle purchasing.");
+			Debug.LogError(name + " has no Creator Code Provider. This will break bundle purchasing.");
 			return false;
 		}
 		return true;

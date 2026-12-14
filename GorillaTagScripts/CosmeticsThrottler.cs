@@ -81,7 +81,7 @@ public class CosmeticsThrottler : MonoBehaviour, IGorillaSliceableSimple
 		BuildToggleSlotMask();
 		if (ToggleSlots == null || ToggleSlots.Length == 0)
 		{
-			Debug.LogWarning("CosmeticsThrottler on '" + base.name + "' has no ToggleSlots, so the Partial state only turns off particles.", this);
+			Debug.LogWarning("CosmeticsThrottler on '" + name + "' has no ToggleSlots, so the Partial state only turns off particles.", this);
 		}
 		if (VRRigCache.isInitialized)
 		{
@@ -173,7 +173,7 @@ public class CosmeticsThrottler : MonoBehaviour, IGorillaSliceableSimple
 
 	private void OnDrawGizmosSelected()
 	{
-		Vector3 center = ((_mainCamera != null) ? _mainCamera.transform.position : base.transform.position);
+		Vector3 center = ((_mainCamera != null) ? _mainCamera.transform.position : transform.position);
 		Gizmos.color = Color.green;
 		Gizmos.DrawWireSphere(center, DrawAllDistance);
 		Gizmos.color = Color.red;
@@ -207,13 +207,13 @@ public class CosmeticsThrottler : MonoBehaviour, IGorillaSliceableSimple
 			if (_mainCamera == null && !_warnedNoCamera)
 			{
 				_warnedNoCamera = true;
-				Debug.LogWarning("CosmeticsThrottler on '" + base.name + "' is throttling but there's no main camera (Camera.main is null), so no rigs are being throttled.", this);
+				Debug.LogWarning("CosmeticsThrottler on '" + name + "' is throttling but there's no main camera (Camera.main is null), so no rigs are being throttled.", this);
 			}
 			return;
 		}
-		Transform obj = _mainCamera.transform;
-		Vector3 position = obj.position;
-		Vector3 forward = obj.forward;
+		Transform transform = _mainCamera.transform;
+		Vector3 position = transform.position;
+		Vector3 forward = transform.forward;
 		for (int i = 0; i < _rigHelpers.Length; i++)
 		{
 			ref GorillaRigHelper reference = ref _rigHelpers[i];

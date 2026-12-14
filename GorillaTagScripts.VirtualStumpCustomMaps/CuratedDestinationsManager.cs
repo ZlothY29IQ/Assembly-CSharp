@@ -48,9 +48,9 @@ public static class CuratedDestinationsManager
 			return;
 		}
 		loadingCuratedMaps = true;
-		PlayFabTitleDataCache.RegisterOnLoad(delegate(PlayFabTitleDataCache cache)
+		PlayFabTitleDataCache.RegisterOnLoad((PlayFabTitleDataCache cache) =>
 		{
-			cache.GetTitleData("DestinationsCurated", OnGetCuratedMapsTitleData, delegate(PlayFabError error)
+			cache.GetTitleData("DestinationsCurated", OnGetCuratedMapsTitleData, (PlayFabError error) =>
 			{
 				GTDev.LogError("[CuratedDestinationsManager::RetrieveCuratedMaps] Failed to retrieve curated maps from TitleData: " + error.ErrorMessage);
 				FinishRetrieval(succeeded: false);

@@ -125,7 +125,7 @@ public class SimpleCountdown : ObservableBehavior
 
 	private void OnEventTDError(PlayFabError error)
 	{
-		Debug.LogError("SimpleCountdown component on " + base.name + " failed to get '" + titleDataKey + "' from title data :: " + error.ErrorMessage);
+		Debug.LogError("SimpleCountdown component on " + name + " failed to get '" + titleDataKey + "' from title data :: " + error.ErrorMessage);
 	}
 
 	private DateTime GetEventWindowDateTime(DateTime now)
@@ -174,7 +174,7 @@ public class SimpleCountdown : ObservableBehavior
 
 	private void OnTDError(PlayFabError error)
 	{
-		Debug.Log("SimpleCountdown component on " + base.name + " failed to get '" + titleDataKey + "' from title data. Using Fallback: '" + date + "'");
+		Debug.Log("SimpleCountdown component on " + name + " failed to get '" + titleDataKey + "' from title data. Using Fallback: '" + date + "'");
 		ParseDateTime();
 	}
 
@@ -182,8 +182,8 @@ public class SimpleCountdown : ObservableBehavior
 	{
 		if (!DateTime.TryParse(date, out dt))
 		{
-			Debug.Log("SimpleCountdown component on " + base.name + " has an unparsable date string: '" + date + "'");
-			UnityEngine.Object.Destroy(base.gameObject);
+			Debug.Log("SimpleCountdown component on " + name + " has an unparsable date string: '" + date + "'");
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 

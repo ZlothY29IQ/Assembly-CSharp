@@ -190,7 +190,7 @@ public class PhotonNetworkController : MonoBehaviour
 		}
 		else if (Instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		updatedName = false;
 		playersInRegion = new int[serverRegions.Length];
@@ -278,7 +278,7 @@ public class PhotonNetworkController : MonoBehaviour
 
 	private async void AttemptToJoinPublicRoomAsync(GorillaNetworkJoinTrigger triggeredTrigger, JoinType roomJoinType, List<(string, string)> additionalCustomProperties, bool filterSubscribed)
 	{
-		if ((KIDManager.KidEnabledAndReady && !KIDManager.CheckFeatureOptIn(EKIDFeatures.Multiplayer).hasOptedInPreviously) || !base.enabled || NetworkSystem.Instance.netState == NetSystemState.Connecting || NetworkSystem.Instance.netState == NetSystemState.Disconnecting)
+		if ((KIDManager.KidEnabledAndReady && !KIDManager.CheckFeatureOptIn(EKIDFeatures.Multiplayer).hasOptedInPreviously) || !enabled || NetworkSystem.Instance.netState == NetSystemState.Connecting || NetworkSystem.Instance.netState == NetSystemState.Disconnecting)
 		{
 			return;
 		}
@@ -372,7 +372,7 @@ public class PhotonNetworkController : MonoBehaviour
 
 	private async void AttemptToJoinRankedPublicRoomAsync(GorillaNetworkJoinTrigger triggeredTrigger, string mmrTier, string platform, JoinType roomJoinType)
 	{
-		if ((KIDManager.KidEnabledAndReady && !KIDManager.CheckFeatureOptIn(EKIDFeatures.Multiplayer).hasOptedInPreviously) || !base.enabled || NetworkSystem.Instance.netState == NetSystemState.Connecting || NetworkSystem.Instance.netState == NetSystemState.Disconnecting)
+		if ((KIDManager.KidEnabledAndReady && !KIDManager.CheckFeatureOptIn(EKIDFeatures.Multiplayer).hasOptedInPreviously) || !enabled || NetworkSystem.Instance.netState == NetSystemState.Connecting || NetworkSystem.Instance.netState == NetSystemState.Disconnecting)
 		{
 			return;
 		}

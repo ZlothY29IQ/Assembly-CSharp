@@ -549,12 +549,12 @@ public sealed class CustomGameMode : GorillaGameManager
 				GameObject key = luauGameObjectDepth.Key;
 				if (key.IsNotNull())
 				{
-					Transform obj = key.transform;
+					Transform transform = key.transform;
 					Bindings.LuauGameObject* ptr = (Bindings.LuauGameObject*)(void*)luauGameObjectDepth.Value;
 					Vector3 position = ptr->Position;
 					position = new Vector3((float)Math.Round(position.x, 4), (float)Math.Round(position.y, 4), (float)Math.Round(position.z, 4));
-					obj.SetPositionAndRotation(position, ptr->Rotation);
-					obj.localScale = ptr->Scale;
+					transform.SetPositionAndRotation(position, ptr->Rotation);
+					transform.localScale = ptr->Scale;
 				}
 			}
 		}

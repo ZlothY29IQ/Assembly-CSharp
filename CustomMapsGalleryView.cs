@@ -56,7 +56,7 @@ public class CustomMapsGalleryView : MonoBehaviour
 
 		private Action<string> WrapCallback(Action<string> source)
 		{
-			return delegate(string result)
+			return (string result) =>
 			{
 				if (_id == _parent.LatestRequest)
 				{
@@ -108,7 +108,7 @@ public class CustomMapsGalleryView : MonoBehaviour
 		{
 			modTiles[j].SetMod(mods[j], useMapName);
 			int idx = j;
-			dictionary[mods[idx]] = delegate(string count)
+			dictionary[mods[idx]] = (string count) =>
 			{
 				modTiles[idx].PlayerCountText = count;
 			};

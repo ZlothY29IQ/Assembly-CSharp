@@ -93,7 +93,7 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 			ButtonRenderer = GetComponent<Renderer>();
 		}
 		propBlock = new MaterialPropertyBlock();
-		restLocalPosition = base.transform.localPosition;
+		restLocalPosition = transform.localPosition;
 	}
 
 	private void OnEnable()
@@ -114,7 +114,7 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 		if (pressTravelRoutine != null)
 		{
 			pressTravelRoutine = null;
-			base.transform.localPosition = restLocalPosition;
+			transform.localPosition = restLocalPosition;
 		}
 		OnDisableEvents();
 	}
@@ -202,7 +202,7 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 
 	public virtual void PressButtonColorUpdate()
 	{
-		if (base.gameObject.activeInHierarchy && !(ButtonRenderer == null) && !(ButtonColorSettings == null))
+		if (gameObject.activeInHierarchy && !(ButtonRenderer == null) && !(ButtonColorSettings == null))
 		{
 			if (pressColorRoutine != null)
 			{
@@ -282,7 +282,7 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 
 	private void PressButtonTravel()
 	{
-		if (!(pressTravel == Vector3.zero) && base.gameObject.activeInHierarchy)
+		if (!(pressTravel == Vector3.zero) && gameObject.activeInHierarchy)
 		{
 			if (pressTravelRoutine != null)
 			{
@@ -295,7 +295,7 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 	private IEnumerator PressTravelRoutine()
 	{
 		Vector3 pressedLocalPosition = restLocalPosition + pressTravel;
-		yield return MoveKey(base.transform.localPosition, pressedLocalPosition);
+		yield return MoveKey(transform.localPosition, pressedLocalPosition);
 		float releaseTime = Time.time + PressedTime;
 		while (Time.time < releaseTime || IsHeldDown())
 		{
@@ -310,9 +310,9 @@ public abstract class GorillaKeyButton<TBinding> : MonoBehaviour where TBinding 
 		float duration = Mathf.Max(0.001f, pressTravelTime);
 		for (float t = 0f; t < duration; t += Time.deltaTime)
 		{
-			base.transform.localPosition = Vector3.Lerp(from, to, t / duration);
+			transform.localPosition = Vector3.Lerp(from, to, t / duration);
 			yield return null;
 		}
-		base.transform.localPosition = to;
+		transform.localPosition = to;
 	}
 }

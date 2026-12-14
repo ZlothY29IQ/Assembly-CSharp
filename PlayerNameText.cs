@@ -118,7 +118,7 @@ public class PlayerNameText : MonoBehaviour, IBuildValidation
 		float num = float.PositiveInfinity;
 		for (int i = 0; i < rigs.Count; i++)
 		{
-			float num2 = Vector3.Distance(rigs[i].transform.position, base.transform.position);
+			float num2 = Vector3.Distance(rigs[i].transform.position, transform.position);
 			if (num2 < num)
 			{
 				result = rigs[i];
@@ -134,7 +134,7 @@ public class PlayerNameText : MonoBehaviour, IBuildValidation
 		float num = 0f;
 		for (int i = 0; i < rigs.Count; i++)
 		{
-			float num2 = Vector3.Distance(rigs[i].transform.position, base.transform.position);
+			float num2 = Vector3.Distance(rigs[i].transform.position, transform.position);
 			if (num2 > num)
 			{
 				result = rigs[i];

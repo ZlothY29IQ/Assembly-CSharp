@@ -65,8 +65,18 @@ public class ThrowablePickupableCosmetic : TransferrableObject, PrefabNameSerial
 		base.OnEnable();
 		if (_events == null)
 		{
-			_events = base.gameObject.GetOrAddComponent<RubberDuckEvents>();
-			owner = ((transferrableObject.myOnlineRig != null) ? transferrableObject.myOnlineRig.creator : ((transferrableObject.myRig != null) ? (transferrableObject.myRig.creator ?? NetworkSystem.Instance.LocalPlayer) : null));
+			_events = gameObject.GetOrAddComponent<RubberDuckEvents>();
+			ref NetPlayer reference = ref owner;
+			NetPlayer netPlayer;
+			if (transferrableObject.myOnlineRig != null)
+			{
+				netPlayer = transferrableObject.myOnlineRig.creator;
+			}
+			else
+			{
+				netPlayer = ((transferrableObject.myRig != null) ? (transferrableObject.myRig.creator ?? NetworkSystem.Instance.LocalPlayer) : null);
+			}
+			reference = netPlayer;
 			if (owner != null)
 			{
 				_events.Init(owner, m_prefabName);
@@ -110,8 +120,8 @@ public class ThrowablePickupableCosmetic : TransferrableObject, PrefabNameSerial
 			{
 				_events.Activate.RaiseOthers(false);
 			}
-			base.transform.position = pickupableVariant.transform.position;
-			base.transform.rotation = pickupableVariant.transform.rotation;
+			transform.position = pickupableVariant.transform.position;
+			transform.rotation = pickupableVariant.transform.rotation;
 			pickupableVariant.Pickup();
 			if (grabbingHand == EquipmentInteractor.instance.leftHand && currentState == PositionState.OnLeftArm)
 			{
@@ -140,7 +150,7 @@ public class ThrowablePickupableCosmetic : TransferrableObject, PrefabNameSerial
 		{
 			return false;
 		}
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		bool isLeftHand = releasingHand == EquipmentInteractor.instance.leftHand;
 		Vector3 averageVelocity = GTPlayer.Instance.GetInteractPointVelocityTracker(isLeftHand).GetAverageVelocity(worldSpace: true);
 		float scale = GTPlayer.Instance.scale;
@@ -190,8 +200,8 @@ public class ThrowablePickupableCosmetic : TransferrableObject, PrefabNameSerial
 		{
 			if (args[1] is Vector3 newVal && args[2] is Vector3 inVel && args[3] is float value)
 			{
-				Vector3 v = base.transform.position;
-				Vector3 forward = base.transform.forward;
+				Vector3 v = transform.position;
+				Vector3 forward = transform.forward;
 				v.SetValueSafe(in newVal);
 				if (ownerRig.IsPositionInRange(v, 20f))
 				{
@@ -230,19 +240,19 @@ public class ThrowablePickupableCosmetic : TransferrableObject, PrefabNameSerial
 		switch (currentState)
 		{
 		case PositionState.OnRightShoulder:
-			result = Vector3.Distance(ownerRig.myBodyDockPositions.rightBackTransform.position, base.transform.position);
+			result = Vector3.Distance(ownerRig.myBodyDockPositions.rightBackTransform.position, transform.position);
 			break;
 		case PositionState.OnLeftShoulder:
-			result = Vector3.Distance(ownerRig.myBodyDockPositions.leftBackTransform.position, base.transform.position);
+			result = Vector3.Distance(ownerRig.myBodyDockPositions.leftBackTransform.position, transform.position);
 			break;
 		case PositionState.OnRightArm:
-			result = Vector3.Distance(ownerRig.myBodyDockPositions.rightArmTransform.position, base.transform.position);
+			result = Vector3.Distance(ownerRig.myBodyDockPositions.rightArmTransform.position, transform.position);
 			break;
 		case PositionState.OnLeftArm:
-			result = Vector3.Distance(ownerRig.myBodyDockPositions.leftArmTransform.position, base.transform.position);
+			result = Vector3.Distance(ownerRig.myBodyDockPositions.leftArmTransform.position, transform.position);
 			break;
 		case PositionState.OnChest:
-			result = Vector3.Distance(ownerRig.myBodyDockPositions.chestTransform.position, base.transform.position);
+			result = Vector3.Distance(ownerRig.myBodyDockPositions.chestTransform.position, transform.position);
 			break;
 		}
 		return result;

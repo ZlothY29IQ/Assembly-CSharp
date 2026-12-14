@@ -7,6 +7,6 @@ public class MedalClipDispatcher : MonoBehaviour
 
 	public void DispatchClip(MedalClipRelay.MedalClip.ClipType v)
 	{
-		MedalClipDispatcher.DispatchClipEvent?.Invoke(v);
+		DispatchClipEvent?.Invoke(v);
 	}
 }

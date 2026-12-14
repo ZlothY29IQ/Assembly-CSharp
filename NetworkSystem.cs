@@ -10,6 +10,7 @@ using Photon.Realtime;
 using Photon.Voice.Unity;
 using PlayFab;
 using PlayFab.ClientModels;
+using PlayFab.CloudScriptModels;
 using Steamworks;
 using UnityEngine;
 
@@ -106,6 +107,8 @@ public abstract class NetworkSystem : MonoBehaviour
 	public Recorder LocalRecorder => localRecorder;
 
 	public Speaker LocalSpeaker => localSpeaker;
+
+	public SO_NetworkVoiceSettings VoiceSettingsSO => VoiceSettings;
 
 	public bool WrongVersion => isWrongVersion;
 
@@ -227,13 +230,13 @@ public abstract class NetworkSystem : MonoBehaviour
 
 	internal void RaiseEvent(byte eventCode, object data, int source)
 	{
-		this.OnRaiseEvent?.Invoke(eventCode, data, source);
+		OnRaiseEvent?.Invoke(eventCode, data, source);
 	}
 
 	internal void CustomAuthenticationResponse(Dictionary<string, object> response)
 	{
 		PersistLog.Log("Custom authentication succeeded");
-		this.OnCustomAuthenticationResponse?.Invoke(response);
+		OnCustomAuthenticationResponse?.Invoke(response);
 	}
 
 	internal void CustomAuthenticationFailed(string debugMessage)
@@ -246,7 +249,7 @@ public abstract class NetworkSystem : MonoBehaviour
 		Debug.Log("INITIALISING NETWORKSYSTEMS");
 		if ((bool)Instance)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 			return;
 		}
 		Instance = this;
@@ -394,9 +397,9 @@ public abstract class NetworkSystem : MonoBehaviour
 			KeyToFollow = key,
 			RoomToJoin = roomToJoin,
 			Set = create
-		}, delegate
+		}, (ExecuteFunctionResult result) =>
 		{
-		}, delegate
+		}, (PlayFabError error) =>
 		{
 		});
 	}
@@ -408,13 +411,13 @@ public abstract class NetworkSystem : MonoBehaviour
 		{
 			Keys = new List<string> { keyToFollow },
 			SharedGroupId = userID
-		}, delegate(GetSharedGroupDataResult result)
+		}, (GetSharedGroupDataResult result) =>
 		{
 			if (result.Data.Count > 0)
 			{
 				success = true;
 			}
-		}, delegate
+		}, (PlayFabError error) =>
 		{
 		});
 		return success;

@@ -13,7 +13,7 @@ public class LocalRigStickyTrap : MonoBehaviour
 		if (!(instance == null))
 		{
 			instance.disableMovement = true;
-			instance.SetGravityOverride(base.gameObject, null);
+			instance.SetGravityOverride(gameObject, null);
 			Transform transform = anchorPoints[actorNumber % anchorPoints.Length];
 			instance.TeleportTo(transform.position, transform.rotation, keepVelocity: false, center: true);
 		}
@@ -25,7 +25,7 @@ public class LocalRigStickyTrap : MonoBehaviour
 		if (!(instance == null))
 		{
 			instance.disableMovement = false;
-			instance.UnsetGravityOverride(base.gameObject);
+			instance.UnsetGravityOverride(gameObject);
 		}
 	}
 }

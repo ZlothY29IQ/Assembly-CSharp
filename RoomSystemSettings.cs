@@ -70,22 +70,38 @@ internal class RoomSystemSettings : ScriptableObject
 
 	public int GetRoomCount(bool privateRoom, bool sub)
 	{
-		int num = ((!privateRoom) ? (sub ? subsPublicRoomCountZoneModeMapping.GetRoomCount() : publicRoomCountZoneModeMapping.GetRoomCount()) : (sub ? subsPrivateRoomCountZoneModeMapping.GetRoomCount() : privateRoomCountZoneModeMapping.GetRoomCount()));
+		int num;
+		if (privateRoom)
+		{
+			num = (sub ? subsPrivateRoomCountZoneModeMapping.GetRoomCount() : privateRoomCountZoneModeMapping.GetRoomCount());
+		}
+		else
+		{
+			num = (sub ? subsPublicRoomCountZoneModeMapping.GetRoomCount() : publicRoomCountZoneModeMapping.GetRoomCount());
+		}
 		if (num == 0)
 		{
 			num = 10;
-			Debug.LogError($"'{base.name}' has a room size of 0, which Photon would treat as unlimited, for privateRoom={privateRoom}, sub={sub}. Using {num} instead.", this);
+			Debug.LogError($"'{name}' has a room size of 0, which Photon would treat as unlimited, for privateRoom={privateRoom}, sub={sub}. Using {num} instead.", this);
 		}
 		return num;
 	}
 
 	public int GetRoomCount(GTZone zone, GameModeType mode, bool privateRoom, bool sub)
 	{
-		int num = ((!privateRoom) ? (sub ? subsPublicRoomCountZoneModeMapping.GetRoomCount(zone, mode) : publicRoomCountZoneModeMapping.GetRoomCount(zone, mode)) : (sub ? subsPrivateRoomCountZoneModeMapping.GetRoomCount(zone, mode) : privateRoomCountZoneModeMapping.GetRoomCount(zone, mode)));
+		int num;
+		if (privateRoom)
+		{
+			num = (sub ? subsPrivateRoomCountZoneModeMapping.GetRoomCount(zone, mode) : privateRoomCountZoneModeMapping.GetRoomCount(zone, mode));
+		}
+		else
+		{
+			num = (sub ? subsPublicRoomCountZoneModeMapping.GetRoomCount(zone, mode) : publicRoomCountZoneModeMapping.GetRoomCount(zone, mode));
+		}
 		if (num == 0)
 		{
 			num = 10;
-			Debug.LogError($"'{base.name}' has a room size of 0, which Photon would treat as unlimited, for zone={zone}, mode={mode}, privateRoom={privateRoom}, sub={sub}. Using {num} instead.", this);
+			Debug.LogError($"'{name}' has a room size of 0, which Photon would treat as unlimited, for zone={zone}, mode={mode}, privateRoom={privateRoom}, sub={sub}. Using {num} instead.", this);
 		}
 		return num;
 	}

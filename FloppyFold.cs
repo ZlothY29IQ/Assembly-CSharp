@@ -65,7 +65,7 @@ public class FloppyFold : MonoBehaviour, ISpawnable
 	private void Start()
 	{
 		Vector3 vector = AxisVector(LocalRotationAxis);
-		angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(LocalCenterOfMass, vector), Vector3.ProjectOnPlane(base.transform.localRotation * LocalCenterOfMass, vector), vector);
+		angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(LocalCenterOfMass, vector), Vector3.ProjectOnPlane(transform.localRotation * LocalCenterOfMass, vector), vector);
 		Reanchor();
 	}
 
@@ -83,7 +83,7 @@ public class FloppyFold : MonoBehaviour, ISpawnable
 	private void Reanchor()
 	{
 		velocity = Vector3.zero;
-		lastWorldPosition = base.transform.TransformPoint(LocalCenterOfMass);
+		lastWorldPosition = transform.TransformPoint(LocalCenterOfMass);
 		RememberInRigSpace();
 	}
 
@@ -109,9 +109,9 @@ public class FloppyFold : MonoBehaviour, ISpawnable
 			velocity = rigRoot.TransformVector(lastRigLocalVelocity);
 		}
 		Vector3 vector = AxisVector(LocalRotationAxis);
-		Vector3 normalized = base.transform.parent.TransformDirection(vector).normalized;
-		Vector3 position = base.transform.position;
-		Vector3 vector2 = (base.transform.TransformPoint(LocalCenterOfMass) - position).ProjectOntoPlane(normalized);
+		Vector3 normalized = transform.parent.TransformDirection(vector).normalized;
+		Vector3 position = transform.position;
+		Vector3 vector2 = (transform.TransformPoint(LocalCenterOfMass) - position).ProjectOntoPlane(normalized);
 		if (!(vector2.sqrMagnitude <= Mathf.Epsilon))
 		{
 			Vector3 to = (lastWorldPosition + velocity * deltaTime - position).ProjectOntoPlane(normalized);
@@ -129,8 +129,8 @@ public class FloppyFold : MonoBehaviour, ISpawnable
 				angle += (freeMinAngle - angle) * springStrength * deltaTime * deltaTime;
 			}
 			angle = Mathf.Clamp(angle, minAngle, maxAngle);
-			base.transform.localRotation = Quaternion.AngleAxis(angle, vector);
-			Vector3 vector3 = base.transform.TransformPoint(LocalCenterOfMass);
+			transform.localRotation = Quaternion.AngleAxis(angle, vector);
+			Vector3 vector3 = transform.TransformPoint(LocalCenterOfMass);
 			velocity = (vector3 - lastWorldPosition) / deltaTime;
 			lastWorldPosition = vector3;
 			RememberInRigSpace();

@@ -284,7 +284,7 @@ public class WhackAMole : NetworkComponent
 			{
 				array[i].enabled = flag;
 			}
-			bool active = isMasterClient || flag;
+			bool active = isMasterClient | flag;
 			ZoneBasedObject[] array2 = zoneBasedVisuals;
 			for (int i = 0; i < array2.Length; i++)
 			{
@@ -364,7 +364,7 @@ public class WhackAMole : NetworkComponent
 			{
 				GTDev.LogError($"[WAM] Lvl:{currentLevel.levelNumber} Only Picked {levelGoodMolesPicked}/{minScore} good moles!");
 			}
-			if (base.IsMine)
+			if (IsMine)
 			{
 				GorillaTelemetry.WamLevelEnd(playerId, gameId, machineId, currentLevel.levelNumber, levelGoodMolesPicked, levelHazardMolesPicked, minScore, currentScore, levelHazardMolesHit, curentGameResult.ToString());
 			}
@@ -374,12 +374,12 @@ public class WhackAMole : NetworkComponent
 			continuePressedTime = Time.time;
 			audioSource.GTStop();
 			audioSource.GTPlayOneShot(counterClip);
-			if (base.IsMine)
+			if (IsMine)
 			{
 				pickedMolesIndex.Clear();
 			}
 			ResetGame();
-			if (base.IsMine)
+			if (IsMine)
 			{
 				LoadNextLevel();
 			}
@@ -576,7 +576,7 @@ public class WhackAMole : NetworkComponent
 		{
 			totalScore = 0;
 		}
-		if (currentLevelIndex == 0 && base.IsMine)
+		if (currentLevelIndex == 0 && IsMine)
 		{
 			gameId = CreateNewGameID();
 			Debug.LogWarning("GAME ID" + gameId);
@@ -665,7 +665,7 @@ public class WhackAMole : NetworkComponent
 		GameState gameState = currentState;
 		if (gameState == GameState.TimesUp || gameState == GameState.Off)
 		{
-			base.GetView.RPC("WhackAMoleButtonPressed", RpcTarget.All);
+			GetView.RPC("WhackAMoleButtonPressed", RpcTarget.All);
 		}
 	}
 

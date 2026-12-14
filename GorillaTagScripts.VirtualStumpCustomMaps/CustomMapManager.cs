@@ -264,7 +264,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -320,7 +320,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 			GTDev.LogError("[CustomMapManager::Start] \"Default Teleporter\" property is invalid.");
 		}
 		inVStumpOrVHallway = false;
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 	}
 
 	private void OnDestroy()
@@ -1618,7 +1618,7 @@ public class CustomMapManager : MonoBehaviour, IBuildValidation
 			CustomGameMode.StopScript();
 		}
 		customMapDefaultZoneShaderSettingsInitialized = false;
-		customMapDefaultZoneShaderProperties = default(CMSZoneShaderSettings.CMSZoneShaderProperties);
+		customMapDefaultZoneShaderProperties = default;
 		loadedCustomMapDefaultZoneShaderSettings = null;
 		if (hasInstance)
 		{

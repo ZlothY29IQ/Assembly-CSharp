@@ -56,7 +56,7 @@ public class TeleportStation : MonoBehaviour
 
 	private void LogUnresolvedRef(string refName, XSceneRef xSceneRef)
 	{
-		Debug.LogError("TeleportStation: Unable to resolve XSceneRef `" + refName + "` " + $"(TargetScene={xSceneRef.TargetScene}, TargetID={xSceneRef.TargetID}). " + "The target scene may not be loaded or the target GameObject may be inactive. Path=" + base.transform.GetPathQ(), this);
+		Debug.LogError("TeleportStation: Unable to resolve XSceneRef `" + refName + "` " + $"(TargetScene={xSceneRef.TargetScene}, TargetID={xSceneRef.TargetID}). " + "The target scene may not be loaded or the target GameObject may be inactive. Path=" + transform.GetPathQ(), this);
 	}
 
 	public void Attempt1PTeleport(PhotonMessageInfoWrapped info)

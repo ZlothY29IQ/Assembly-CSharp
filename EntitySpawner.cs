@@ -69,7 +69,7 @@ public class EntitySpawner : MonoBehaviour, IGorillaSliceableSimple
 		_manager = GetComponentInParent<EntitySpawnManager>(includeInactive: true);
 		if (!_manager)
 		{
-			Debug.LogError(base.name + ": EntitySpawner requires an EntitySpawnManager on a parent object", this);
+			Debug.LogError(name + ": EntitySpawner requires an EntitySpawnManager on a parent object", this);
 		}
 	}
 
@@ -98,8 +98,8 @@ public class EntitySpawner : MonoBehaviour, IGorillaSliceableSimple
 		if ((bool)_manager && _manager.CanSpawn && spawnables.Length != 0)
 		{
 			SpawnableEntity prefab = spawnables[Random.Range(0, spawnables.Length)];
-			Vector3 position = base.transform.TransformPoint(new Vector3(Random.Range((0f - spawnArea.x) / 2f, spawnArea.x / 2f), Random.Range((0f - spawnArea.y) / 2f, spawnArea.y / 2f), Random.Range((0f - spawnArea.z) / 2f, spawnArea.z / 2f)));
-			Quaternion rotation = (randomizeRotation ? Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)) : base.transform.rotation);
+			Vector3 position = transform.TransformPoint(new Vector3(Random.Range((0f - spawnArea.x) / 2f, spawnArea.x / 2f), Random.Range((0f - spawnArea.y) / 2f, spawnArea.y / 2f), Random.Range((0f - spawnArea.z) / 2f, spawnArea.z / 2f)));
+			Quaternion rotation = (randomizeRotation ? Quaternion.Euler(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)) : transform.rotation);
 			SpawnableEntity spawnableEntity = _manager.SpawnEntity(prefab, position, rotation);
 			if ((bool)spawnableEntity)
 			{
@@ -157,7 +157,7 @@ public class EntitySpawner : MonoBehaviour, IGorillaSliceableSimple
 				}
 				break;
 			}
-			_spawnAccumulator -= 1f;
+			_spawnAccumulator--;
 			SpawnEntity();
 		}
 	}
@@ -172,7 +172,7 @@ public class EntitySpawner : MonoBehaviour, IGorillaSliceableSimple
 
 	private void OnDrawGizmos()
 	{
-		Gizmos.matrix = base.transform.localToWorldMatrix;
+		Gizmos.matrix = transform.localToWorldMatrix;
 		Gizmos.DrawWireCube(Vector3.zero, spawnArea);
 		Gizmos.matrix = Matrix4x4.identity;
 	}

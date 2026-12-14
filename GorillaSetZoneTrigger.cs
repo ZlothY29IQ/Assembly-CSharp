@@ -7,7 +7,7 @@ public class GorillaSetZoneTrigger : GorillaTriggerBox
 
 	public override void OnBoxTriggered()
 	{
-		GTDev.LogNoStackTrace("Triggered set zone box on gameobject " + base.gameObject.name);
+		GTDev.LogNoStackTrace("Triggered set zone box on gameobject " + gameObject.name);
 		ZoneManagement.SetActiveZones(zones);
 	}
 }

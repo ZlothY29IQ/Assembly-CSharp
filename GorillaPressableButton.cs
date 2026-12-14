@@ -254,7 +254,7 @@ public class GorillaPressableButton : MonoBehaviour, IClickable
 	protected bool OnTriggerEnterChecks(Collider collider, [CanBeNull] out GorillaTriggerColliderHandIndicator indicator)
 	{
 		indicator = null;
-		if (!base.enabled)
+		if (!enabled)
 		{
 			return false;
 		}
@@ -276,7 +276,7 @@ public class GorillaPressableButton : MonoBehaviour, IClickable
 		{
 			touchTime = Time.time;
 			onPressButton?.Invoke();
-			this.onPressed?.Invoke(this, isLeftHand);
+			onPressed?.Invoke(this, isLeftHand);
 			ButtonActivation();
 			ButtonActivationWithHand(isLeftHand);
 			GorillaTagger.Instance.offlineVRRig.PlayHandTapLocal(pressButtonSoundIndex, isLeftHand, 0.05f);

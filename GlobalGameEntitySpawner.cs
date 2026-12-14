@@ -206,6 +206,6 @@ public class GlobalGameEntitySpawner : MonoBehaviour, IGlobalGameEntitySource, I
 
 	private void OnDrawGizmosSelected()
 	{
-		Gizmos.DrawWireSphere(((spawnPoint != null) ? spawnPoint : base.transform).position, 0.1f);
+		Gizmos.DrawWireSphere(((spawnPoint != null) ? spawnPoint : transform).position, 0.1f);
 	}
 }

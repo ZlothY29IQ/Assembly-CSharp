@@ -38,7 +38,7 @@ public sealed class StatusMessageManager : MonoBehaviour
 		}
 		else
 		{
-			yield return FetchStatusMessage(delegate(string m)
+			yield return FetchStatusMessage((string m) =>
 			{
 				message = m;
 			});
@@ -47,7 +47,7 @@ public sealed class StatusMessageManager : MonoBehaviour
 		{
 			yield return ShowStatusMessage(message);
 		}
-		UnityEngine.Object.Destroy(base.gameObject);
+		UnityEngine.Object.Destroy(gameObject);
 	}
 
 	private static IEnumerator FetchStatusMessage(Action<string> onComplete)

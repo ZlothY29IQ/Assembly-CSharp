@@ -25,7 +25,7 @@ public struct PhotonMessageInfoWrapped
 		senderID = playerID;
 		Sender = NetworkSystem.Instance.GetPlayer(senderID);
 		sentTick = tick;
-		punInfo = default(PhotonMessageInfo);
+		punInfo = default;
 	}
 
 	private PhotonMessageInfoWrapped(NetPlayer sender)
@@ -33,7 +33,7 @@ public struct PhotonMessageInfoWrapped
 		Sender = sender;
 		senderID = sender.ActorNumber;
 		sentTick = PhotonNetwork.ServerTimestamp;
-		punInfo = default(PhotonMessageInfo);
+		punInfo = default;
 	}
 
 	public static implicit operator PhotonMessageInfoWrapped(PhotonMessageInfo info)

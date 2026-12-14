@@ -99,14 +99,14 @@ public class CustomMapsModTile : CustomMapsScreenTouchPoint
 
 	public void ActivateTile(bool useMapName)
 	{
-		base.gameObject.SetActive(value: true);
+		gameObject.SetActive(value: true);
 		ShowTileText(show: true, useMapName);
 		CustomMapsScreenTouchPoint.pressTime = Time.time;
 	}
 
 	public void DeactivateTile()
 	{
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 		highlight.SetActive(value: false);
 		SetGeodesIconVisible(visible: false);
 		ShowTileText(show: false, useMapName: false);

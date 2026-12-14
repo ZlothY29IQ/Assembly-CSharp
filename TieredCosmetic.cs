@@ -41,7 +41,7 @@ public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple
 	{
 		if (_kind == Kind.Unset)
 		{
-			Debug.LogError("No kind set for TieredCosmetic " + base.gameObject.name);
+			Debug.LogError("No kind set for TieredCosmetic " + gameObject.name);
 			UnityEngine.Object.Destroy(this);
 			return;
 		}

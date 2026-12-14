@@ -226,13 +226,20 @@ internal class RoomSystem : MonoBehaviour
 		FrozenTime
 	}
 
-	public struct SoundEffect(int soundID, float soundVolume, bool _stopCurrentAudio)
+	public struct SoundEffect
 	{
-		public int id = soundID;
+		public int id;
 
-		public float volume = (volume = soundVolume);
+		public float volume;
 
-		public bool stopCurrentAudio = _stopCurrentAudio;
+		public bool stopCurrentAudio;
+
+		public SoundEffect(int soundID, float soundVolume, bool _stopCurrentAudio)
+		{
+			id = soundID;
+			volume = (volume = soundVolume);
+			stopCurrentAudio = _stopCurrentAudio;
+		}
 	}
 
 	[Serializable]
@@ -588,7 +595,7 @@ internal class RoomSystem : MonoBehaviour
 			}
 			if (b <= 4)
 			{
-				LavaSyncEventData obj = default(LavaSyncEventData);
+				LavaSyncEventData obj = default;
 				obj.zone = zone;
 				obj.state = b;
 				obj.stateStartTime = value.GetFinite();
@@ -626,7 +633,7 @@ internal class RoomSystem : MonoBehaviour
 
 	private void Awake()
 	{
-		base.transform.SetParent(null, worldPositionStays: true);
+		transform.SetParent(null, worldPositionStays: true);
 		UnityEngine.Object.DontDestroyOnLoad(this);
 		playerImpactEffectPrefab = roomSettings.PlayerImpactEffect;
 		callbackInstance = this;
@@ -1324,9 +1331,9 @@ internal class RoomSystem : MonoBehaviour
 		string shufflerStr = (string)shuffleData[0];
 		string newKeyStr = (string)shuffleData[1];
 		bool flag = KIDManager.HasPermissionToUseFeature(EKIDFeatures.Groups);
-		bool num = GRElevatorManager.ValidShuttleNetworking(info.Sender.ActorNumber);
-		bool flag2 = GRElevatorManager.ValidShuttleNetworking(NetworkSystem.Instance.LocalPlayer.ActorNumber);
-		if (num && flag2)
+		bool flag2 = GRElevatorManager.ValidShuttleNetworking(info.Sender.ActorNumber);
+		bool flag3 = GRElevatorManager.ValidShuttleNetworking(NetworkSystem.Instance.LocalPlayer.ActorNumber);
+		if (flag2 & flag3)
 		{
 			if (!flag)
 			{
@@ -1669,7 +1676,7 @@ internal class RoomSystem : MonoBehaviour
 			MonkeAgent.instance.SendReport("invalid sound effect", player.UserId, player.NickName);
 			return;
 		}
-		SoundEffect arg = default(SoundEffect);
+		SoundEffect arg = default;
 		arg.id = Convert.ToInt32(data[0]);
 		arg.volume = Convert.ToSingle(data[1]);
 		arg.stopCurrentAudio = Convert.ToBoolean(data[2]);

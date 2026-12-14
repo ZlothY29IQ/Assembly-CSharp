@@ -97,7 +97,7 @@ public class SyncedTimelineStarter : MonoBehaviour, IGorillaSliceableSimple
 	{
 		if (_director == null || _director.playableAsset == null)
 		{
-			Debug.LogError("SyncedTimelineStarter :: " + base.name + " :: no PlayableDirector or Timeline asset assigned.", this);
+			Debug.LogError("SyncedTimelineStarter :: " + name + " :: no PlayableDirector or Timeline asset assigned.", this);
 			return;
 		}
 		double duration = _director.duration;
@@ -143,7 +143,7 @@ public class SyncedTimelineStarter : MonoBehaviour, IGorillaSliceableSimple
 
 	private static bool TryGetServerNow(out DateTime now)
 	{
-		now = default(DateTime);
+		now = default;
 		if (GorillaComputer.instance == null)
 		{
 			return false;

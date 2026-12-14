@@ -22,12 +22,12 @@ public static class SMBFeaturedMaps
 			callback?.Invoke(null);
 			return;
 		}
-		PlayFabTitleDataCache.RegisterOnLoad(delegate(PlayFabTitleDataCache cache)
+		PlayFabTitleDataCache.RegisterOnLoad((PlayFabTitleDataCache cache) =>
 		{
-			cache.GetTitleData("SMBFeaturedMaps", delegate(string data)
+			cache.GetTitleData("SMBFeaturedMaps", (string data) =>
 			{
 				callback?.Invoke(ParseMapId(data, slot));
-			}, delegate(PlayFabError error)
+			}, (PlayFabError error) =>
 			{
 				GTDev.LogError("[SMBFeaturedMaps] Failed to get SMBFeaturedMaps: " + error.ErrorMessage);
 				callback?.Invoke(null);

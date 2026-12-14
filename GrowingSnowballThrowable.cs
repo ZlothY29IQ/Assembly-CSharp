@@ -100,9 +100,9 @@ public class GrowingSnowballThrowable : SnowballThrowable
 		{
 			if (snowballSizeLevels.Count > 0 && sizeLevel > -1 && sizeLevel < snowballSizeLevels.Count)
 			{
-				return snowballSizeLevels[sizeLevel].snowballScale * modelRadius * base.transform.lossyScale.x;
+				return snowballSizeLevels[sizeLevel].snowballScale * modelRadius * transform.lossyScale.x;
 			}
-			return modelRadius * base.transform.lossyScale.x;
+			return modelRadius * transform.lossyScale.x;
 		}
 	}
 
@@ -203,16 +203,16 @@ public class GrowingSnowballThrowable : SnowballThrowable
 		{
 			if (changeSizeEvent == null)
 			{
-				_ = "SnowballThrowable" + base.gameObject.name + (isLeftHanded ? "ChangeSizeEventLeft" : "ChangeSizeEventRight") + targetRig.netView.ViewID;
-				int eventId = StaticHash.Compute("SnowballThrowable", base.gameObject.name, isLeftHanded ? "ChangeSizeEventLeft" : "ChangeSizeEventRight", targetRig.netView.ViewID.ToString());
+				_ = "SnowballThrowable" + gameObject.name + (isLeftHanded ? "ChangeSizeEventLeft" : "ChangeSizeEventRight") + targetRig.netView.ViewID;
+				int eventId = StaticHash.Compute("SnowballThrowable", gameObject.name, isLeftHanded ? "ChangeSizeEventLeft" : "ChangeSizeEventRight", targetRig.netView.ViewID.ToString());
 				changeSizeEvent = new PhotonEvent(eventId);
 				changeSizeEvent.reliable = true;
 				changeSizeEvent += new Action<int, int, object[], PhotonMessageInfoWrapped>(ChangeSizeEventReceiver);
 			}
 			if (snowballThrowEvent == null)
 			{
-				_ = "SnowballThrowable" + base.gameObject.name + (isLeftHanded ? "SnowballThrowEventLeft" : "SnowballThrowEventRight") + targetRig.netView.ViewID;
-				int eventId2 = StaticHash.Compute("SnowballThrowable", base.gameObject.name, isLeftHanded ? "SnowballThrowEventLeft" : "SnowballThrowEventRight", targetRig.netView.ViewID.ToString());
+				_ = "SnowballThrowable" + gameObject.name + (isLeftHanded ? "SnowballThrowEventLeft" : "SnowballThrowEventRight") + targetRig.netView.ViewID;
+				int eventId2 = StaticHash.Compute("SnowballThrowable", gameObject.name, isLeftHanded ? "SnowballThrowEventLeft" : "SnowballThrowEventRight", targetRig.netView.ViewID.ToString());
 				snowballThrowEvent = new PhotonEvent(eventId2);
 				snowballThrowEvent.reliable = true;
 				snowballThrowEvent += new Action<int, int, object[], PhotonMessageInfoWrapped>(SnowballThrowEventReceiver);
@@ -287,7 +287,7 @@ public class GrowingSnowballThrowable : SnowballThrowable
 				sizeIncreaseSoundBankPlayer.Play();
 			}
 			SetSizeLevelLocal(num2);
-			if (!base.gameObject.activeSelf)
+			if (!gameObject.activeSelf)
 			{
 				maintainSizeLevelUntilLocalTime = Time.time + 0.1f;
 			}
@@ -361,7 +361,7 @@ public class GrowingSnowballThrowable : SnowballThrowable
 
 	protected override void OnSnowballRelease()
 	{
-		if (base.isActiveAndEnabled)
+		if (isActiveAndEnabled)
 		{
 			PerformSnowballThrowAuthority();
 		}
@@ -386,9 +386,9 @@ public class GrowingSnowballThrowable : SnowballThrowable
 			}
 			Vector3 vector3 = vector2 + vector;
 			targetRig.GetThrowableProjectileColor(isLeftHanded);
-			Transform obj = snowballModelTransform;
-			Vector3 position = obj.position;
-			float x = obj.lossyScale.x;
+			Transform transform = snowballModelTransform;
+			Vector3 position = transform.position;
+			float x = transform.lossyScale.x;
 			SlingshotProjectile slingshotProjectile = LaunchSnowballLocal(position, vector3, x);
 			SetSnowballActiveLocal(enabled: false);
 			if (randModelIndex > -1 && randModelIndex < localModels.Count && localModels[randModelIndex].destroyAfterRelease)

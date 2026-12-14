@@ -129,7 +129,7 @@ public class BundleManager : MonoBehaviour
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -368,7 +368,7 @@ public class BundleManager : MonoBehaviour
 			value = new HashSet<EndCapSpawnPoint>();
 			_liveTimedEndCaps.Add(bundleData, value);
 		}
-		if (isLive && addToFreeSlot)
+		if (isLive & addToFreeSlot)
 		{
 			value.Add(endCap);
 		}

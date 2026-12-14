@@ -310,7 +310,7 @@ public class CustomMapsTerminal : MonoBehaviour
 		{
 			controlAccessScreen.DisplayError("CONNECTING TO YOUR ROOM...");
 		}
-		else if (showingConnecting && flag)
+		else if (showingConnecting & flag)
 		{
 			controlAccessScreen.Reset();
 			controlAccessScreen.Show();
@@ -389,7 +389,7 @@ public class CustomMapsTerminal : MonoBehaviour
 		previousScreen = localCurrentScreen;
 		localCurrentScreen = ScreenType.ModDetails;
 		localModDetailsID = mod.Id;
-		takenAtriumMapOrigin = default(GTMapLoadOrigin);
+		takenAtriumMapOrigin = default;
 		if (!instance.isTentTerminal)
 		{
 			atriumMap = mod;
@@ -411,7 +411,7 @@ public class CustomMapsTerminal : MonoBehaviour
 	public static void ReturnFromDetailsScreen()
 	{
 		HideDevScreen();
-		takenAtriumMapOrigin = default(GTMapLoadOrigin);
+		takenAtriumMapOrigin = default;
 		if (!instance.isTentTerminal)
 		{
 			atriumMap = null;
@@ -991,7 +991,7 @@ public class CustomMapsTerminal : MonoBehaviour
 		Mod mod = atriumMap;
 		GTMapLoadOrigin gTMapLoadOrigin = atriumMapOrigin;
 		atriumMap = null;
-		atriumMapOrigin = default(GTMapLoadOrigin);
+		atriumMapOrigin = default;
 		if (mod == null || mod.File == null || mod.File.State != ModFileState.Installed)
 		{
 			return false;
@@ -1083,7 +1083,7 @@ public class CustomMapsTerminal : MonoBehaviour
 		{
 			NetPlayer netPlayerByID = NetworkSystem.Instance.GetNetPlayerByID(localDriverID);
 			instance.terminalControllerText.text = netPlayerByID.DefaultName;
-			if (GorillaComputer.instance.NametagsEnabled && flag)
+			if (GorillaComputer.instance.NametagsEnabled & flag)
 			{
 				RigContainer playerRig;
 				if (netPlayerByID.IsLocal)
@@ -1098,7 +1098,7 @@ public class CustomMapsTerminal : MonoBehaviour
 		}
 		else
 		{
-			instance.terminalControllerText.text = ((GorillaComputer.instance.NametagsEnabled && flag) ? NetworkSystem.Instance.LocalPlayer.NickName : NetworkSystem.Instance.LocalPlayer.DefaultName);
+			instance.terminalControllerText.text = ((GorillaComputer.instance.NametagsEnabled & flag) ? NetworkSystem.Instance.LocalPlayer.NickName : NetworkSystem.Instance.LocalPlayer.DefaultName);
 		}
 		instance.terminalControllerText.gameObject.SetActive(value: true);
 		instance.modListScreen.RefreshDriverNickname(instance.terminalControllerText.text);

@@ -19,7 +19,7 @@ public class HoverboardGrindRail : MonoBehaviour
 	[SerializeField]
 	private float breakawayLateralSpeed;
 
-	public Vector3 WorldRailAxis => base.transform.TransformDirection(localRailAxis).normalized;
+	public Vector3 WorldRailAxis => transform.TransformDirection(localRailAxis).normalized;
 
 	public Vector3 ApplyRailConstraint(Vector3 velocity, Vector3 surfaceNormal, float scale, float deltaTime)
 	{

@@ -120,7 +120,7 @@ public class GorillaIK : MonoBehaviour
 	{
 		if (bodyBone == null)
 		{
-			base.enabled = false;
+			enabled = false;
 			return;
 		}
 		bodyInitialRot = bodyBone.localRotation;
@@ -199,7 +199,7 @@ public class GorillaIK : MonoBehaviour
 	public Vector3 GetShoulderLocalTargetPos_Left(bool updatedIK)
 	{
 		Vector3 position = (hasLeftOverride ? leftOverrideWorldPos : targetLeft.position) + renderDisplacement;
-		if (projectedBodyRotation != null && updatedIK)
+		if ((projectedBodyRotation != null) & updatedIK)
 		{
 			return projectedLeftShoulderPosition.InverseTransformPoint(position);
 		}
@@ -209,7 +209,7 @@ public class GorillaIK : MonoBehaviour
 	public Vector3 GetShoulderLocalTargetPos_Right(bool updatedIK)
 	{
 		Vector3 position = (hasRightOverride ? rightOverrideWorldPos : targetRight.position) + renderDisplacement;
-		if (projectedBodyRotation != null && updatedIK)
+		if ((projectedBodyRotation != null) & updatedIK)
 		{
 			return projectedRightShoulderPosition.InverseTransformPoint(position);
 		}

@@ -206,7 +206,7 @@ public class VoxelScoreBoard : NetworkComponent
 
 	private void OnJoinedRoom()
 	{
-		if (base.IsLocallyOwned)
+		if (IsLocallyOwned)
 		{
 			int scoreLine = GetScoreLine(PhotonUtils.LocalNetPlayer);
 			for (int i = 0; i < _entries.Count; i++)
@@ -233,7 +233,7 @@ public class VoxelScoreBoard : NetworkComponent
 
 	private void OnPlayerEnteredRoom(NetPlayer player)
 	{
-		if (base.IsLocallyOwned)
+		if (IsLocallyOwned)
 		{
 			GetScoreLine(player);
 		}
@@ -242,7 +242,7 @@ public class VoxelScoreBoard : NetworkComponent
 
 	private void OnPlayerLeftRoom(NetPlayer player)
 	{
-		if (base.IsLocallyOwned)
+		if (IsLocallyOwned)
 		{
 			for (int i = 0; i < _entries.Count; i++)
 			{

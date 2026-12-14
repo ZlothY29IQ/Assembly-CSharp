@@ -64,7 +64,7 @@ internal class GameModeSerializer : GorillaSerializerMasterOnly
 			return false;
 		}
 		serializeTarget = gameModeInstance;
-		base.transform.parent = VRRigCache.Instance.NetworkParent;
+		transform.parent = VRRigCache.Instance.NetworkParent;
 		return true;
 	}
 
@@ -105,8 +105,8 @@ internal class GameModeSerializer : GorillaSerializerMasterOnly
 	private void ReportHit(PhotonMessageInfoWrapped info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "ReportContactWithLavaRPC");
-		bool num = ZoneManagement.instance.IsZoneActive(GTZone.customMaps);
-		bool flag = false;
+		bool flag = ZoneManagement.instance.IsZoneActive(GTZone.customMaps);
+		bool flag2 = false;
 		if (VRRigCache.Instance.TryGetVrrig(info.Sender, out var playerRig))
 		{
 			InfectionLavaController infectionLavaController = null;
@@ -114,9 +114,9 @@ internal class GameModeSerializer : GorillaSerializerMasterOnly
 			{
 				infectionLavaController = InfectionLavaController.GetControllerForZone(playerRig.Rig.zoneEntity.currentZone);
 			}
-			flag = infectionLavaController != null && infectionLavaController.LavaCurrentlyActivated && (infectionLavaController.SurfaceCenter - playerRig.Rig.syncPos).sqrMagnitude < 2500f && infectionLavaController.LavaPlane.GetDistanceToPoint(playerRig.Rig.syncPos) < 5f;
+			flag2 = infectionLavaController != null && infectionLavaController.LavaCurrentlyActivated && (infectionLavaController.SurfaceCenter - playerRig.Rig.syncPos).sqrMagnitude < 2500f && infectionLavaController.LavaPlane.GetDistanceToPoint(playerRig.Rig.syncPos) < 5f;
 		}
-		if (num || flag)
+		if (flag | flag2)
 		{
 			GameModeInstance.HitPlayer(info.Sender);
 		}

@@ -1049,7 +1049,7 @@ public class CosmeticsV2Spawner_Dirty : IDelayedExecListener
 			int num = index - list.Count + 1;
 			for (int i = 0; i < num; i++)
 			{
-				list.Add(default(T));
+				list.Add(default);
 			}
 		}
 		list[index] = item;

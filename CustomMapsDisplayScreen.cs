@@ -178,7 +178,7 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 
 	private void HandleModManagementEvent(Mod mod, Modfile modfile, ModInstallationManagement.OperationType jobType, ModInstallationManagement.OperationPhase jobPhase)
 	{
-		if (base.isActiveAndEnabled && hasModProfile && GetModId() == mod.Id)
+		if (isActiveAndEnabled && hasModProfile && GetModId() == mod.Id)
 		{
 			UpdateStatus(jobPhase == ModInstallationManagement.OperationPhase.Cancelled || jobPhase == ModInstallationManagement.OperationPhase.Failed);
 			if (jobPhase == ModInstallationManagement.OperationPhase.Failed)
@@ -258,13 +258,22 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 		loadingText.gameObject.SetActive(value: true);
 		if (CustomMapLoader.IsMapLoaded() || CustomMapManager.IsLoading() || CustomMapManager.IsUnloading())
 		{
-			ModId modId = new ModId(CustomMapLoader.IsMapLoaded() ? ((long)CustomMapLoader.LoadedMapModId) : (CustomMapManager.IsLoading() ? CustomMapManager.LoadingMapId : CustomMapManager.UnloadingMapId));
+			long id;
+			if (CustomMapLoader.IsMapLoaded())
+			{
+				id = CustomMapLoader.LoadedMapModId;
+			}
+			else
+			{
+				id = (CustomMapManager.IsLoading() ? CustomMapManager.LoadingMapId : CustomMapManager.UnloadingMapId);
+			}
+			ModId modId = new ModId(id);
 			if (hasModProfile && GetModId() == modId)
 			{
 				UpdateMapDetails();
 				return;
 			}
-			RetrieveModFromModIO(modId, forceUpdate: false, delegate(Error error, Mod mod)
+			RetrieveModFromModIO(modId, forceUpdate: false, (Error error, Mod mod) =>
 			{
 				OnProfileReceived(error, mod);
 			});
@@ -328,7 +337,7 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 				OnMapLoadComplete_UIUpdate();
 				return;
 			}
-			RetrieveModFromModIO(modId, forceUpdate: false, delegate(Error error, Mod mod)
+			RetrieveModFromModIO(modId, forceUpdate: false, (Error error, Mod mod) =>
 			{
 				OnProfileReceived(error, mod);
 			});
@@ -377,7 +386,7 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 
 	private async Task UpdateStatus(bool errorEncountered = false)
 	{
-		if (!base.isActiveAndEnabled || currentMapMod == null)
+		if (!isActiveAndEnabled || currentMapMod == null)
 		{
 			return;
 		}
@@ -391,7 +400,7 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 		if (currentMapMod != null)
 		{
 			playerCountText.gameObject.SetActive(value: true);
-			PlayerCountHelper.GetPlayerCount(currentMapMod, delegate(string count)
+			PlayerCountHelper.GetPlayerCount(currentMapMod, (string count) =>
 			{
 				playerCountText.text = count;
 			});

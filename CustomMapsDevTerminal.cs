@@ -647,7 +647,7 @@ public class CustomMapsDevTerminal : CustomMapsTerminalScreen
 		if (detailsPlayerCountText != null)
 		{
 			detailsPlayerCountText.text = "-";
-			PlayerCountHelper.GetPlayerCount(map, delegate(string count)
+			PlayerCountHelper.GetPlayerCount(map, (string count) =>
 			{
 				if (this != null && detailsLogoMapId == map.Id && detailsPlayerCountText != null)
 				{

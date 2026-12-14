@@ -260,9 +260,9 @@ public class TitleDataActivation : MonoBehaviour, IGorillaSliceableSimple
 			return;
 		}
 		List<GameObject> list = new List<GameObject>();
-		for (int i = 0; i < base.transform.childCount; i++)
+		for (int i = 0; i < transform.childCount; i++)
 		{
-			GameObject gameObject = base.transform.GetChild(i).gameObject;
+			GameObject gameObject = transform.GetChild(i).gameObject;
 			gameObject.SetActive(value: false);
 			list.Add(gameObject);
 		}
@@ -309,7 +309,7 @@ public class TitleDataActivation : MonoBehaviour, IGorillaSliceableSimple
 
 	private void OnTDError(PlayFabError error)
 	{
-		Debug.LogError($"TitleDataActivation on {AssetUtils.GetGameObjectPath(base.gameObject)} :: OnTDError :: {titleDataKey} :: {error}");
+		Debug.LogError($"TitleDataActivation on {AssetUtils.GetGameObjectPath(gameObject)} :: OnTDError :: {titleDataKey} :: {error}");
 	}
 
 	private void OnEnable()
@@ -350,7 +350,7 @@ public class TitleDataActivation : MonoBehaviour, IGorillaSliceableSimple
 			{
 				SetState(inRange, delay);
 				onOffState = inRange;
-				this.OnActivationStateChanged?.Invoke(inRange);
+				OnActivationStateChanged?.Invoke(inRange);
 			}
 		}
 	}

@@ -305,7 +305,7 @@ public class GorillaScoreBoard : MonoBehaviour
 				{
 					buttonStringBuilder.Append("MUTE                HATE SPEECH    TOXICITY     CHEATING       CANCEL\n");
 				}
-				lines[j].ToggleRoomControlButtons(roomControlsActive && flag2, hideConfirm: false);
+				lines[j].ToggleRoomControlButtons(roomControlsActive & flag2, hideConfirm: false);
 			}
 			else
 			{
@@ -335,7 +335,7 @@ public class GorillaScoreBoard : MonoBehaviour
 
 	private void CheckZoneForControls()
 	{
-		ZoneDef zoneDef = ZoneGraphBSP.Instance.FindZoneAtPoint(base.transform.position);
+		ZoneDef zoneDef = ZoneGraphBSP.Instance.FindZoneAtPoint(transform.position);
 		allowWeatherControls = false;
 		for (int i = 0; i < allowedWeatherControlZones.Length; i++)
 		{

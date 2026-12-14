@@ -189,7 +189,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 
 	private new void Start()
 	{
-		NetworkSystem.Instance.RegisterSceneNetworkItem(base.gameObject);
+		NetworkSystem.Instance.RegisterSceneNetworkItem(gameObject);
 		RoomSystem.JoinedRoomEvent += new Action(OnJoinedRoom);
 	}
 
@@ -200,13 +200,13 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 
 	private void InitializeGhost()
 	{
-		if (NetworkSystem.Instance.InRoom && base.IsMine)
+		if (NetworkSystem.Instance.InRoom && IsMine)
 		{
 			lastHeadAngleTime = 0f;
 			nextHeadAngleTime = lastHeadAngleTime + UnityEngine.Random.value * maxTimeToNextHeadAngle;
 			nextTimeToChasePlayer = Time.time + UnityEngine.Random.Range(minGrabCooldown, maxNextTimeToChasePlayer);
 			ghostBody.transform.localPosition = Vector3.zero;
-			base.transform.eulerAngles = Vector3.zero;
+			transform.eulerAngles = Vector3.zero;
 			lastSpeedIncreased = 0f;
 			currentSpeed = 0f;
 		}
@@ -218,7 +218,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 		{
 			currentState = ChaseState.Dormant;
 		}
-		else if (base.IsMine)
+		else if (IsMine)
 		{
 			switch (currentState)
 			{
@@ -344,7 +344,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 			else
 			{
 				float num = (bodyInRange ? bodyHideDistance : bodyShowDistance);
-				bodyInRange = (vRRig.transform.position - base.transform.position).sqrMagnitude < num * num;
+				bodyInRange = (vRRig.transform.position - transform.position).sqrMagnitude < num * num;
 			}
 			if (ghostBody.activeSelf != bodyInRange)
 			{
@@ -360,7 +360,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 		case ChaseState.InitialRise:
 			if (NetworkSystem.Instance.InRoom)
 			{
-				if (base.IsMine)
+				if (IsMine)
 				{
 					RiseHost();
 				}
@@ -373,7 +373,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 		case ChaseState.Chasing:
 			if (NetworkSystem.Instance.InRoom)
 			{
-				if (base.IsMine)
+				if (IsMine)
 				{
 					ChaseHost();
 				}
@@ -409,7 +409,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 			SetBodyWanted(wanted: false);
 			isSummoned = false;
 			SetGhostColor(defaultColor);
-			if (base.IsMine)
+			if (IsMine)
 			{
 				targetPlayer = null;
 				InitializeGhost();
@@ -422,11 +422,11 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 			break;
 		case ChaseState.Gong:
 			SetBodyWanted(wanted: true);
-			if (base.IsMine)
+			if (IsMine)
 			{
 				ChooseRandomTarget();
 				SetInitialSpawnPoint();
-				base.transform.position = spawnTransforms[spawnIndex].position;
+				transform.position = spawnTransforms[spawnIndex].position;
 			}
 			timeGongStarted = Time.time;
 			laugh.volume = 1f;
@@ -439,7 +439,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 		case ChaseState.InitialRise:
 			timeRiseStarted = Time.time;
 			SetBodyWanted(wanted: true);
-			if (base.IsMine)
+			if (IsMine)
 			{
 				if (!isSummoned)
 				{
@@ -604,8 +604,8 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 			{
 				spawnIndex = 0;
 			}
-			base.transform.position = spawnTransforms[spawnIndex].position + Vector3.up * (Time.time - timeRiseStarted) / totalTimeToRise * riseDistance;
-			base.transform.rotation = spawnTransforms[spawnIndex].rotation;
+			transform.position = spawnTransforms[spawnIndex].position + Vector3.up * (Time.time - timeRiseStarted) / totalTimeToRise * riseDistance;
+			transform.rotation = spawnTransforms[spawnIndex].rotation;
 		}
 	}
 
@@ -637,14 +637,14 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 		}
 		points[points.Count - 1] = destination;
 		Vector3 vector = points[currentTargetIdx];
-		base.transform.position = Vector3.MoveTowards(base.transform.position, vector, currentSpeed * Time.deltaTime);
-		Vector3 eulerAngles = Quaternion.LookRotation(vector - base.transform.position).eulerAngles;
+		transform.position = Vector3.MoveTowards(transform.position, vector, currentSpeed * Time.deltaTime);
+		Vector3 eulerAngles = Quaternion.LookRotation(vector - transform.position).eulerAngles;
 		if (Mathf.Abs(eulerAngles.x) > 45f)
 		{
 			eulerAngles.x = 0f;
 		}
-		base.transform.rotation = Quaternion.Euler(eulerAngles);
-		if (currentTargetIdx + 1 < points.Count && (base.transform.position - vector).sqrMagnitude < 0.1f)
+		transform.rotation = Quaternion.Euler(eulerAngles);
+		if (currentTargetIdx + 1 < points.Count && (transform.position - vector).sqrMagnitude < 0.1f)
 		{
 			if (nextPathTimestamp <= Time.time)
 			{
@@ -668,7 +668,7 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 			points = new List<Vector3>();
 		}
 		needsNewPath = false;
-		NavMesh.SamplePosition(base.transform.position, out var hit, 5f, 1);
+		NavMesh.SamplePosition(transform.position, out var hit, 5f, 1);
 		targetIsOnNavMesh = NavMesh.SamplePosition(destination, out var hit2, 5f, 1);
 		NavMesh.CalculatePath(hit.position, hit2.position, -1, path);
 		points.Clear();
@@ -702,8 +702,8 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 				UpdateFollowPath(followTarget.position, currentSpeed);
 				return;
 			}
-			base.transform.position = Vector3.MoveTowards(base.transform.position, followTarget.position, currentSpeed * Time.deltaTime);
-			base.transform.rotation = Quaternion.LookRotation(followTarget.position - base.transform.position, Vector3.up);
+			transform.position = Vector3.MoveTowards(transform.position, followTarget.position, currentSpeed * Time.deltaTime);
+			transform.rotation = Quaternion.LookRotation(followTarget.position - transform.position, Vector3.up);
 		}
 	}
 
@@ -719,8 +719,8 @@ public class HalloweenGhostChaser : AnnoyingNetworkComponent
 	{
 		if (followTarget != null)
 		{
-			base.transform.rotation = followTarget.rotation;
-			base.transform.position = followTarget.position;
+			transform.rotation = followTarget.rotation;
+			transform.position = followTarget.position;
 		}
 	}
 

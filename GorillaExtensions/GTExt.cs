@@ -686,7 +686,7 @@ public static class GTExt
 
 	public static Matrix4x4 Matrix4x4Scale(in Vector3 vector)
 	{
-		Matrix4x4 result = default(Matrix4x4);
+		Matrix4x4 result = default;
 		result.m00 = vector.x;
 		result.m01 = 0f;
 		result.m02 = 0f;

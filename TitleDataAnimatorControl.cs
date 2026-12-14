@@ -37,18 +37,18 @@ public class TitleDataAnimatorControl : MonoBehaviour, IBuildValidation
 		{
 			await Task.Delay(100);
 		}
-		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, delegate(string value)
+		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, (string value) =>
 		{
 			if (float.TryParse(value, out var result))
 			{
 				animator.Play(stateHash, 0, Mathf.Clamp(result, 0f, 1f));
-				base.gameObject.SetActive(value: true);
+				gameObject.SetActive(value: true);
 			}
 			else
 			{
 				Crash("Bad value in TitleData :: Key: " + titleDataKey + " :: Value: " + value);
 			}
-		}, delegate(PlayFabError err)
+		}, (PlayFabError err) =>
 		{
 			Crash($"Playfab Error :: err: {err}");
 		});
@@ -60,7 +60,7 @@ public class TitleDataAnimatorControl : MonoBehaviour, IBuildValidation
 		{
 			await Task.Delay(100);
 		}
-		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, delegate(string value)
+		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, (string value) =>
 		{
 			if (float.TryParse(value, out var result))
 			{
@@ -79,7 +79,7 @@ public class TitleDataAnimatorControl : MonoBehaviour, IBuildValidation
 				}
 			}
 			Crash("Bad value in TitleData :: Key: " + titleDataKey + " :: Value: " + value);
-		}, delegate(PlayFabError err)
+		}, (PlayFabError err) =>
 		{
 			Crash($"Playfab Error :: err: {err}");
 		});
@@ -88,7 +88,7 @@ public class TitleDataAnimatorControl : MonoBehaviour, IBuildValidation
 	private void Crash(string s)
 	{
 		Debug.LogError(s);
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 	}
 
 	bool IBuildValidation.BuildValidationCheck()

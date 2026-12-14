@@ -145,14 +145,14 @@ public class DebugHudStats : MonoBehaviour
 	{
 		if (Instance != null && Instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		else
 		{
 			Instance = this;
 			_fixedWeathers = Enum.GetValues(typeof(BetterDayNightManager.WeatherType));
 		}
-		base.gameObject.SetActive(value: false);
+		gameObject.SetActive(value: false);
 	}
 
 	private void OnDestroy()
@@ -177,7 +177,7 @@ public class DebugHudStats : MonoBehaviour
 		if (main != null)
 		{
 			Vector3 worldUp = ((GTPlayerTransform.Instance != null) ? GTPlayerTransform.Instance.GravityUp : Vector3.up);
-			base.transform.LookAt(main.transform.position, worldUp);
+			transform.LookAt(main.transform.position, worldUp);
 		}
 		if (!ControllerInputPoller.HandTrackingActive())
 		{
@@ -204,19 +204,19 @@ public class DebugHudStats : MonoBehaviour
 				{
 					GorillaComputer.instance.AddServerTime(flag4 ? (-1440) : 1440);
 				}
-				if (!_button5Down && flag5)
+				if (!_button5Down & flag5)
 				{
 					ChangeTOD(1);
 				}
-				if (!_button6Down && flag6)
+				if (!_button6Down & flag6)
 				{
 					ChangeTOD(-1);
 				}
-				if (!_button7Down && flag7)
+				if (!_button7Down & flag7)
 				{
 					ChangeWeather(1);
 				}
-				if (!_button8Down && flag8)
+				if (!_button8Down & flag8)
 				{
 					ChangeWeather(-1);
 				}
@@ -458,7 +458,7 @@ public class DebugHudStats : MonoBehaviour
 			_btnDownTime += _updateTimer + Time.deltaTime;
 			if (_btnDownTime >= 15f)
 			{
-				base.gameObject.SetActive(value: false);
+				gameObject.SetActive(value: false);
 			}
 			dismiss.SetText("let go of that button in the next {0:1} seconds or the debug hud will vanish forever", 15f - _btnDownTime);
 		}

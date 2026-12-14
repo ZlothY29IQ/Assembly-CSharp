@@ -40,7 +40,7 @@ public class NetworkedIndexSelector : NetworkComponent
 		{
 			if (PhotonNetwork.InRoom)
 			{
-				return base.IsMine;
+				return IsMine;
 			}
 			return true;
 		}
@@ -115,7 +115,7 @@ public class NetworkedIndexSelector : NetworkComponent
 		}
 		if (!IsValidIndex(index))
 		{
-			Debug.LogError($"{base.name}: invalid selection index {index} (entry count {entryCount})", this);
+			Debug.LogError($"{name}: invalid selection index {index} (entry count {entryCount})", this);
 			return;
 		}
 		_pendingIndex = index;

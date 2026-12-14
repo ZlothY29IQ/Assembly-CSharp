@@ -71,7 +71,7 @@ public class DeepLinkKiosk : ObservableBehavior
 			await Task.Delay(500);
 		}
 		tdCallsOut++;
-		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, delegate(string data)
+		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, (string data) =>
 		{
 			try
 			{
@@ -85,7 +85,7 @@ public class DeepLinkKiosk : ObservableBehavior
 			{
 				tdCallsOut--;
 			}
-		}, delegate(PlayFabError err)
+		}, (PlayFabError err) =>
 		{
 			Debug.Log($"DeepLinkKiosk :: Start :: TitleData Error {err}");
 			tdCallsOut--;
@@ -93,11 +93,11 @@ public class DeepLinkKiosk : ObservableBehavior
 		if (settings.VideoURL.Length > 0)
 		{
 			tdCallsOut++;
-			MothershipClientApiUnity.GetDLCFileDetails(settings.VideoURL, delegate(SharedDownloadableFileResult result)
+			MothershipClientApiUnity.GetDLCFileDetails(settings.VideoURL, (SharedDownloadableFileResult result) =>
 			{
 				MothershipResolvedVideoURL = result.url;
 				tdCallsOut--;
-			}, delegate(MothershipError error, int status)
+			}, (MothershipError error, int status) =>
 			{
 				Debug.Log("DeepLinkKiosk: FILE FETCH FAILED Mothership Error: " + error.MothershipErrorCode + " Trace ID: " + error.TraceId + " Message: " + error.Message);
 				tdCallsOut--;

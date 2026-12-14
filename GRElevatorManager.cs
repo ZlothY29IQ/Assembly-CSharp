@@ -564,7 +564,7 @@ public class GRElevatorManager : NetworkComponent, ITickSystemTick
 		}
 		value.PressButtonVisuals(type);
 		value.PlayButtonPress();
-		if (base.IsMine)
+		if (IsMine)
 		{
 			ProcessElevatorButtonPress(type, location);
 		}
@@ -665,10 +665,10 @@ public class GRElevatorManager : NetworkComponent, ITickSystemTick
 		for (int j = 0; j < allShuttles.Count; j++)
 		{
 			stream.SendNext((byte)allShuttles[j].GetState());
-			bool num = allShuttles[j].specificDestinationShuttle == null;
+			bool flag = allShuttles[j].specificDestinationShuttle == null;
 			NetPlayer owner = allShuttles[j].GetOwner();
-			int num2 = ((!num || owner == null) ? (-1) : owner.ActorNumber);
-			stream.SendNext(num2);
+			int num = ((!flag || owner == null) ? (-1) : owner.ActorNumber);
+			stream.SendNext(num);
 		}
 	}
 
@@ -743,7 +743,7 @@ public class GRElevatorManager : NetworkComponent, ITickSystemTick
 	[PunRPC]
 	public void RemoteElevatorButtonPress(int elevatorButtonPressed, int elevatorLocation, PhotonMessageInfo info)
 	{
-		if (base.IsMine && !m_RpcSpamChecks.IsSpamming(RPC.RemoteElevatorButtonPress) && elevatorLocation >= 0 && elevatorLocation < 9 && elevatorButtonPressed >= 0 && elevatorButtonPressed < 13)
+		if (IsMine && !m_RpcSpamChecks.IsSpamming(RPC.RemoteElevatorButtonPress) && elevatorLocation >= 0 && elevatorLocation < 9 && elevatorButtonPressed >= 0 && elevatorButtonPressed < 13)
 		{
 			ElevatorButtonPressedInternal((GRElevator.ButtonType)elevatorButtonPressed, (ElevatorLocation)elevatorLocation);
 		}
@@ -965,7 +965,7 @@ public class GRElevatorManager : NetworkComponent, ITickSystemTick
 			}
 			friendCollider2.playerIDsCurrentlyTouching.Contains(netPlayer.UserId);
 		}
-		return flag || flag2;
+		return flag | flag2;
 	}
 
 	public static int LowestActorNumberInElevator()

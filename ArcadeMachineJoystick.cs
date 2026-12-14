@@ -177,37 +177,37 @@ public class ArcadeMachineJoystick : HandHold, ISnapTurnOverride, IRequestableOw
 		});
 		for (int i = 0; i < array.Length; i++)
 		{
-			byte num3 = array[i];
-			int num4 = num3 >> 3;
-			int num5 = num3 & 7;
-			b ^= (byte)(1 << num5);
-			if (num4 == 0)
+			byte b2 = array[i];
+			int num3 = b2 >> 3;
+			int num4 = b2 & 7;
+			b ^= (byte)(1 << num4);
+			if (num3 == 0)
 			{
 				continue;
 			}
-			if (num4 == 31)
+			if (num3 == 31)
 			{
 				if (i + 1 >= array.Length)
 				{
 					return;
 				}
 				i++;
-				num4 = array[i];
-				if (num4 == 255)
+				num3 = array[i];
+				if (num3 == 255)
 				{
 					if (i + 2 >= array.Length)
 					{
 						return;
 					}
-					num4 = 255 * array[i + 1] + array[i + 2];
+					num3 = 255 * array[i + 1] + array[i + 2];
 					i += 2;
 				}
-				if (num4 == 0)
+				if (num3 == 0)
 				{
 					return;
 				}
 			}
-			num2 += num4;
+			num2 += num3;
 			incomingInputHistory.Add(new InputHistoryEntry
 			{
 				frame = num2,

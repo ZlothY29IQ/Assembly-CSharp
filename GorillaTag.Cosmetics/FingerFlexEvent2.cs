@@ -257,7 +257,7 @@ public class FingerFlexEvent2 : MonoBehaviour, ITickSystemTick
 	{
 		bool flag = myRig != null && myRig.isOfflineVRRig;
 		bool? flag2 = null;
-		float num2 = default(float);
+		float num2 = default;
 		for (int i = 0; i < list.Length; i++)
 		{
 			FlexEvent flexEvent = list[i];
@@ -281,13 +281,13 @@ public class FingerFlexEvent2 : MonoBehaviour, ITickSystemTick
 				{
 					flag3 = myTransferrable.currentState == TransferrableObject.PositionState.InLeftHand;
 					flag4 = myTransferrable.currentState == TransferrableObject.PositionState.InRightHand;
-					flag5 = flag3 || flag4;
+					flag5 = flag3 | flag4;
 				}
 				else if (myHeldItem != null)
 				{
 					flag3 = myHeldItem.InLeftHand();
 					flag4 = !flag3 && myHeldItem.InHand();
-					flag5 = flag3 || flag4;
+					flag5 = flag3 | flag4;
 				}
 				break;
 			case FlexEvent.HandType.EquippedSide:
@@ -295,7 +295,7 @@ public class FingerFlexEvent2 : MonoBehaviour, ITickSystemTick
 				flag4 = (myTransferrable.storedZone & (BodyDockPositions.DropPositions.RightArm | BodyDockPositions.DropPositions.RightBack)) != 0;
 				break;
 			}
-			if ((flag3 && flag4) || (!flag3 && !flag4 && !flexEvent.wasHeld))
+			if ((flag3 & flag4) || (!flag3 && !flag4 && !flexEvent.wasHeld))
 			{
 				continue;
 			}
@@ -337,13 +337,13 @@ public class FingerFlexEvent2 : MonoBehaviour, ITickSystemTick
 					num2 = Mathf.Max(0f, 0f - ReadStick(flag3, flag).y);
 					break;
 				default:
-					global::_003CPrivateImplementationDetails_003E.ThrowSwitchExpressionException(fingerType);
+					_003CPrivateImplementationDetails_003E.ThrowSwitchExpressionException(fingerType);
 					break;
 				}
 				num = num2;
 			}
 			float flexValue = num;
-			if (flexEvent.IsStick && flag && !disable && (flag3 || flag4))
+			if ((flexEvent.IsStick & flag) && !disable && (flag3 | flag4))
 			{
 				flag2 = flag3;
 			}

@@ -64,11 +64,11 @@ public class InteractionPoint : MonoBehaviour, ISpawnable, IBuildValidation
 		{
 			if (parentHoldableObject == null)
 			{
-				Debug.LogError("InteractionPoint: Disabling because expected field `parentHoldableObject` is null. Path=" + base.transform.GetPathQ());
-				base.enabled = false;
+				Debug.LogError("InteractionPoint: Disabling because expected field `parentHoldableObject` is null. Path=" + transform.GetPathQ());
+				enabled = false;
 				return;
 			}
-			Debug.LogError("InteractionPoint: Disabling because `parentHoldableObject` does not have a IHoldableObject component. Path=" + base.transform.GetPathQ());
+			Debug.LogError("InteractionPoint: Disabling because `parentHoldableObject` does not have a IHoldableObject component. Path=" + transform.GetPathQ());
 		}
 		TransferrableObject transferrableObject = parentHoldable as TransferrableObject;
 		forLocalPlayer = transferrableObject == null || transferrableObject.IsLocalObject() || transferrableObject.isSceneObject || transferrableObject.canDrop;
@@ -112,7 +112,7 @@ public class InteractionPoint : MonoBehaviour, ISpawnable, IBuildValidation
 		}
 		if (!forLocalPlayer)
 		{
-			base.enabled = false;
+			enabled = false;
 			if (myCollider.IsNotNull())
 			{
 				myCollider.enabled = false;
@@ -161,7 +161,7 @@ public class InteractionPoint : MonoBehaviour, ISpawnable, IBuildValidation
 	{
 		if (interactionRadius > 0f)
 		{
-			return (base.transform.position - point).IsShorterThan(interactionRadius * base.transform.lossyScale);
+			return (transform.position - point).IsShorterThan(interactionRadius * transform.lossyScale);
 		}
 		if (myCollider != null)
 		{

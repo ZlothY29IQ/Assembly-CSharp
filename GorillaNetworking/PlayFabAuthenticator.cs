@@ -8,6 +8,7 @@ using GorillaExtensions;
 using JetBrains.Annotations;
 using PlayFab;
 using PlayFab.ClientModels;
+using PlayFab.CloudScriptModels;
 using Steamworks;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -181,7 +182,7 @@ public class PlayFabAuthenticator : MonoBehaviour
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		if (instance.photonAuthenticator == null)
 		{
@@ -214,17 +215,17 @@ public class PlayFabAuthenticator : MonoBehaviour
 		else if (instance.mothershipAuthenticator == null)
 		{
 			instance.mothershipAuthenticator = MothershipAuthenticator.Instance ?? instance.gameObject.GetOrAddComponent<MothershipAuthenticator>();
-			MothershipAuthenticator obj = instance.mothershipAuthenticator;
-			obj.OnLoginSuccess = (Action)Delegate.Combine(obj.OnLoginSuccess, (Action)delegate
+			MothershipAuthenticator mothershipAuthenticator = instance.mothershipAuthenticator;
+			mothershipAuthenticator.OnLoginSuccess = (Action)Delegate.Combine(mothershipAuthenticator.OnLoginSuccess, (Action)(() =>
 			{
 				instance.AuthenticateWithPlayFab();
-			});
-			MothershipAuthenticator obj2 = instance.mothershipAuthenticator;
-			obj2.OnLoginFailure = (Action<string, string, string>)Delegate.Combine(obj2.OnLoginFailure, (Action<string, string, string>)delegate(string errorMessage, string errorCode, string traceId)
+			}));
+			MothershipAuthenticator mothershipAuthenticator2 = instance.mothershipAuthenticator;
+			mothershipAuthenticator2.OnLoginFailure = (Action<string, string, string>)Delegate.Combine(mothershipAuthenticator2.OnLoginFailure, (Action<string, string, string>)((string errorMessage, string errorCode, string traceId) =>
 			{
 				SetLoginFailed();
 				ShowMothershipAuthErrorMessage(errorMessage, errorCode, traceId);
-			});
+			}));
 			instance.mothershipAuthenticator.BeginLoginFlow();
 		}
 	}
@@ -315,7 +316,7 @@ public class PlayFabAuthenticator : MonoBehaviour
 		{
 			userID = SteamUser.GetSteamID().ToString();
 			Debug.Log("trying to auth with steam");
-			steamAuthTicketForPlayFab = steamAuthenticator.GetAuthTicket(delegate(string ticket)
+			steamAuthTicketForPlayFab = steamAuthenticator.GetAuthTicket((string ticket) =>
 			{
 				Debug.Log("Got steam auth session ticket!");
 				PlayFabClientAPI.LoginWithSteam(new LoginWithSteamRequest
@@ -323,7 +324,7 @@ public class PlayFabAuthenticator : MonoBehaviour
 					CreateAccount = true,
 					SteamTicket = ticket
 				}, OnLoginWithSteamResponse, OnPlayFabError);
-			}, delegate
+			}, (EResult result) =>
 			{
 				StartCoroutine(DisplayGeneralFailureMessageOnGorillaComputerAfter1Frame());
 			});
@@ -414,12 +415,12 @@ public class PlayFabAuthenticator : MonoBehaviour
 	private void AdvanceLogin()
 	{
 		LogMessage("PlayFab authenticated ... Getting Nonce");
-		RefreshSteamAuthTicketForPhoton(delegate(string ticket)
+		RefreshSteamAuthTicketForPhoton((string ticket) =>
 		{
 			_nonce = ticket;
 			Debug.Log("Got nonce!  Authenticating...");
 			AuthenticateWithPhoton();
-		}, delegate
+		}, (EResult result) =>
 		{
 			Debug.LogWarning("Failed to get nonce!");
 			AuthenticateWithPhoton();
@@ -450,14 +451,14 @@ public class PlayFabAuthenticator : MonoBehaviour
 			}
 		});
 		GetPlayerDisplayName(_playFabPlayerIdCache);
-		GorillaServer.Instance.AddOrRemoveDLCOwnership(delegate
+		GorillaServer.Instance.AddOrRemoveDLCOwnership((ExecuteFunctionResult result) =>
 		{
 			Debug.Log("got results! updating!");
 			if (GorillaTagger.Instance != null)
 			{
 				GorillaTagger.Instance.offlineVRRig.GetCosmeticsPlayFabCatalogData();
 			}
-		}, delegate(PlayFabError error)
+		}, (PlayFabError error) =>
 		{
 			Debug.Log("Got error retrieving user data:");
 			Debug.Log(error.GenerateErrorReport());
@@ -562,10 +563,10 @@ public class PlayFabAuthenticator : MonoBehaviour
 			{
 				ShowDisplayName = true
 			}
-		}, delegate(GetPlayerProfileResult result)
+		}, (GetPlayerProfileResult result) =>
 		{
 			_displayName = result.PlayerProfile.DisplayName;
-		}, delegate(PlayFabError error)
+		}, (PlayFabError error) =>
 		{
 			Debug.LogError(error.GenerateErrorReport());
 		});
@@ -578,10 +579,10 @@ public class PlayFabAuthenticator : MonoBehaviour
 			PlayFabClientAPI.UpdateUserTitleDisplayName(new UpdateUserTitleDisplayNameRequest
 			{
 				DisplayName = playerName
-			}, delegate
+			}, (UpdateUserTitleDisplayNameResult result) =>
 			{
 				_displayName = playerName;
-			}, delegate(PlayFabError error)
+			}, (PlayFabError error) =>
 			{
 				Debug.LogError("Error with name: " + playerName + ". Error is " + error.GenerateErrorReport());
 			});

@@ -1229,9 +1229,9 @@ public static class Bindings
 	public static class Vec3Functions
 	{
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int New_00004EC9_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int New_00004ECA_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class New_00004EC9_0024BurstDirectCall
+		internal static class New_00004ECA_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1240,7 +1240,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<New_00004EC9_0024PostfixBurstDelegate>(New).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<New_00004ECA_0024PostfixBurstDelegate>(New).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1267,9 +1267,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Add_00004ECA_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Add_00004ECB_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Add_00004ECA_0024BurstDirectCall
+		internal static class Add_00004ECB_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1278,7 +1278,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Add_00004ECA_0024PostfixBurstDelegate>(Add).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Add_00004ECB_0024PostfixBurstDelegate>(Add).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1305,9 +1305,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Sub_00004ECB_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Sub_00004ECC_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Sub_00004ECB_0024BurstDirectCall
+		internal static class Sub_00004ECC_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1316,7 +1316,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Sub_00004ECB_0024PostfixBurstDelegate>(Sub).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Sub_00004ECC_0024PostfixBurstDelegate>(Sub).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1343,9 +1343,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Mul_00004ECC_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Mul_00004ECD_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Mul_00004ECC_0024BurstDirectCall
+		internal static class Mul_00004ECD_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1354,7 +1354,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Mul_00004ECC_0024PostfixBurstDelegate>(Mul).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Mul_00004ECD_0024PostfixBurstDelegate>(Mul).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1381,9 +1381,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Div_00004ECD_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Div_00004ECE_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Div_00004ECD_0024BurstDirectCall
+		internal static class Div_00004ECE_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1392,7 +1392,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Div_00004ECD_0024PostfixBurstDelegate>(Div).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Div_00004ECE_0024PostfixBurstDelegate>(Div).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1419,9 +1419,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Unm_00004ECE_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Unm_00004ECF_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Unm_00004ECE_0024BurstDirectCall
+		internal static class Unm_00004ECF_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1430,7 +1430,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Unm_00004ECE_0024PostfixBurstDelegate>(Unm).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Unm_00004ECF_0024PostfixBurstDelegate>(Unm).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1457,9 +1457,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Eq_00004ECF_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Eq_00004ED0_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Eq_00004ECF_0024BurstDirectCall
+		internal static class Eq_00004ED0_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1468,7 +1468,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Eq_00004ECF_0024PostfixBurstDelegate>(Eq).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Eq_00004ED0_0024PostfixBurstDelegate>(Eq).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1495,9 +1495,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Dot_00004ED1_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Dot_00004ED2_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Dot_00004ED1_0024BurstDirectCall
+		internal static class Dot_00004ED2_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1506,7 +1506,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Dot_00004ED1_0024PostfixBurstDelegate>(Dot).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Dot_00004ED2_0024PostfixBurstDelegate>(Dot).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1533,9 +1533,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Cross_00004ED2_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Cross_00004ED3_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Cross_00004ED2_0024BurstDirectCall
+		internal static class Cross_00004ED3_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1544,7 +1544,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Cross_00004ED2_0024PostfixBurstDelegate>(Cross).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Cross_00004ED3_0024PostfixBurstDelegate>(Cross).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1571,9 +1571,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Project_00004ED3_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Project_00004ED4_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Project_00004ED3_0024BurstDirectCall
+		internal static class Project_00004ED4_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1582,7 +1582,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Project_00004ED3_0024PostfixBurstDelegate>(Project).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Project_00004ED4_0024PostfixBurstDelegate>(Project).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1609,9 +1609,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Length_00004ED4_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Length_00004ED5_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Length_00004ED4_0024BurstDirectCall
+		internal static class Length_00004ED5_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1620,7 +1620,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Length_00004ED4_0024PostfixBurstDelegate>(Length).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Length_00004ED5_0024PostfixBurstDelegate>(Length).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1647,9 +1647,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Normalize_00004ED5_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Normalize_00004ED6_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Normalize_00004ED5_0024BurstDirectCall
+		internal static class Normalize_00004ED6_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1658,7 +1658,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Normalize_00004ED5_0024PostfixBurstDelegate>(Normalize).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Normalize_00004ED6_0024PostfixBurstDelegate>(Normalize).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1685,9 +1685,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int SafeNormal_00004ED6_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int SafeNormal_00004ED7_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class SafeNormal_00004ED6_0024BurstDirectCall
+		internal static class SafeNormal_00004ED7_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1696,7 +1696,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<SafeNormal_00004ED6_0024PostfixBurstDelegate>(SafeNormal).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<SafeNormal_00004ED7_0024PostfixBurstDelegate>(SafeNormal).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1723,9 +1723,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Distance_00004ED7_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Distance_00004ED8_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Distance_00004ED7_0024BurstDirectCall
+		internal static class Distance_00004ED8_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1734,7 +1734,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Distance_00004ED7_0024PostfixBurstDelegate>(Distance).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Distance_00004ED8_0024PostfixBurstDelegate>(Distance).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1761,9 +1761,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Lerp_00004ED8_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Lerp_00004ED9_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Lerp_00004ED8_0024BurstDirectCall
+		internal static class Lerp_00004ED9_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1772,7 +1772,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Lerp_00004ED8_0024PostfixBurstDelegate>(Lerp).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Lerp_00004ED9_0024PostfixBurstDelegate>(Lerp).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1799,9 +1799,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Rotate_00004ED9_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Rotate_00004EDA_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Rotate_00004ED9_0024BurstDirectCall
+		internal static class Rotate_00004EDA_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1810,7 +1810,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Rotate_00004ED9_0024PostfixBurstDelegate>(Rotate).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Rotate_00004EDA_0024PostfixBurstDelegate>(Rotate).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1837,9 +1837,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int ZeroVector_00004EDA_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int ZeroVector_00004EDB_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class ZeroVector_00004EDA_0024BurstDirectCall
+		internal static class ZeroVector_00004EDB_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1848,7 +1848,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<ZeroVector_00004EDA_0024PostfixBurstDelegate>(ZeroVector).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<ZeroVector_00004EDB_0024PostfixBurstDelegate>(ZeroVector).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1875,9 +1875,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int OneVector_00004EDB_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int OneVector_00004EDC_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class OneVector_00004EDB_0024BurstDirectCall
+		internal static class OneVector_00004EDC_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1886,7 +1886,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<OneVector_00004EDB_0024PostfixBurstDelegate>(OneVector).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<OneVector_00004EDC_0024PostfixBurstDelegate>(OneVector).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1913,9 +1913,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int NearlyEqual_00004EDC_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int NearlyEqual_00004EDD_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class NearlyEqual_00004EDC_0024BurstDirectCall
+		internal static class NearlyEqual_00004EDD_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -1924,7 +1924,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<NearlyEqual_00004EDC_0024PostfixBurstDelegate>(NearlyEqual).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<NearlyEqual_00004EDD_0024PostfixBurstDelegate>(NearlyEqual).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -1954,49 +1954,49 @@ public static class Bindings
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int New(lua_State* L)
 		{
-			return New_00004EC9_0024BurstDirectCall.Invoke(L);
+			return New_00004ECA_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Add(lua_State* L)
 		{
-			return Add_00004ECA_0024BurstDirectCall.Invoke(L);
+			return Add_00004ECB_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Sub(lua_State* L)
 		{
-			return Sub_00004ECB_0024BurstDirectCall.Invoke(L);
+			return Sub_00004ECC_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Mul(lua_State* L)
 		{
-			return Mul_00004ECC_0024BurstDirectCall.Invoke(L);
+			return Mul_00004ECD_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Div(lua_State* L)
 		{
-			return Div_00004ECD_0024BurstDirectCall.Invoke(L);
+			return Div_00004ECE_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Unm(lua_State* L)
 		{
-			return Unm_00004ECE_0024BurstDirectCall.Invoke(L);
+			return Unm_00004ECF_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Eq(lua_State* L)
 		{
-			return Eq_00004ECF_0024BurstDirectCall.Invoke(L);
+			return Eq_00004ED0_0024BurstDirectCall.Invoke(L);
 		}
 
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
@@ -2011,94 +2011,94 @@ public static class Bindings
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Dot(lua_State* L)
 		{
-			return Dot_00004ED1_0024BurstDirectCall.Invoke(L);
+			return Dot_00004ED2_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Cross(lua_State* L)
 		{
-			return Cross_00004ED2_0024BurstDirectCall.Invoke(L);
+			return Cross_00004ED3_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Project(lua_State* L)
 		{
-			return Project_00004ED3_0024BurstDirectCall.Invoke(L);
+			return Project_00004ED4_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Length(lua_State* L)
 		{
-			return Length_00004ED4_0024BurstDirectCall.Invoke(L);
+			return Length_00004ED5_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Normalize(lua_State* L)
 		{
-			return Normalize_00004ED5_0024BurstDirectCall.Invoke(L);
+			return Normalize_00004ED6_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int SafeNormal(lua_State* L)
 		{
-			return SafeNormal_00004ED6_0024BurstDirectCall.Invoke(L);
+			return SafeNormal_00004ED7_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Distance(lua_State* L)
 		{
-			return Distance_00004ED7_0024BurstDirectCall.Invoke(L);
+			return Distance_00004ED8_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Lerp(lua_State* L)
 		{
-			return Lerp_00004ED8_0024BurstDirectCall.Invoke(L);
+			return Lerp_00004ED9_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Rotate(lua_State* L)
 		{
-			return Rotate_00004ED9_0024BurstDirectCall.Invoke(L);
+			return Rotate_00004EDA_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int ZeroVector(lua_State* L)
 		{
-			return ZeroVector_00004EDA_0024BurstDirectCall.Invoke(L);
+			return ZeroVector_00004EDB_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int OneVector(lua_State* L)
 		{
-			return OneVector_00004EDB_0024BurstDirectCall.Invoke(L);
+			return OneVector_00004EDC_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int NearlyEqual(lua_State* L)
 		{
-			return NearlyEqual_00004EDC_0024BurstDirectCall.Invoke(L);
+			return NearlyEqual_00004EDD_0024BurstDirectCall.Invoke(L);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		[BurstCompile]
 		internal unsafe static int New_0024BurstManaged(lua_State* L)
 		{
-			Vector3* intPtr = Luau.lua_class_push<Vector3>(L, "Vec3");
-			intPtr->x = (float)Luau.luaL_optnumber(L, 1, 0.0);
-			intPtr->y = (float)Luau.luaL_optnumber(L, 2, 0.0);
-			intPtr->z = (float)Luau.luaL_optnumber(L, 3, 0.0);
+			Vector3* ptr = Luau.lua_class_push<Vector3>(L, "Vec3");
+			ptr->x = (float)Luau.luaL_optnumber(L, 1, 0.0);
+			ptr->y = (float)Luau.luaL_optnumber(L, 2, 0.0);
+			ptr->z = (float)Luau.luaL_optnumber(L, 3, 0.0);
 			return 1;
 		}
 
@@ -2254,10 +2254,10 @@ public static class Bindings
 		[BurstCompile]
 		internal unsafe static int ZeroVector_0024BurstManaged(lua_State* L)
 		{
-			Vector3* intPtr = Luau.lua_class_push<Vector3>(L, "Vec3");
-			intPtr->x = 0f;
-			intPtr->y = 0f;
-			intPtr->z = 0f;
+			Vector3* ptr = Luau.lua_class_push<Vector3>(L, "Vec3");
+			ptr->x = 0f;
+			ptr->y = 0f;
+			ptr->z = 0f;
 			return 1;
 		}
 
@@ -2265,10 +2265,10 @@ public static class Bindings
 		[BurstCompile]
 		internal unsafe static int OneVector_0024BurstManaged(lua_State* L)
 		{
-			Vector3* intPtr = Luau.lua_class_push<Vector3>(L, "Vec3");
-			intPtr->x = 1f;
-			intPtr->y = 1f;
-			intPtr->z = 1f;
+			Vector3* ptr = Luau.lua_class_push<Vector3>(L, "Vec3");
+			ptr->x = 1f;
+			ptr->y = 1f;
+			ptr->z = 1f;
 			return 1;
 		}
 
@@ -2297,9 +2297,9 @@ public static class Bindings
 	public static class QuatFunctions
 	{
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int New_00004EDD_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int New_00004EDE_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class New_00004EDD_0024BurstDirectCall
+		internal static class New_00004EDE_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2308,7 +2308,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<New_00004EDD_0024PostfixBurstDelegate>(New).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<New_00004EDE_0024PostfixBurstDelegate>(New).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2335,9 +2335,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Mul_00004EDE_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Mul_00004EDF_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Mul_00004EDE_0024BurstDirectCall
+		internal static class Mul_00004EDF_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2346,7 +2346,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Mul_00004EDE_0024PostfixBurstDelegate>(Mul).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Mul_00004EDF_0024PostfixBurstDelegate>(Mul).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2373,9 +2373,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Eq_00004EDF_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Eq_00004EE0_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Eq_00004EDF_0024BurstDirectCall
+		internal static class Eq_00004EE0_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2384,7 +2384,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Eq_00004EDF_0024PostfixBurstDelegate>(Eq).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Eq_00004EE0_0024PostfixBurstDelegate>(Eq).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2411,9 +2411,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int FromEuler_00004EE1_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int FromEuler_00004EE2_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class FromEuler_00004EE1_0024BurstDirectCall
+		internal static class FromEuler_00004EE2_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2422,7 +2422,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<FromEuler_00004EE1_0024PostfixBurstDelegate>(FromEuler).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<FromEuler_00004EE2_0024PostfixBurstDelegate>(FromEuler).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2449,9 +2449,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int FromDirection_00004EE2_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int FromDirection_00004EE3_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class FromDirection_00004EE2_0024BurstDirectCall
+		internal static class FromDirection_00004EE3_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2460,7 +2460,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<FromDirection_00004EE2_0024PostfixBurstDelegate>(FromDirection).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<FromDirection_00004EE3_0024PostfixBurstDelegate>(FromDirection).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2487,9 +2487,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int GetUpVector_00004EE3_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int GetUpVector_00004EE4_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class GetUpVector_00004EE3_0024BurstDirectCall
+		internal static class GetUpVector_00004EE4_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2498,7 +2498,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<GetUpVector_00004EE3_0024PostfixBurstDelegate>(GetUpVector).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<GetUpVector_00004EE4_0024PostfixBurstDelegate>(GetUpVector).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2525,9 +2525,9 @@ public static class Bindings
 		}
 
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal unsafe delegate int Euler_00004EE4_0024PostfixBurstDelegate(lua_State* L);
+		internal unsafe delegate int Euler_00004EE5_0024PostfixBurstDelegate(lua_State* L);
 
-		internal static class Euler_00004EE4_0024BurstDirectCall
+		internal static class Euler_00004EE5_0024BurstDirectCall
 		{
 			private static IntPtr Pointer;
 
@@ -2536,7 +2536,7 @@ public static class Bindings
 			{
 				if (Pointer == (IntPtr)0)
 				{
-					Pointer = BurstCompiler.CompileFunctionPointer<Euler_00004EE4_0024PostfixBurstDelegate>(Euler).Value;
+					Pointer = BurstCompiler.CompileFunctionPointer<Euler_00004EE5_0024PostfixBurstDelegate>(Euler).Value;
 				}
 				P_0 = Pointer;
 			}
@@ -2566,21 +2566,21 @@ public static class Bindings
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int New(lua_State* L)
 		{
-			return New_00004EDD_0024BurstDirectCall.Invoke(L);
+			return New_00004EDE_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Mul(lua_State* L)
 		{
-			return Mul_00004EDE_0024BurstDirectCall.Invoke(L);
+			return Mul_00004EDF_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Eq(lua_State* L)
 		{
-			return Eq_00004EDF_0024BurstDirectCall.Invoke(L);
+			return Eq_00004EE0_0024BurstDirectCall.Invoke(L);
 		}
 
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
@@ -2595,39 +2595,39 @@ public static class Bindings
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int FromEuler(lua_State* L)
 		{
-			return FromEuler_00004EE1_0024BurstDirectCall.Invoke(L);
+			return FromEuler_00004EE2_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int FromDirection(lua_State* L)
 		{
-			return FromDirection_00004EE2_0024BurstDirectCall.Invoke(L);
+			return FromDirection_00004EE3_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int GetUpVector(lua_State* L)
 		{
-			return GetUpVector_00004EE3_0024BurstDirectCall.Invoke(L);
+			return GetUpVector_00004EE4_0024BurstDirectCall.Invoke(L);
 		}
 
 		[BurstCompile]
 		[MonoPInvokeCallback(typeof(lua_CFunction))]
 		public unsafe static int Euler(lua_State* L)
 		{
-			return Euler_00004EE4_0024BurstDirectCall.Invoke(L);
+			return Euler_00004EE5_0024BurstDirectCall.Invoke(L);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		[BurstCompile]
 		internal unsafe static int New_0024BurstManaged(lua_State* L)
 		{
-			Quaternion* intPtr = Luau.lua_class_push<Quaternion>(L, "Quat");
-			intPtr->x = (float)Luau.luaL_optnumber(L, 1, 0.0);
-			intPtr->y = (float)Luau.luaL_optnumber(L, 2, 0.0);
-			intPtr->z = (float)Luau.luaL_optnumber(L, 3, 0.0);
-			intPtr->w = (float)Luau.luaL_optnumber(L, 4, 0.0);
+			Quaternion* ptr = Luau.lua_class_push<Quaternion>(L, "Quat");
+			ptr->x = (float)Luau.luaL_optnumber(L, 1, 0.0);
+			ptr->y = (float)Luau.luaL_optnumber(L, 2, 0.0);
+			ptr->z = (float)Luau.luaL_optnumber(L, 3, 0.0);
+			ptr->w = (float)Luau.luaL_optnumber(L, 4, 0.0);
 			return 1;
 		}
 
@@ -3061,10 +3061,10 @@ public static class Bindings
 			}
 			if (value is Dictionary<object, object>)
 			{
-				Dictionary<object, object> obj = (Dictionary<object, object>)value;
+				Dictionary<object, object> dictionary = (Dictionary<object, object>)value;
 				JObject jObject = new JObject();
 				{
-					foreach (KeyValuePair<object, object> item in obj)
+					foreach (KeyValuePair<object, object> item in dictionary)
 					{
 						if (item.Key != null)
 						{
@@ -3565,11 +3565,11 @@ public static class Bindings
 			Luau.lua_getref(L, errorCallbackRID);
 			if (Luau.lua_type(L, -1) == 7)
 			{
-				MOnlineError* intPtr = Luau.lua_class_push<MOnlineError>(L);
-				FixedStringMethods.CopyFromTruncated(ref intPtr->Name, name);
-				FixedStringMethods.CopyFromTruncated(ref intPtr->Message, message);
-				FixedStringMethods.CopyFromTruncated(ref intPtr->ErrorCode, errorCode);
-				intPtr->HttpCode = httpCode;
+				MOnlineError* ptr = Luau.lua_class_push<MOnlineError>(L);
+				FixedStringMethods.CopyFromTruncated(ref ptr->Name, name);
+				FixedStringMethods.CopyFromTruncated(ref ptr->Message, message);
+				FixedStringMethods.CopyFromTruncated(ref ptr->ErrorCode, errorCode);
+				ptr->HttpCode = httpCode;
 				int num = Luau.lua_pcall(L, 1, 0, 0);
 				if (num != 0)
 				{
@@ -3609,11 +3609,11 @@ public static class Bindings
 				Luau.luaL_errorL(L, "getInventory expects an error callback function");
 				return 0;
 			}
-			bool flag = RateLimitBackendFunction(delegate
+			bool flag = RateLimitBackendFunction(() =>
 			{
 				int callbackRID = Luau.lua_ref(L, 1);
 				int errorCallbackRID = Luau.lua_ref(L, 2);
-				bool userInventory = MothershipClientApiUnity.GetUserInventory(delegate(MothershipGetInventoryResponse Response)
+				bool userInventory = MothershipClientApiUnity.GetUserInventory((MothershipGetInventoryResponse Response) =>
 				{
 					ClearBackendFunctionInFlight("GetInventory");
 					LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);
@@ -3651,13 +3651,13 @@ public static class Bindings
 							{
 								if (item.Value.InGameId.Contains(CustomMapLoader.LoadedMapModId.ToString()) || item.Value.InGameId.Equals("geodes", StringComparison.OrdinalIgnoreCase))
 								{
-									MInventoryItem* intPtr = Luau.lua_class_push<MInventoryItem>(L);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->InGameId, item.Value.InGameId);
-									intPtr->Quantity = item.Value.Quantity;
-									FixedStringMethods.CopyFromTruncated(ref intPtr->Name, item.Value.Name);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayDescription, item.Value.DisplayDescription);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayName, item.Value.DisplayName);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->ID, item.Value.ID);
+									MInventoryItem* ptr = Luau.lua_class_push<MInventoryItem>(L);
+									FixedStringMethods.CopyFromTruncated(ref ptr->InGameId, item.Value.InGameId);
+									ptr->Quantity = item.Value.Quantity;
+									FixedStringMethods.CopyFromTruncated(ref ptr->Name, item.Value.Name);
+									FixedStringMethods.CopyFromTruncated(ref ptr->DisplayDescription, item.Value.DisplayDescription);
+									FixedStringMethods.CopyFromTruncated(ref ptr->DisplayName, item.Value.DisplayName);
+									FixedStringMethods.CopyFromTruncated(ref ptr->ID, item.Value.ID);
 									Luau.lua_rawseti(L, -2, ++num);
 								}
 							}
@@ -3675,7 +3675,7 @@ public static class Bindings
 						Luau.lua_unref(L, callbackRID);
 						Luau.lua_unref(L, errorCallbackRID);
 					}
-				}, delegate(MothershipError Error, int code)
+				}, (MothershipError Error, int code) =>
 				{
 					ClearBackendFunctionInFlight("GetInventory");
 					LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);
@@ -3685,11 +3685,11 @@ public static class Bindings
 						Luau.lua_getref(L, errorCallbackRID);
 						if (Luau.lua_type(L, -1) == 7)
 						{
-							MOnlineError* intPtr = Luau.lua_class_push<MOnlineError>(L);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->Name, Error.Name);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->Message, Error.Message);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->ErrorCode, Error.MothershipErrorCode);
-							intPtr->HttpCode = code;
+							MOnlineError* ptr = Luau.lua_class_push<MOnlineError>(L);
+							FixedStringMethods.CopyFromTruncated(ref ptr->Name, Error.Name);
+							FixedStringMethods.CopyFromTruncated(ref ptr->Message, Error.Message);
+							FixedStringMethods.CopyFromTruncated(ref ptr->ErrorCode, Error.MothershipErrorCode);
+							ptr->HttpCode = code;
 							int status = Luau.lua_pcall(L, 1, 0, 0);
 							if (LuauScriptRunner.ErrorCheck(L, status))
 							{
@@ -3735,7 +3735,7 @@ public static class Bindings
 				return 0;
 			}
 			Debug.Log("Past get inventory for player param validation");
-			bool flag = RateLimitBackendFunction(delegate
+			bool flag = RateLimitBackendFunction(() =>
 			{
 				int playerID = (int)Luau.luaL_checknumber(L, 1);
 				int callbackRID = Luau.lua_ref(L, 2);
@@ -3744,7 +3744,7 @@ public static class Bindings
 				Debug.Log("Target Mothership ID " + playerMothershipId);
 				if (!playerMothershipId.IsNullOrEmpty())
 				{
-					bool userInventory = MothershipClientApiUnity.GetUserInventory(playerMothershipId, delegate(MothershipGetMergedInventoryResponse Response)
+					bool userInventory = MothershipClientApiUnity.GetUserInventory(playerMothershipId, (MothershipGetMergedInventoryResponse Response) =>
 					{
 						Debug.Log("In get user inventory success callback");
 						ClearBackendFunctionInFlight("GetInventoryForUser");
@@ -3760,13 +3760,13 @@ public static class Bindings
 								{
 									if (result.in_game_id.Contains(CustomMapLoader.LoadedMapModId.ToString()) || result.in_game_id.Equals("geodes", StringComparison.OrdinalIgnoreCase))
 									{
-										MInventoryItem* intPtr2 = Luau.lua_class_push<MInventoryItem>(L);
-										FixedStringMethods.CopyFromTruncated(ref intPtr2->InGameId, result.in_game_id);
-										intPtr2->Quantity = result.quantity;
-										FixedStringMethods.CopyFromTruncated(ref intPtr2->Name, result.name);
-										FixedStringMethods.CopyFromTruncated(ref intPtr2->DisplayDescription, result.display_description);
-										FixedStringMethods.CopyFromTruncated(ref intPtr2->DisplayName, result.display_name);
-										FixedStringMethods.CopyFromTruncated(ref intPtr2->ID, result.entitlement_id);
+										MInventoryItem* ptr2 = Luau.lua_class_push<MInventoryItem>(L);
+										FixedStringMethods.CopyFromTruncated(ref ptr2->InGameId, result.in_game_id);
+										ptr2->Quantity = result.quantity;
+										FixedStringMethods.CopyFromTruncated(ref ptr2->Name, result.name);
+										FixedStringMethods.CopyFromTruncated(ref ptr2->DisplayDescription, result.display_description);
+										FixedStringMethods.CopyFromTruncated(ref ptr2->DisplayName, result.display_name);
+										FixedStringMethods.CopyFromTruncated(ref ptr2->ID, result.entitlement_id);
 										Luau.lua_rawseti(L, -2, ++num);
 									}
 								}
@@ -3785,7 +3785,7 @@ public static class Bindings
 							Luau.lua_unref(L, callbackRID);
 							Luau.lua_unref(L, errorCallbackRID);
 						}
-					}, delegate(MothershipError Error, int code)
+					}, (MothershipError Error, int code) =>
 					{
 						ClearBackendFunctionInFlight("GetInventoryForUser");
 						LuauScriptRunner luauScriptRunner2 = FindAliveScriptRunner(L);
@@ -3795,11 +3795,11 @@ public static class Bindings
 							Luau.lua_getref(L, errorCallbackRID);
 							if (Luau.lua_type(L, -1) == 7)
 							{
-								MOnlineError* intPtr2 = Luau.lua_class_push<MOnlineError>(L);
-								FixedStringMethods.CopyFromTruncated(ref intPtr2->Name, Error.Name);
-								FixedStringMethods.CopyFromTruncated(ref intPtr2->Message, Error.Message);
-								FixedStringMethods.CopyFromTruncated(ref intPtr2->ErrorCode, Error.MothershipErrorCode);
-								intPtr2->HttpCode = code;
+								MOnlineError* ptr2 = Luau.lua_class_push<MOnlineError>(L);
+								FixedStringMethods.CopyFromTruncated(ref ptr2->Name, Error.Name);
+								FixedStringMethods.CopyFromTruncated(ref ptr2->Message, Error.Message);
+								FixedStringMethods.CopyFromTruncated(ref ptr2->ErrorCode, Error.MothershipErrorCode);
+								ptr2->HttpCode = code;
 								int status2 = Luau.lua_pcall(L, 1, 0, 0);
 								if (LuauScriptRunner.ErrorCheck(L, status2))
 								{
@@ -3832,11 +3832,11 @@ public static class Bindings
 				Luau.lua_getref(L, errorCallbackRID);
 				if (Luau.lua_type(L, -1) == 7)
 				{
-					MOnlineError* intPtr = Luau.lua_class_push<MOnlineError>(L);
-					FixedStringMethods.CopyFromTruncated(ref intPtr->Name, "No Mothership Player found for that actor ID");
-					FixedStringMethods.CopyFromTruncated(ref intPtr->Message, "Is that actor ID in this room?");
-					FixedStringMethods.CopyFromTruncated(ref intPtr->ErrorCode, "99999");
-					intPtr->HttpCode = 0;
+					MOnlineError* ptr = Luau.lua_class_push<MOnlineError>(L);
+					FixedStringMethods.CopyFromTruncated(ref ptr->Name, "No Mothership Player found for that actor ID");
+					FixedStringMethods.CopyFromTruncated(ref ptr->Message, "Is that actor ID in this room?");
+					FixedStringMethods.CopyFromTruncated(ref ptr->ErrorCode, "99999");
+					ptr->HttpCode = 0;
 					int status = Luau.lua_pcall(L, 1, 0, 0);
 					if (LuauScriptRunner.ErrorCheck(L, status))
 					{
@@ -3884,11 +3884,11 @@ public static class Bindings
 				Luau.luaL_errorL(L, "getStore expects an error callback function");
 				return 0;
 			}
-			bool flag = RateLimitBackendFunction(delegate
+			bool flag = RateLimitBackendFunction(() =>
 			{
 				int callbackRID = Luau.lua_ref(L, 1);
 				int errorCallbackRID = Luau.lua_ref(L, 2);
-				bool storefront = MothershipClientApiUnity.GetStorefront(new string[0], delegate(MothershipGetStorefrontResponse Response)
+				bool storefront = MothershipClientApiUnity.GetStorefront(new string[0], (MothershipGetStorefrontResponse Response) =>
 				{
 					ClearBackendFunctionInFlight("GetStore");
 					LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);
@@ -4029,7 +4029,7 @@ public static class Bindings
 						Luau.lua_unref(L, callbackRID);
 						Luau.lua_unref(L, errorCallbackRID);
 					}
-				}, delegate(MothershipError Error, int StatusCode)
+				}, (MothershipError Error, int StatusCode) =>
 				{
 					ClearBackendFunctionInFlight("GetStore");
 					LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);
@@ -4039,11 +4039,11 @@ public static class Bindings
 						Luau.lua_getref(L, errorCallbackRID);
 						if (Luau.lua_type(L, -1) == 7)
 						{
-							MOnlineError* intPtr = Luau.lua_class_push<MOnlineError>(L);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->Name, Error.Name);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->Message, Error.Message);
-							FixedStringMethods.CopyFromTruncated(ref intPtr->ErrorCode, Error.MothershipErrorCode);
-							intPtr->HttpCode = StatusCode;
+							MOnlineError* ptr = Luau.lua_class_push<MOnlineError>(L);
+							FixedStringMethods.CopyFromTruncated(ref ptr->Name, Error.Name);
+							FixedStringMethods.CopyFromTruncated(ref ptr->Message, Error.Message);
+							FixedStringMethods.CopyFromTruncated(ref ptr->ErrorCode, Error.MothershipErrorCode);
+							ptr->HttpCode = StatusCode;
 							int status = Luau.lua_pcall(L, 1, 0, 0);
 							if (LuauScriptRunner.ErrorCheck(L, status))
 							{
@@ -4185,7 +4185,7 @@ public static class Bindings
 					HasBalance = hasBalance
 				});
 			}
-			ConsentScreen.StartConsentFlow(offerToPurchase.DisplayName, consentCosts, delegate(bool Consented, Action<string> AsyncWorkComplete)
+			ConsentScreen.StartConsentFlow(offerToPurchase.DisplayName, consentCosts, (bool Consented, Action<string> AsyncWorkComplete) =>
 			{
 				if (!Consented)
 				{
@@ -4201,7 +4201,7 @@ public static class Bindings
 				}
 				else
 				{
-					MothershipClientApiUnity.PurchaseOffer(VStumpMothershipOfferDisplayId, offerId, offerToPurchase.DisplayIndex, delegate(MothershipPurchaseOfferResponse Response)
+					MothershipClientApiUnity.PurchaseOffer(VStumpMothershipOfferDisplayId, offerId, offerToPurchase.DisplayIndex, (MothershipPurchaseOfferResponse Response) =>
 					{
 						_consentInFlight = false;
 						CachedInventory = null;
@@ -4226,13 +4226,13 @@ public static class Bindings
 								int num = 0;
 								foreach (KeyValuePair<string, MothershipEntitlementUpdate> change in Response.Changes)
 								{
-									MInventoryItem* intPtr = Luau.lua_class_push<MInventoryItem>(L);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->InGameId, change.Value.in_game_id);
-									intPtr->Quantity = change.Value.quantity;
-									FixedStringMethods.CopyFromTruncated(ref intPtr->Name, change.Value.name);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayDescription, change.Value.display_description);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayName, change.Value.display_name);
-									FixedStringMethods.CopyFromTruncated(ref intPtr->ID, change.Value.entitlement_id);
+									MInventoryItem* ptr = Luau.lua_class_push<MInventoryItem>(L);
+									FixedStringMethods.CopyFromTruncated(ref ptr->InGameId, change.Value.in_game_id);
+									ptr->Quantity = change.Value.quantity;
+									FixedStringMethods.CopyFromTruncated(ref ptr->Name, change.Value.name);
+									FixedStringMethods.CopyFromTruncated(ref ptr->DisplayDescription, change.Value.display_description);
+									FixedStringMethods.CopyFromTruncated(ref ptr->DisplayName, change.Value.display_name);
+									FixedStringMethods.CopyFromTruncated(ref ptr->ID, change.Value.entitlement_id);
 									Luau.lua_rawseti(L, -2, ++num);
 								}
 								int status = Luau.lua_pcall(L, 1, 0, 0);
@@ -4248,7 +4248,7 @@ public static class Bindings
 							}
 							Luau.lua_unref(L, callbackRID);
 						}
-					}, delegate(MothershipError Error, int StatusCode)
+					}, (MothershipError Error, int StatusCode) =>
 					{
 						_consentInFlight = false;
 						Debug.LogError($"{Error.Name}: {Error.Message} {Error.MothershipErrorCode} Http Status: {StatusCode} Offer: {offerId} Trace ID: {Error.TraceId} Session ID: {MothershipClientApiUnity.SessionId}");
@@ -4293,7 +4293,7 @@ public static class Bindings
 				DispatchOnlineError(L, errorCallbackRID, null, "InventoryFetchRequired", "Need to fetch inventory before consumption, and this player must have this entitlement in their inventory", "0", 0);
 				return 0;
 			}
-			MothershipClientApiUnity.ConsumeConsumable(entitlementId, delegate(MothershipConsumeConsumableResponse Response)
+			MothershipClientApiUnity.ConsumeConsumable(entitlementId, (MothershipConsumeConsumableResponse Response) =>
 			{
 				LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);
 				if (luauScriptRunner != null)
@@ -4302,13 +4302,13 @@ public static class Bindings
 					Luau.lua_getref(L, callbackRID);
 					if (Luau.lua_type(L, -1) == 7)
 					{
-						MInventoryItem* intPtr = Luau.lua_class_push<MInventoryItem>(L);
-						FixedStringMethods.CopyFromTruncated(ref intPtr->InGameId, Response.Entitlement.inGameId);
-						intPtr->Quantity = Response.NewQuantity;
-						FixedStringMethods.CopyFromTruncated(ref intPtr->Name, Response.Entitlement.name);
-						FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayDescription, Response.Entitlement.display_description);
-						FixedStringMethods.CopyFromTruncated(ref intPtr->DisplayName, Response.Entitlement.display_name);
-						FixedStringMethods.CopyFromTruncated(ref intPtr->ID, Response.Entitlement.entitlementId);
+						MInventoryItem* ptr = Luau.lua_class_push<MInventoryItem>(L);
+						FixedStringMethods.CopyFromTruncated(ref ptr->InGameId, Response.Entitlement.inGameId);
+						ptr->Quantity = Response.NewQuantity;
+						FixedStringMethods.CopyFromTruncated(ref ptr->Name, Response.Entitlement.name);
+						FixedStringMethods.CopyFromTruncated(ref ptr->DisplayDescription, Response.Entitlement.display_description);
+						FixedStringMethods.CopyFromTruncated(ref ptr->DisplayName, Response.Entitlement.display_name);
+						FixedStringMethods.CopyFromTruncated(ref ptr->ID, Response.Entitlement.entitlementId);
 						if (CachedInventory != null && CachedInventory.ContainsKey(entitlementId))
 						{
 							CachedInventory[entitlementId].Quantity--;
@@ -4326,7 +4326,7 @@ public static class Bindings
 					}
 					Luau.lua_unref(L, callbackRID);
 				}
-			}, delegate(MothershipError Error, int StatusCode)
+			}, (MothershipError Error, int StatusCode) =>
 			{
 				Debug.LogError(Error.Name + ": " + Error.Message + " " + Error.MothershipErrorCode);
 				LuauScriptRunner luauScriptRunner = FindAliveScriptRunner(L);

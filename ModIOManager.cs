@@ -164,7 +164,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -402,7 +402,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		{
 			return error2;
 		}
-		if (flag && flag2)
+		if (flag & flag2)
 		{
 			return Error.None;
 		}
@@ -437,7 +437,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		}
 		if (modIOTermsOfUsePrefab != null)
 		{
-			GameObject termsOfUseObject = UnityEngine.Object.Instantiate(modIOTermsOfUsePrefab, base.transform);
+			GameObject termsOfUseObject = UnityEngine.Object.Instantiate(modIOTermsOfUsePrefab, transform);
 			if (termsOfUseObject != null)
 			{
 				ModIOTermsOfUse_v2 component = termsOfUseObject.GetComponent<ModIOTermsOfUse_v2>();
@@ -445,12 +445,12 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 				{
 					CustomMapManager.DisableTeleportHUD();
 					termsOfUseObject.SetActive(value: true);
-					Error obj = await component.ShowTerms();
-					if ((bool)obj)
+					Error error = await component.ShowTerms();
+					if ((bool)error)
 					{
 						UnityEngine.Object.Destroy(termsOfUseObject);
 					}
-					return obj;
+					return error;
 				}
 				ModioLog.Error?.Log("[ModIOManager::ShowModIOTermsOfUse] TermsOfUsePrefab doesn't contain a ModIOTermsOfUse component!");
 				return new Error(ErrorCode.NOT_INITIALIZED, "ModIOManager property 'ModIOTermsOfUsePrefab' object is missing the 'ModIOTermsOfUse_v2' script component.");
@@ -765,9 +765,9 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		{
 			await Task.Yield();
 		}
-		ICollection<Mod> obj = await ModInstallationManagement.GetAllInstalledMods(forceRefresh);
+		ICollection<Mod> collection = await ModInstallationManagement.GetAllInstalledMods(forceRefresh);
 		List<Mod> list = new List<Mod>();
-		foreach (Mod item in obj)
+		foreach (Mod item in collection)
 		{
 			if (item.File.State == ModFileState.Installed)
 			{
@@ -1137,14 +1137,14 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		}
 		loggingIn = true;
 		ModioLog.Verbose?.Log("[ModIOManager::RequestAccountLinkCode] Requesting Link Code...");
-		Error obj = await accountLinkingAuthService.Authenticate(displayedTerms: false);
-		if (!obj)
+		Error error = await accountLinkingAuthService.Authenticate(displayedTerms: false);
+		if (!error)
 		{
 			ModioLog.Verbose?.Log("[ModIOManager::RequestAccountLinkCode] Account linked successfully!");
 			PlayerPrefs.SetInt("modIOLassSuccessfulAuthMethod", ModIOAuthMethod.LinkedAccount.GetIndex());
 		}
-		OnAuthenticationComplete(obj);
-		return obj;
+		OnAuthenticationComplete(error);
+		return error;
 	}
 
 	public static void CancelExternalAuthentication()

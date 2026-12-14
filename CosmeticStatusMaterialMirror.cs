@@ -102,7 +102,7 @@ public class CosmeticStatusMaterialMirror : MonoBehaviour, ISpawnable
 			Unsubscribe();
 			Restore();
 			rig = newRig;
-			if (base.isActiveAndEnabled && hasStarted)
+			if (isActiveAndEnabled && hasStarted)
 			{
 				Subscribe();
 			}
@@ -235,7 +235,7 @@ public class CosmeticStatusMaterialMirror : MonoBehaviour, ISpawnable
 			{
 				if (num2 < 0 || num2 >= num)
 				{
-					GTDev.LogError($"[CosmeticStatusMaterialMirror] ERROR!!!  Slot {num2} out of range on \"{target.renderer.name}\". " + "Path=" + base.transform.GetPathQ(), this);
+					GTDev.LogError($"[CosmeticStatusMaterialMirror] ERROR!!!  Slot {num2} out of range on \"{target.renderer.name}\". " + "Path=" + transform.GetPathQ(), this);
 				}
 			}
 		}

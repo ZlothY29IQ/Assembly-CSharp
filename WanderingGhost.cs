@@ -133,7 +133,7 @@ public class WanderingGhost : NetworkComponent
 		else
 		{
 			needsStartSnap = false;
-			currentWaypoint = default(Waypoint);
+			currentWaypoint = default;
 		}
 		ChangeState(GhostState.Patrol);
 	}
@@ -143,7 +143,7 @@ public class WanderingGhost : NetworkComponent
 		PickNextWaypoint();
 		if (!(currentWaypoint._transform == null))
 		{
-			base.transform.position = currentWaypoint._transform.position;
+			transform.position = currentWaypoint._transform.position;
 			PickNextWaypoint();
 			needsStartSnap = false;
 		}
@@ -180,7 +180,7 @@ public class WanderingGhost : NetworkComponent
 			}
 			if (zoneBasedObject == null)
 			{
-				currentWaypoint = default(Waypoint);
+				currentWaypoint = default;
 				return;
 			}
 			if (zoneBasedObject != lastWaypointRegion || waypoints.Count == 0)
@@ -195,7 +195,7 @@ public class WanderingGhost : NetworkComponent
 		}
 		if (waypoints.Count == 0)
 		{
-			currentWaypoint = default(Waypoint);
+			currentWaypoint = default;
 			return;
 		}
 		int index = UnityEngine.Random.Range(0, waypoints.Count);
@@ -207,7 +207,7 @@ public class WanderingGhost : NetworkComponent
 	{
 		float deltaTime = Time.deltaTime;
 		Vector3 position = currentWaypoint._transform.position;
-		base.transform.GetPositionAndRotation(out var position2, out var rotation);
+		transform.GetPositionAndRotation(out var position2, out var rotation);
 		position2 = Vector3.MoveTowards(position2, position, patrolSpeed * deltaTime);
 		Vector3 forward = position - position2;
 		float sqrMagnitude = forward.sqrMagnitude;
@@ -215,13 +215,13 @@ public class WanderingGhost : NetworkComponent
 		{
 			rotation = Quaternion.RotateTowards(rotation, Quaternion.LookRotation(forward), 360f * deltaTime);
 		}
-		base.transform.SetPositionAndRotation(position2, rotation);
+		transform.SetPositionAndRotation(position2, rotation);
 		return sqrMagnitude < 0.040000003f;
 	}
 
 	private bool MaybeHideGhost()
 	{
-		return Physics.OverlapSphereNonAlloc(base.transform.position, sphereColliderRadius, hitColliders, PlayerLayerMask) > 0;
+		return Physics.OverlapSphereNonAlloc(transform.position, sphereColliderRadius, hitColliders, PlayerLayerMask) > 0;
 	}
 
 	private void ChangeState(GhostState newState)
@@ -299,7 +299,7 @@ public class WanderingGhost : NetworkComponent
 	private void HauntObjects()
 	{
 		Collider[] array = new Collider[20];
-		int num = Physics.OverlapSphereNonAlloc(base.transform.position, sphereColliderRadius, array);
+		int num = Physics.OverlapSphereNonAlloc(transform.position, sphereColliderRadius, array);
 		for (int i = 0; i < num; i++)
 		{
 			if (array[i].CompareTag("HauntedObject"))
@@ -328,9 +328,9 @@ public class WanderingGhost : NetworkComponent
 
 	private void ReadDataShared(GhostState state)
 	{
-		GhostState num = currentState;
+		GhostState ghostState = currentState;
 		currentState = state;
-		if (num != currentState)
+		if (ghostState != currentState)
 		{
 			ChangeState(currentState);
 		}
@@ -347,8 +347,8 @@ public class WanderingGhost : NetworkComponent
 
 	private void SpawnFlowerNearby()
 	{
-		Vector3 position = base.transform.position + Vector3.down * 0.25f;
-		if (Physics.Raycast(new Ray(base.transform.position + UnityEngine.Random.insideUnitCircle.x0y() * flowerSpawnRadius, Vector3.down), out var hitInfo, 3f, flowerGroundMask))
+		Vector3 position = transform.position + Vector3.down * 0.25f;
+		if (Physics.Raycast(new Ray(transform.position + UnityEngine.Random.insideUnitCircle.x0y() * flowerSpawnRadius, Vector3.down), out var hitInfo, 3f, flowerGroundMask))
 		{
 			position = hitInfo.point;
 		}

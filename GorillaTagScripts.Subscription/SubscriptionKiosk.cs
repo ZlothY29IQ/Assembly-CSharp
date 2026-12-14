@@ -625,8 +625,8 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 		{
 			return;
 		}
-		Vector3 rhs = VRRig.LocalRig.transform.position - base.transform.position;
-		bool flag = Vector3.Dot(base.transform.forward, rhs) > 0f && rhs.sqrMagnitude < videoViewableDist * videoViewableDist;
+		Vector3 rhs = VRRig.LocalRig.transform.position - transform.position;
+		bool flag = Vector3.Dot(transform.forward, rhs) > 0f && rhs.sqrMagnitude < videoViewableDist * videoViewableDist;
 		if (subsVideoPlayer.enabled != flag)
 		{
 			subsVideoPlayer.enabled = flag;
@@ -640,6 +640,6 @@ public class SubscriptionKiosk : MonoBehaviour, ITouchScreenStation, IGorillaSli
 	private void OnDrawGizmosSelected()
 	{
 		Gizmos.color = Color.magenta;
-		Gizmos.DrawWireSphere(base.transform.position, videoViewableDist);
+		Gizmos.DrawWireSphere(transform.position, videoViewableDist);
 	}
 }

@@ -45,7 +45,7 @@ public class SDFVoxelGenerator : VoxelGenerator
 			Vector3 size = Shape switch
 			{
 				Shape.Sphere => new Vector3(Radius * 2f, Radius * 2f, Radius * 2f), 
-				Shape.Cube => Size, 
+				Shape.Cube => (Vector3)Size, 
 				_ => Vector3.zero, 
 			};
 			return new Bounds(Position, size);
@@ -95,7 +95,7 @@ public class SDFVoxelGenerator : VoxelGenerator
 			float num5 = float.MaxValue;
 			float num6 = float.MaxValue;
 			byte material = fill;
-			SDFPrimitive sDFPrimitive = default(SDFPrimitive);
+			SDFPrimitive sDFPrimitive = default;
 			foreach (SDFPrimitive operation in operations)
 			{
 				float distance = GetDistance(operation, float5);
@@ -209,7 +209,7 @@ public class SDFVoxelGenerator : VoxelGenerator
 			octaves = Octaves,
 			persistence = Persistence
 		}, chunk.VoxelCount, 64);
-		Action onComplete = delegate
+		Action onComplete = () =>
 		{
 			chunk.IsDataGenerated = true;
 			chunk.IsMeshGenerated = false;
@@ -248,7 +248,7 @@ public class SDFVoxelGenerator : VoxelGenerator
 	{
 		if (Primitives.Length < 1)
 		{
-			return default(UnityEngine.BoundsInt);
+			return default;
 		}
 		Bounds bounds = Primitives[0].GetBounds();
 		SDFPrimitive[] primitives = Primitives;

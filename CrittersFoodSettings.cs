@@ -18,13 +18,13 @@ public class CrittersFoodSettings : CrittersActorSettings
 	public override void UpdateActorSettings()
 	{
 		base.UpdateActorSettings();
-		CrittersFood obj = (CrittersFood)parentActor;
-		obj.maxFood = _maxFood;
-		obj.currentFood = _currentFood;
-		obj.startingSize = _startingSize;
-		obj.currentSize = _currentSize;
-		obj.food = _food;
-		obj.disableWhenEmpty = _disableWhenEmpty;
-		obj.SpawnData(_maxFood, _currentFood, _startingSize);
+		CrittersFood crittersFood = (CrittersFood)parentActor;
+		crittersFood.maxFood = _maxFood;
+		crittersFood.currentFood = _currentFood;
+		crittersFood.startingSize = _startingSize;
+		crittersFood.currentSize = _currentSize;
+		crittersFood.food = _food;
+		crittersFood.disableWhenEmpty = _disableWhenEmpty;
+		crittersFood.SpawnData(_maxFood, _currentFood, _startingSize);
 	}
 }

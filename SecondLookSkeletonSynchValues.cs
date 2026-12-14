@@ -34,7 +34,7 @@ public class SecondLookSkeletonSynchValues : NetworkComponent
 
 	protected override void WriteDataPUN(PhotonStream stream, PhotonMessageInfo info)
 	{
-		if (base.IsMine || info.Sender.IsMasterClient)
+		if (IsMine || info.Sender.IsMasterClient)
 		{
 			stream.SendNext(mySkeleton.currentState);
 			stream.SendNext(mySkeleton.spookyGhost.transform.position);
@@ -47,7 +47,7 @@ public class SecondLookSkeletonSynchValues : NetworkComponent
 
 	protected override void ReadDataPUN(PhotonStream stream, PhotonMessageInfo info)
 	{
-		if (base.IsMine || info.Sender.IsMasterClient)
+		if (IsMine || info.Sender.IsMasterClient)
 		{
 			currentState = (SecondLookSkeleton.GhostState)stream.ReceiveNext();
 			position.SetValueSafe((Vector3)stream.ReceiveNext());
@@ -66,7 +66,7 @@ public class SecondLookSkeletonSynchValues : NetworkComponent
 	public void RemoteActivateGhost(PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "RemoteActivateGhost");
-		if (base.IsMine)
+		if (IsMine)
 		{
 			mySkeleton.RemoteActivateGhost();
 		}
@@ -87,7 +87,7 @@ public class SecondLookSkeletonSynchValues : NetworkComponent
 	public void RemotePlayerCaught(PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "RemotePlayerCaught");
-		if (base.IsMine)
+		if (IsMine)
 		{
 			NetPlayer player = NetworkSystem.Instance.GetPlayer(info.Sender);
 			if (mySkeleton.currentState == SecondLookSkeleton.GhostState.Chasing)

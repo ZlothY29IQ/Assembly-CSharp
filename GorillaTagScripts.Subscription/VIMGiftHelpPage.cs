@@ -51,7 +51,7 @@ public class VIMGiftHelpPage : MonoBehaviour
 	{
 		_mainPage.SetActive(!show);
 		_helpPage.SetActive(show);
-		this.PageChanged?.Invoke(show);
+		PageChanged?.Invoke(show);
 	}
 
 	private void OnInfoPressed(SITouchscreenButton.SITouchscreenButtonType buttonType, int data, int actorNr)

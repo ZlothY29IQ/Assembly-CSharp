@@ -53,7 +53,7 @@ public class Firework : MonoBehaviour
 			return;
 		}
 		Firework[] fireworks = _controller.fireworks;
-		if (!fireworks.Contains(this))
+		if (!Enumerable.Contains(fireworks, this))
 		{
 			fireworks = (from x in fireworks.Concat(new Firework[1] { this })
 				where x != null

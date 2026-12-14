@@ -165,7 +165,7 @@ public class GeodeAtm : MonoBehaviour
 		{
 			steamOrderId = callBackResponse.m_ulOrderID.ToString();
 		}
-		MothershipClientApiUnity.FinalizeSteamPurchase(callBackResponse.m_ulOrderID.ToString(), delegate
+		MothershipClientApiUnity.FinalizeSteamPurchase(callBackResponse.m_ulOrderID.ToString(), (FinalizeSteamPurchaseResponse Response) =>
 		{
 			ProcessingGeodePurchase = false;
 			fetchedGeodes = false;
@@ -175,7 +175,7 @@ public class GeodeAtm : MonoBehaviour
 			{
 				OnGeodePurchaseComplete.Invoke();
 			}
-		}, delegate(MothershipError Error, int Status)
+		}, (MothershipError Error, int Status) =>
 		{
 			ProcessingGeodePurchase = false;
 			fetchedGeodes = false;
@@ -198,7 +198,7 @@ public class GeodeAtm : MonoBehaviour
 			RefreshGeodeBalance();
 			return;
 		}
-		MothershipClientApiUnity.RefreshMetaIAP(delegate
+		MothershipClientApiUnity.RefreshMetaIAP((MothershipRefreshIAPResponse Result) =>
 		{
 			fetchedGeodes = false;
 			RefreshGeodeBalance();
@@ -206,7 +206,7 @@ public class GeodeAtm : MonoBehaviour
 			{
 				OnGeodePurchaseComplete.Invoke();
 			}
-		}, delegate(MothershipError Error, int StatusCode)
+		}, (MothershipError Error, int StatusCode) =>
 		{
 			fetchedGeodes = false;
 			RefreshGeodeBalance();
@@ -241,10 +241,10 @@ public class GeodeAtm : MonoBehaviour
 			displayIndex = MothershipLargeSteamGeodeOfferDisplayIndexLive;
 			break;
 		}
-		MothershipClientApiUnity.InitSteamPurchase(mothershipGeodeOfferDisplayIdLive, offerId, displayIndex, delegate(InitSteamPurchaseResponse Response)
+		MothershipClientApiUnity.InitSteamPurchase(mothershipGeodeOfferDisplayIdLive, offerId, displayIndex, (InitSteamPurchaseResponse Response) =>
 		{
 			steamOrderId = Response.SteamOrderId;
-		}, delegate(MothershipError Error, int StatusCode)
+		}, (MothershipError Error, int StatusCode) =>
 		{
 			UpdateStatusText(GetLocalizedText("GEODE_ATM_PURCHASE_ERROR", "Something went wrong trying to purchase Geodes: {errorCode} Trace ID: {traceId} Session ID: {sessionId}").Replace("{errorCode}", Error.MothershipErrorCode ?? "").Replace("{traceId}", Error.TraceId ?? "").Replace("{sessionId}", MothershipClientApiUnity.SessionId ?? ""));
 			Debug.Log("Something went wrong trying to purchase Geodes on Stea, " + Error.Message + " " + Error.MothershipErrorCode + " Trace ID: " + Error.TraceId + " Session ID: " + MothershipClientApiUnity.SessionId);
@@ -285,7 +285,7 @@ public class GeodeAtm : MonoBehaviour
 			UpdateStatusText("");
 			return;
 		}
-		MothershipClientApiUnity.GetUserInventory(delegate(MothershipGetInventoryResponse Result)
+		MothershipClientApiUnity.GetUserInventory((MothershipGetInventoryResponse Result) =>
 		{
 			geodes = 0;
 			fetchedGeodes = true;
@@ -300,7 +300,7 @@ public class GeodeAtm : MonoBehaviour
 				}
 			}
 			UpdateStatusText("");
-		}, delegate(MothershipError Error, int StatusCode)
+		}, (MothershipError Error, int StatusCode) =>
 		{
 			fetchedGeodes = false;
 			UpdateStatusText(GetLocalizedText("GEODE_ATM_BALANCE_ERROR", "Something went wrong getting current Geodes balance: {errorCode} Trace ID: {traceId} Session ID: {sessionId}").Replace("{errorCode}", Error.MothershipErrorCode ?? "").Replace("{traceId}", Error.TraceId ?? "").Replace("{sessionId}", MothershipClientApiUnity.SessionId ?? ""));

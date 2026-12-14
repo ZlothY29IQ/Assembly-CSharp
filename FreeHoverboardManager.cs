@@ -71,7 +71,7 @@ public class FreeHoverboardManager : NetworkSceneObject
 	{
 		if (!perPlayerData.TryGetValue(actorNumber, out var value))
 		{
-			value = default(DataPerPlayer);
+			value = default;
 			value.Init(actorNumber, freeBoardPool);
 			perPlayerData.Add(actorNumber, value);
 		}
@@ -100,8 +100,7 @@ public class FreeHoverboardManager : NetworkSceneObject
 		{
 			return null;
 		}
-		RigContainer playerRig;
-		VRRig vRRig = (VRRigCache.Instance.TryGetVrrig(skinActorNumber, out playerRig) ? playerRig.Rig : null);
+		VRRig vRRig = (VRRigCache.Instance.TryGetVrrig(skinActorNumber, out var playerRig) ? playerRig.Rig : null);
 		string text = ((vRRig != null) ? vRRig.mergedSet : null)?.items[32].displayName;
 		if (!string.IsNullOrEmpty(text) && !(text == "NOTHING"))
 		{

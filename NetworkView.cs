@@ -121,7 +121,7 @@ public class NetworkView : MonoBehaviour, IPunOwnershipCallbacks
 	{
 		if (_sceneObject)
 		{
-			NetworkSystem.Instance.RegisterSceneNetworkItem(base.gameObject);
+			NetworkSystem.Instance.RegisterSceneNetworkItem(gameObject);
 		}
 	}
 

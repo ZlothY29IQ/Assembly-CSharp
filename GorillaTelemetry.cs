@@ -776,9 +776,9 @@ public static class GorillaTelemetry
 				env_id = MothershipClientApiUnity.EnvironmentId,
 				events = new AnalyticsRequestVector(GetEventListForArrayMothership(array, i))
 			};
-			MothershipClientApiUnity.WriteEvents(MothershipClientContext.MothershipId, req, delegate
+			MothershipClientApiUnity.WriteEvents(MothershipClientContext.MothershipId, req, (MothershipWriteEventsResponse resp) =>
 			{
-			}, delegate
+			}, (MothershipError err, int num) =>
 			{
 			});
 		}
@@ -895,14 +895,14 @@ public static class GorillaTelemetry
 			string name2 = zone.zoneId.GetName();
 			string name3 = zone.subZoneId.GetName();
 			bool sessionIsPrivate = NetworkSystem.Instance.SessionIsPrivate;
-			bool num = zone.zoneId == GTZone.customMaps;
-			Dictionary<string, object> dictionary = (num ? gCustomMapZoneEventArgs : gZoneEventArgs);
+			bool flag = zone.zoneId == GTZone.customMaps;
+			Dictionary<string, object> dictionary = (flag ? gCustomMapZoneEventArgs : gZoneEventArgs);
 			dictionary["User"] = value;
 			dictionary["EventType"] = name;
 			dictionary["ZoneId"] = name2;
 			dictionary["SubZoneId"] = name3;
 			dictionary["IsPrivateRoom"] = sessionIsPrivate;
-			if (num)
+			if (flag)
 			{
 				dictionary["MapId"] = CustomMapTelemetry.CurrentMapIdString;
 				dictionary["MapSource"] = CustomMapTelemetry.CurrentMapSourceString;
@@ -958,7 +958,7 @@ public static class GorillaTelemetry
 	{
 		gSingleItemParam[0] = item;
 		PostShopEvent(playerRig, shopEvent, gSingleItemParam);
-		gSingleItemParam[0] = default(CosmeticsController.CosmeticItem);
+		gSingleItemParam[0] = default;
 	}
 
 	private static string[] FetchItemArgs(IList<CosmeticsController.CosmeticItem> items)
@@ -1006,7 +1006,7 @@ public static class GorillaTelemetry
 	{
 		gSingleItemBuilderParam[0] = item;
 		PostBuilderKioskEvent(playerRig, shopEvent, gSingleItemBuilderParam);
-		gSingleItemBuilderParam[0] = default(BuilderSetManager.BuilderSetStoreItem);
+		gSingleItemBuilderParam[0] = default;
 	}
 
 	private static string[] BuilderItemsToStrings(IList<BuilderSetManager.BuilderSetStoreItem> items)

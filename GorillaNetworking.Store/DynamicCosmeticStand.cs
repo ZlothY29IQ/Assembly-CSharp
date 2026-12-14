@@ -294,8 +294,7 @@ public class DynamicCosmeticStand : MonoBehaviour, iFlagForBaking
 		if (text == null)
 		{
 			AddToCartButton.gameObject.SetActive(value: false);
-			CosmeticsController.CosmeticItem value;
-			string text3 = ((text2 != null && instance.allCosmeticsDict.TryGetValue(text2, out value)) ? value.overrideDisplayName : text2);
+			string text3 = ((text2 != null && instance.allCosmeticsDict.TryGetValue(text2, out var value)) ? value.overrideDisplayName : text2);
 			if (slotPriceTextTMP != null)
 			{
 				slotPriceTextTMP.text = "REQUIRES\n" + text3;
@@ -454,7 +453,7 @@ public class DynamicCosmeticStand : MonoBehaviour, iFlagForBaking
 
 	public void CopyChildsName()
 	{
-		DynamicCosmeticStand[] componentsInChildren = base.gameObject.GetComponentsInChildren<DynamicCosmeticStand>(includeInactive: true);
+		DynamicCosmeticStand[] componentsInChildren = gameObject.GetComponentsInChildren<DynamicCosmeticStand>(includeInactive: true);
 		foreach (DynamicCosmeticStand dynamicCosmeticStand in componentsInChildren)
 		{
 			if (dynamicCosmeticStand != this)

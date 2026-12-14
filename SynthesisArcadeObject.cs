@@ -94,7 +94,7 @@ public class SynthesisArcadeObject : MonoBehaviour
 		List<SynthesisUdpCommand> list = commandDefinitions.FindAll((SynthesisUdpCommand el) => el.commandName == interactionname);
 		if (list.Count > 0)
 		{
-			list.ForEach(delegate(SynthesisUdpCommand cmd)
+			list.ForEach((SynthesisUdpCommand cmd) =>
 			{
 				cmd.extraArgs = ((args != null) ? args : "");
 				udpQueue.Enqueue(cmd);
@@ -242,7 +242,7 @@ public class SynthesisArcadeObject : MonoBehaviour
 	{
 		if (_instance != null && _instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		else
 		{
@@ -255,7 +255,7 @@ public class SynthesisArcadeObject : MonoBehaviour
 		{
 			Debug.Log("[" + TAG + "] DLL FILE HASH - " + filehash(Application.dataPath + "/SynthesisVR/SDK/arcade_success.dll"));
 		}
-		else if (!File.Exists(text) && flag && type != null)
+		else if ((!File.Exists(text) & flag) && type != null)
 		{
 			Debug.Log("[" + TAG + "] This is an IL2CPP build");
 		}
@@ -301,7 +301,7 @@ public class SynthesisArcadeObject : MonoBehaviour
 						EventReceiver = new UnityEvent<string>(),
 						extraArgs = ""
 					};
-					item.EventReceiver.AddListener(delegate(string json)
+					item.EventReceiver.AddListener((string json) =>
 					{
 						if (string.IsNullOrWhiteSpace(json))
 						{

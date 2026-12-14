@@ -259,7 +259,7 @@ public class MonkeyeAI : MonoBehaviour
 			break;
 		case MonkeyeAI_ReplState.EStates.Chasing:
 		{
-			if (!lockedOn && ClosestPlayer(base.transform.position, out var outRig) && outRig != targetRig)
+			if (!lockedOn && ClosestPlayer(transform.position, out var outRig) && outRig != targetRig)
 			{
 				SetTargetPlayer(outRig);
 			}
@@ -279,7 +279,7 @@ public class MonkeyeAI : MonoBehaviour
 			break;
 		}
 		calculatingPath = true;
-		seeker.StartPath(base.transform.position, targetPosition, OnPathComplete);
+		seeker.StartPath(transform.position, targetPosition, OnPathComplete);
 	}
 
 	private void Awake()
@@ -316,7 +316,7 @@ public class MonkeyeAI : MonoBehaviour
 
 	private void Start()
 	{
-		NetworkSystem.Instance.RegisterSceneNetworkItem(base.gameObject);
+		NetworkSystem.Instance.RegisterSceneNetworkItem(gameObject);
 	}
 
 	private void OnPathComplete(Path path_)
@@ -325,8 +325,8 @@ public class MonkeyeAI : MonoBehaviour
 		currentWaypoint = 0;
 		if (path.vectorPath.Count < 1)
 		{
-			base.transform.position = sleepPt.position;
-			base.transform.rotation = sleepPt.rotation;
+			transform.position = sleepPt.position;
+			transform.rotation = sleepPt.rotation;
 			path = null;
 		}
 		calculatingPath = false;
@@ -342,7 +342,7 @@ public class MonkeyeAI : MonoBehaviour
 				return;
 			}
 		}
-		float num = Distance2D(base.transform.position, path.vectorPath[currentWaypoint]);
+		float num = Distance2D(transform.position, path.vectorPath[currentWaypoint]);
 		if (num < 0.01f)
 		{
 			if (currentWaypoint + 1 == path.vectorPath.Count)
@@ -354,20 +354,20 @@ public class MonkeyeAI : MonoBehaviour
 		}
 		bool flag = animController.GetCurrentAnimatorStateInfo(0).IsName("Move");
 		float num2 = (flag ? (speed * deltaTime) : 0f);
-		while (currentWaypoint + 1 < path.vectorPath.Count && Distance2D(base.transform.position, path.vectorPath[currentWaypoint]) <= num2)
+		while (currentWaypoint + 1 < path.vectorPath.Count && Distance2D(transform.position, path.vectorPath[currentWaypoint]) <= num2)
 		{
 			currentWaypoint++;
 		}
-		num = Distance2D(base.transform.position, path.vectorPath[currentWaypoint]);
-		Vector3 vector = path.vectorPath[currentWaypoint] - base.transform.position;
+		num = Distance2D(transform.position, path.vectorPath[currentWaypoint]);
+		Vector3 vector = path.vectorPath[currentWaypoint] - transform.position;
 		vector.y = 0f;
 		vector.Normalize();
 		if (flag)
 		{
-			base.transform.position += vector * Mathf.Min(num2, num);
+			transform.position += vector * Mathf.Min(num2, num);
 		}
-		Mathf.Clamp01(Vector3.Dot(base.transform.forward, vector) / (MathF.PI / 2f));
-		if (Mathf.Sign(Vector3.Cross(base.transform.forward, vector).y) > 0f)
+		Mathf.Clamp01(Vector3.Dot(transform.forward, vector) / (MathF.PI / 2f));
+		if (Mathf.Sign(Vector3.Cross(transform.forward, vector).y) > 0f)
 		{
 			animController.SetLayerWeight(layerRight, 0f);
 		}
@@ -378,8 +378,8 @@ public class MonkeyeAI : MonoBehaviour
 		animController.SetLayerWeight(layerForward, 0f);
 		if (vector != Vector3.zero)
 		{
-			Vector3 forward = Vector3.RotateTowards(base.transform.forward, vector, rotationSpeed * deltaTime, 0f);
-			base.transform.rotation = Quaternion.LookRotation(forward);
+			Vector3 forward = Vector3.RotateTowards(transform.forward, vector, rotationSpeed * deltaTime, 0f);
+			transform.rotation = Quaternion.LookRotation(forward);
 		}
 	}
 
@@ -390,10 +390,10 @@ public class MonkeyeAI : MonoBehaviour
 			playerDist = float.PositiveInfinity;
 			return false;
 		}
-		playerDist = Distance2D(rig.transform.position, base.transform.position);
+		playerDist = Distance2D(rig.transform.position, transform.position);
 		if (playerDist < dist)
 		{
-			return Physics.RaycastNonAlloc(new Ray(base.transform.position, rig.transform.position - base.transform.position), rayResults, playerDist, layerMask) <= 0;
+			return Physics.RaycastNonAlloc(new Ray(transform.position, rig.transform.position - transform.position), rayResults, playerDist, layerMask) <= 0;
 		}
 		return false;
 	}
@@ -499,7 +499,7 @@ public class MonkeyeAI : MonoBehaviour
 		{
 			SetState(MonkeyeAI_ReplState.EStates.Patrolling);
 		}
-		else if (Distance2D(base.transform.position, targetRig.transform.position) < attackDistance)
+		else if (Distance2D(transform.position, targetRig.transform.position) < attackDistance)
 		{
 			SetState(MonkeyeAI_ReplState.EStates.BeginAttack);
 		}
@@ -515,7 +515,7 @@ public class MonkeyeAI : MonoBehaviour
 		{
 			SetState(MonkeyeAI_ReplState.EStates.Chasing);
 		}
-		else if (Distance2D(base.transform.position, sleepPt.position) < 0.01f)
+		else if (Distance2D(transform.position, sleepPt.position) < 0.01f)
 		{
 			SetState(MonkeyeAI_ReplState.EStates.Sleeping);
 		}
@@ -602,7 +602,7 @@ public class MonkeyeAI : MonoBehaviour
 		replState.floorEnabled = true;
 		replState.timer = 0f;
 		replState.userId = "";
-		replState.attackPos = base.transform.position;
+		replState.attackPos = transform.position;
 		replState.portalEnabled = false;
 		replState.freezePlayer = false;
 		replState.alpha = 0f;
@@ -727,7 +727,7 @@ public class MonkeyeAI : MonoBehaviour
 			setEyeColor(monkEyeEyeColorAttacking);
 			if (replState.IsMine)
 			{
-				replState.attackPos = ((targetRig != null) ? targetRig.transform.position : base.transform.position);
+				replState.attackPos = ((targetRig != null) ? targetRig.transform.position : transform.position);
 				replState.timer = beginAttackTime;
 			}
 			break;
@@ -837,7 +837,7 @@ public class MonkeyeAI : MonoBehaviour
 			{
 				if (!(containedRig == null))
 				{
-					float num2 = Vector3.Distance(base.transform.position, containedRig.transform.position);
+					float num2 = Vector3.Distance(transform.position, containedRig.transform.position);
 					if (num2 < num)
 					{
 						netPlayer = containedRig.creator;
@@ -887,8 +887,8 @@ public class MonkeyeAI : MonoBehaviour
 		if (path != null)
 		{
 			FollowPath();
-			velocity = base.transform.position - prevPosition;
-			prevPosition = base.transform.position;
+			velocity = transform.position - prevPosition;
+			prevPosition = transform.position;
 		}
 	}
 
@@ -902,7 +902,7 @@ public class MonkeyeAI : MonoBehaviour
 			}
 			foreach (MonkeyeAI monkeyeAi in playerCollection.monkeyeAis)
 			{
-				if (monkeyeAi == null || monkeyeAi == this || !(Vector3.Distance(base.transform.position, monkeyeAi.transform.position) < overlapRadius) || !((double)Vector3.Dot(base.transform.forward, monkeyeAi.transform.forward) > 0.2))
+				if (monkeyeAi == null || monkeyeAi == this || !(Vector3.Distance(transform.position, monkeyeAi.transform.position) < overlapRadius) || !((double)Vector3.Dot(transform.forward, monkeyeAi.transform.forward) > 0.2))
 				{
 					continue;
 				}

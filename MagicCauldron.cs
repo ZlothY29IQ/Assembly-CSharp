@@ -180,7 +180,7 @@ public class MagicCauldron : NetworkComponent
 	private void ChangeState(CauldronState state)
 	{
 		currentState = state;
-		if (base.IsMine)
+		if (IsMine)
 		{
 			currentStateElapsedTime = 0f;
 		}
@@ -192,7 +192,7 @@ public class MagicCauldron : NetworkComponent
 				item.gameObject.SetActive(flag);
 			}
 		}
-		if (currentState == CauldronState.summoned && Vector3.Distance(GTPlayer.Instance.transform.position, base.transform.position) < levitationRadius)
+		if (currentState == CauldronState.summoned && Vector3.Distance(GTPlayer.Instance.transform.position, transform.position) < levitationRadius)
 		{
 			StartCoroutine(LevitationSpellCoroutine());
 		}
@@ -237,7 +237,7 @@ public class MagicCauldron : NetworkComponent
 
 	private void UpdateState()
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}
@@ -448,12 +448,12 @@ public class MagicCauldron : NetworkComponent
 
 	private void ReadDataShared(float stateElapsedTime, int recipeIndex, CauldronState state, int ingredientIndex)
 	{
-		CauldronState num = currentState;
+		CauldronState cauldronState = currentState;
 		currentStateElapsedTime = stateElapsedTime;
 		currentRecipeIndex = recipeIndex;
 		currentState = state;
 		this.ingredientIndex = ingredientIndex;
-		if (num != currentState)
+		if (cauldronState != currentState)
 		{
 			ChangeState(currentState);
 		}

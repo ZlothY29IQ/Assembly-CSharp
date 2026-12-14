@@ -208,10 +208,10 @@ public class VIMGiftWatch : MonoBehaviour
 			_steamPurchaseAuthorized = Callback<MicroTxnAuthorizationResponse_t>.Create(OnSteamPurchaseAuthorized);
 		}
 		processingGiftPurchase = true;
-		if (!MothershipClientApiUnity.InitSteamPurchase(_steamOfferDisplayIdLive, steamOffer.offerIdLive, steamOffer.displayIndexLive, delegate(InitSteamPurchaseResponse response)
+		if (!MothershipClientApiUnity.InitSteamPurchase(_steamOfferDisplayIdLive, steamOffer.offerIdLive, steamOffer.displayIndexLive, (InitSteamPurchaseResponse response) =>
 		{
 			Debug.Log("VIMGiftWatch: Steam gift purchase started, order " + response.SteamOrderId);
-		}, delegate(MothershipError error, int _)
+		}, (MothershipError error, int _) =>
 		{
 			Debug.LogError("VIMGiftWatch: Couldn't start the Steam gift purchase: " + error.Message + " " + error.MothershipErrorCode + " Trace ID: " + error.TraceId);
 			EndPurchase();
@@ -261,10 +261,10 @@ public class VIMGiftWatch : MonoBehaviour
 			Debug.Log($"VIMGiftWatch: Meta gift purchase didn't go through. Error Code: {error?.Code}, Message: {error?.Message}");
 			EndPurchase();
 		}
-		else if (!MothershipClientApiUnity.RefreshMetaIAP(delegate
+		else if (!MothershipClientApiUnity.RefreshMetaIAP((MothershipRefreshIAPResponse _) =>
 		{
 			OnPurchaseFinalized();
-		}, delegate(MothershipError mothershipError, int _)
+		}, (MothershipError mothershipError, int _) =>
 		{
 			Debug.LogError("VIMGiftWatch: Couldn't refresh Meta purchases with Mothership: " + mothershipError.Message + " " + mothershipError.MothershipErrorCode + " Trace ID: " + mothershipError.TraceId);
 			EndPurchase();
@@ -284,10 +284,10 @@ public class VIMGiftWatch : MonoBehaviour
 				Debug.Log("VIMGiftWatch: The Steam gift purchase was cancelled");
 				EndPurchase();
 			}
-			else if (!MothershipClientApiUnity.FinalizeSteamPurchase(response.m_ulOrderID.ToString(), delegate
+			else if (!MothershipClientApiUnity.FinalizeSteamPurchase(response.m_ulOrderID.ToString(), (FinalizeSteamPurchaseResponse _) =>
 			{
 				OnPurchaseFinalized();
-			}, delegate(MothershipError error, int _)
+			}, (MothershipError error, int _) =>
 			{
 				Debug.LogError("VIMGiftWatch: Couldn't finalize the Steam gift purchase. Trace ID: " + error.TraceId + ", Error Code: " + error.MothershipErrorCode);
 				EndPurchase();

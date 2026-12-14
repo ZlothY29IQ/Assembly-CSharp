@@ -6,16 +6,16 @@ public class WhoDisabledMe : MonoBehaviour
 
 	private void OnDisable()
 	{
-		if (!base.gameObject.activeSelf)
+		if (!gameObject.activeSelf)
 		{
-			Debug.Log("[WhoDisabledMe] " + base.name + " disabled directly", this);
+			Debug.Log("[WhoDisabledMe] " + name + " disabled directly", this);
 			return;
 		}
-		Transform parent = base.transform.parent;
+		Transform parent = transform.parent;
 		while (parent != null && parent.gameObject.activeSelf)
 		{
 			parent = parent.parent;
 		}
-		Debug.Log("[WhoDisabledMe] " + base.name + " disabled via ancestor '" + (parent ? parent.name : "?") + "'", this);
+		Debug.Log("[WhoDisabledMe] " + name + " disabled via ancestor '" + (parent ? parent.name : "?") + "'", this);
 	}
 }

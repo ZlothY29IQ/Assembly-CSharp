@@ -9,6 +9,7 @@ using Modio.API;
 using Modio.Errors;
 using Modio.Mods;
 using Modio.Users;
+using PlayFab;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -393,7 +394,7 @@ public class CustomMapsListScreen : CustomMapsTerminalScreen
 		switch (buttonPressed)
 		{
 		case CustomMapKeyboardBinding.option3:
-			ModIOManager.RefreshUserProfile(delegate(bool result)
+			ModIOManager.RefreshUserProfile((bool result) =>
 			{
 				if (result)
 				{
@@ -640,7 +641,7 @@ public class CustomMapsListScreen : CustomMapsTerminalScreen
 		if (!loadingFeaturedMods && featuredMods.Count <= 0)
 		{
 			loadingFeaturedMods = true;
-			PlayFabTitleDataCache.Instance.GetTitleData(featuredModsPlayFabKey, OnGetFeaturedModsTitleData, delegate
+			PlayFabTitleDataCache.Instance.GetTitleData(featuredModsPlayFabKey, OnGetFeaturedModsTitleData, (PlayFabError error) =>
 			{
 				loadingFeaturedMods = false;
 				RefreshScreenState();
@@ -1010,7 +1011,15 @@ public class CustomMapsListScreen : CustomMapsTerminalScreen
 
 	private void RefreshScreenForAvailableMods()
 	{
-		string text = (sortByPlayerCount ? mostPlayersSortString : ((sortType == SortModsBy.DateSubmitted) ? "NEWEST" : sortType.ToString().ToUpper()));
+		string text;
+		if (sortByPlayerCount)
+		{
+			text = mostPlayersSortString;
+		}
+		else
+		{
+			text = ((sortType == SortModsBy.DateSubmitted) ? "NEWEST" : sortType.ToString().ToUpper());
+		}
 		sortByButton.SetActive(value: true);
 		sortTypeText.gameObject.SetActive(value: true);
 		sortTypeText.text = text;

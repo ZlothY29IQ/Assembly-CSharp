@@ -56,8 +56,8 @@ public class GorillaStatusToThermalTemperatureMono : MonoBehaviour, ISpawnable
 		{
 			if (m_thermalSourceVolume == null)
 			{
-				GTDev.LogError("[GorillaStatusToThermalTemperatureMono]  ERROR!!!  Disabling because thermal source is not assigned. Path=" + base.transform.GetPathQ(), this);
-				base.enabled = false;
+				GTDev.LogError("[GorillaStatusToThermalTemperatureMono]  ERROR!!!  Disabling because thermal source is not assigned. Path=" + transform.GetPathQ(), this);
+				enabled = false;
 			}
 			else
 			{
@@ -86,7 +86,7 @@ public class GorillaStatusToThermalTemperatureMono : MonoBehaviour, ISpawnable
 		if (!(m_thermalSourceVolume == null))
 		{
 			m_thermalSourceVolume.bodyHeatRig = newRig;
-			if (base.isActiveAndEnabled)
+			if (isActiveAndEnabled)
 			{
 				Subscribe();
 			}
@@ -130,8 +130,7 @@ public class GorillaStatusToThermalTemperatureMono : MonoBehaviour, ISpawnable
 		{
 			return;
 		}
-		Material[] materialsToChangeTo = m_rig.materialsToChangeTo;
-		int num = ((materialsToChangeTo != null) ? materialsToChangeTo.Length : 0);
+		int num = m_rig.materialsToChangeTo?.Length ?? 0;
 		float[] array = new float[num];
 		for (int i = 0; i < array.Length; i++)
 		{

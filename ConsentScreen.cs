@@ -128,11 +128,11 @@ public class ConsentScreen : MonoBehaviour
 			popupRoot = null;
 			return;
 		}
-		yesButton.HoldComplete += delegate
+		yesButton.HoldComplete += () =>
 		{
 			OnChoice(consented: true);
 		};
-		noButton.HoldComplete += delegate
+		noButton.HoldComplete += () =>
 		{
 			OnChoice(consented: false);
 		};
@@ -152,7 +152,7 @@ public class ConsentScreen : MonoBehaviour
 		if (_activeReference == null || _activeReference.popupRoot == null)
 		{
 			Debug.LogError("[ConsentScreen] No active consent screen instance; denying consent by default");
-			OnConsentChosen?.Invoke(arg1: false, delegate
+			OnConsentChosen?.Invoke(arg1: false, (string _) =>
 			{
 			});
 		}

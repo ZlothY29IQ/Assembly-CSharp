@@ -52,7 +52,7 @@ public class BoardSkinVisual
 			{
 				Addressables.Release(handle);
 			}
-			this = default(TransferableSkin);
+			this = default;
 		}
 	}
 
@@ -144,7 +144,7 @@ public class BoardSkinVisual
 			int requestedVersion = skinLoadVersion;
 			GTAssetRef<GameObject> prefabAssetRef = cosmeticSO.info.functionalParts[0].prefabAssetRef;
 			skinLoadHandle = Addressables.LoadAssetAsync<GameObject>(prefabAssetRef);
-			skinLoadHandle.Completed += delegate(AsyncOperationHandle<GameObject> handle)
+			skinLoadHandle.Completed += (AsyncOperationHandle<GameObject> handle) =>
 			{
 				OnSkinPrefabLoaded(handle, requestedVersion);
 			};
@@ -163,7 +163,7 @@ public class BoardSkinVisual
 			{
 				Addressables.Release(handle);
 			}
-			skinLoadHandle = default(AsyncOperationHandle<GameObject>);
+			skinLoadHandle = default;
 			requestedSkinDisplayName = null;
 		}
 		else
@@ -206,7 +206,7 @@ public class BoardSkinVisual
 	{
 		if (activeSkinInstance == null)
 		{
-			skin = default(TransferableSkin);
+			skin = default;
 			return false;
 		}
 		skin = new TransferableSkin
@@ -218,7 +218,7 @@ public class BoardSkinVisual
 		};
 		activeSkinInstance = null;
 		activeCosmetic = null;
-		skinLoadHandle = default(AsyncOperationHandle<GameObject>);
+		skinLoadHandle = default;
 		DestroyActiveSkin();
 		return true;
 	}
@@ -263,7 +263,7 @@ public class BoardSkinVisual
 			return false;
 		}
 		TransferableSkin skin = pendingSkin;
-		pendingSkin = default(TransferableSkin);
+		pendingSkin = default;
 		AttachSkin(WithInstance(skin));
 		return true;
 	}
@@ -291,7 +291,7 @@ public class BoardSkinVisual
 		if (skinLoadHandle.IsValid())
 		{
 			Addressables.Release(skinLoadHandle);
-			skinLoadHandle = default(AsyncOperationHandle<GameObject>);
+			skinLoadHandle = default;
 		}
 		if (activeSkinInstance != null)
 		{

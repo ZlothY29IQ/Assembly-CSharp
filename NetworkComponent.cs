@@ -4,13 +4,13 @@ using Photon.Realtime;
 
 public abstract class NetworkComponent : NetworkView, IPunObservable, IOnPhotonViewOwnerChange, IPhotonViewCallback, IInRoomCallbacks, IPunInstantiateMagicCallback
 {
-	public bool IsLocallyOwned => base.IsMine;
+	public bool IsLocallyOwned => IsMine;
 
-	public bool ShouldWriteObjectData => NetworkSystem.Instance.ShouldWriteObjectData(base.gameObject);
+	public bool ShouldWriteObjectData => NetworkSystem.Instance.ShouldWriteObjectData(gameObject);
 
-	public bool ShouldUpdateobject => NetworkSystem.Instance.ShouldUpdateObject(base.gameObject);
+	public bool ShouldUpdateobject => NetworkSystem.Instance.ShouldUpdateObject(gameObject);
 
-	public int OwnerID => NetworkSystem.Instance.GetOwningPlayerID(base.gameObject);
+	public int OwnerID => NetworkSystem.Instance.GetOwningPlayerID(gameObject);
 
 	internal virtual void OnEnable()
 	{

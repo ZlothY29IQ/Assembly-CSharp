@@ -94,10 +94,10 @@ public class FreeCosmeticKiosk : MonoBehaviourPun
 	{
 		if (player.IsLocal && !HasBeenClaimed && VimRequirementMet && !(GorillaServer.Instance == null))
 		{
-			GorillaServer.Instance.ClaimItem(_playfabId, delegate(GorillaServer.ClaimItemResponse response)
+			GorillaServer.Instance.ClaimItem(_playfabId, (GorillaServer.ClaimItemResponse response) =>
 			{
 				OnSuccessfulRedeem(response, player);
-			}, delegate(string error)
+			}, (string error) =>
 			{
 				Debug.LogError(error.ToString());
 			});
@@ -138,7 +138,17 @@ public class FreeCosmeticKiosk : MonoBehaviourPun
 		{
 			_vimLogo.SetActive(_vimRequired);
 		}
-		_claimLabel.text = ((HasBeenClaimed || cosmeticGranted) ? _alreadyClaimedText : (VimRequirementMet ? _toBeClaimedText : _unclaimableText));
+		TMP_Text claimLabel = _claimLabel;
+		string text;
+		if (HasBeenClaimed | cosmeticGranted)
+		{
+			text = _alreadyClaimedText;
+		}
+		else
+		{
+			text = (VimRequirementMet ? _toBeClaimedText : _unclaimableText);
+		}
+		claimLabel.text = text;
 		_nameLabel.text = _cosmeticItem.overrideDisplayName;
 	}
 
@@ -157,7 +167,7 @@ public class FreeCosmeticKiosk : MonoBehaviourPun
 	{
 		if (PhotonNetwork.InRoom)
 		{
-			base.photonView.RPC("ActivateClaimVFX", RpcTarget.All);
+			photonView.RPC("ActivateClaimVFX", RpcTarget.All);
 		}
 	}
 

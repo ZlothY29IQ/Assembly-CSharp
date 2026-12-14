@@ -29,6 +29,6 @@ public class AnnoyingFeatureDisabler : MonoBehaviour
 
 	public void RequestDisable(bool v)
 	{
-		AnnoyingFeatureDisabler.OnRequestDisable?.Invoke(v);
+		OnRequestDisable?.Invoke(v);
 	}
 }

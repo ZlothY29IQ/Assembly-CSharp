@@ -83,7 +83,7 @@ public class PrivateUIRoom : MonoBehaviourTick
 
 	private static CinemachineVirtualCamera _virtualCameraReference;
 
-	private bool overlayForcedActive => overlayForcedSources != (OverlaySource)0;
+	private bool overlayForcedActive => overlayForcedSources != 0;
 
 	private GTPlayer localPlayer => GTPlayer.Instance;
 
@@ -99,7 +99,7 @@ public class PrivateUIRoom : MonoBehaviourTick
 			uiParents = new Dictionary<Transform, Transform>();
 			backgroundDirectionPropertyID = Shader.PropertyToID(backgroundDirectionPropertyName);
 			_uiRoot = new GameObject("UIRoot").transform;
-			_uiRoot.parent = base.transform;
+			_uiRoot.parent = transform;
 		}
 		else
 		{
@@ -142,7 +142,7 @@ public class PrivateUIRoom : MonoBehaviourTick
 	private void ToggleHands(VREvent_t ev)
 	{
 		bool flag = OpenVR.System == null || OpenVR.System.IsInputAvailable();
-		bool flag2 = instance.inOverlay && flag;
+		bool flag2 = instance.inOverlay & flag;
 		Debug.Log($"[PrivateUIRoom::ToggleHands] Input focus changed. Event: {ev.eventType} ({(EVREventType)ev.eventType}). " + $"In overlay: {instance.inOverlay}, input available: {flag}, hands showing: {instance.rightHandObject.activeSelf}");
 		if (flag2 != instance.rightHandObject.activeSelf)
 		{

@@ -115,7 +115,7 @@ public class MonkeGravityController : MonoBehaviour, ICallbackUnique, ICallBack
 		}
 		if (m_targetTransform.IsNull())
 		{
-			m_targetTransform = base.transform;
+			m_targetTransform = transform;
 		}
 		if (m_alwaysInZone.IsNull() && m_activatorCollider.IsNull())
 		{
@@ -223,7 +223,7 @@ public class MonkeGravityController : MonoBehaviour, ICallbackUnique, ICallBack
 
 	public virtual void CallBack()
 	{
-		(Vector3, Vector3, float, bool) tuple = default((Vector3, Vector3, float, bool));
+		(Vector3, Vector3, float, bool) tuple = default;
 		if (m_gravityZones.Count > 0)
 		{
 			tuple = ProcessGravityZones(GetWorldPoint());
@@ -421,7 +421,7 @@ public class MonkeGravityController : MonoBehaviour, ICallbackUnique, ICallBack
 		}
 		if (m_targetTransform.IsNull())
 		{
-			m_targetTransform = base.transform;
+			m_targetTransform = transform;
 		}
 		if (m_activatorCollider.IsNull())
 		{
@@ -433,7 +433,7 @@ public class MonkeGravityController : MonoBehaviour, ICallbackUnique, ICallBack
 		}
 		m_register = true;
 		m_globalGravityIntent = m_targetRigidBody.useGravity;
-		if (base.isActiveAndEnabled)
+		if (isActiveAndEnabled)
 		{
 			MonkeGravityManager.AddMonkeGravityController(this);
 			if (m_alwaysInZone != null)

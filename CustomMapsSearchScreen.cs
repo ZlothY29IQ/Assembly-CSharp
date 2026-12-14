@@ -185,9 +185,9 @@ public class CustomMapsSearchScreen : CustomMapsTerminalScreen
 			{
 				modSearchFilter.AddTag("Featured");
 			}
-			(Error, ModioPage<Mod>) obj = await ModIOManager.GetMods(modSearchFilter.GetModsFilter());
-			Error item = obj.Item1;
-			ModioPage<Mod> item2 = obj.Item2;
+			(Error, ModioPage<Mod>) tuple = await ModIOManager.GetMods(modSearchFilter.GetModsFilter());
+			Error item = tuple.Item1;
+			ModioPage<Mod> item2 = tuple.Item2;
 			loadingSearchMods = false;
 			if ((bool)item)
 			{

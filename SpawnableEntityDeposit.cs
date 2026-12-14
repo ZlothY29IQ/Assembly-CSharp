@@ -38,7 +38,7 @@ public class SpawnableEntityDeposit : MonoBehaviour, IGameEntityComponent
 		Rigidbody component = GetComponent<Rigidbody>();
 		component.useGravity = false;
 		component.isKinematic = true;
-		base.gameObject.layer = LayerMask.NameToLayer("Gorilla Trigger");
+		gameObject.layer = LayerMask.NameToLayer("Gorilla Trigger");
 	}
 
 	protected virtual void OnEnable()

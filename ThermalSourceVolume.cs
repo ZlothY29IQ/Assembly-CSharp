@@ -27,7 +27,7 @@ public class ThermalSourceVolume : MonoBehaviour
 	{
 		if (cachedTransform == null)
 		{
-			cachedTransform = base.transform;
+			cachedTransform = transform;
 		}
 		ThermalManager.Register(this);
 	}

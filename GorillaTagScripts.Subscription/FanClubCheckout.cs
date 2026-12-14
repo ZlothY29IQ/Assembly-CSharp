@@ -54,10 +54,10 @@ public static class FanClubCheckout
 		steamOrderId = null;
 		SubscriptionKiosk.ProcessingSubscriptionPurchase = true;
 		Debug.Log($"FanClubCheckout :: Starting Steam subscription purchase ({term})");
-		MothershipClientApiUnity.InitSteamSubscriptionTransaction("40494", frequencyUnit, frequency, priceInUSDCents, delegate(InitSteamSubscriptionPurchaseResponse response)
+		MothershipClientApiUnity.InitSteamSubscriptionTransaction("40494", frequencyUnit, frequency, priceInUSDCents, (InitSteamSubscriptionPurchaseResponse response) =>
 		{
 			steamOrderId = response.SteamOrderId;
-		}, delegate(MothershipError error, int status)
+		}, (MothershipError error, int status) =>
 		{
 			Debug.LogError("FanClubCheckout :: Could not start the Steam purchase. Trace ID " + error.TraceId + ", Error Code: " + error.MothershipErrorCode);
 			Finish(Result.Failure);
@@ -104,11 +104,11 @@ public static class FanClubCheckout
 			Finish(Result.Cancel);
 			return;
 		}
-		MothershipClientApiUnity.FinalizeSteamSubscriptionTransaction(steamOrderId, delegate
+		MothershipClientApiUnity.FinalizeSteamSubscriptionTransaction(steamOrderId, (FinalizeSteamSubscriptionPurchaseResponse _) =>
 		{
 			Finish(Result.Success);
 			SubscriptionManager.InitializePersonalSubscriptionData();
-		}, delegate(MothershipError error, int status)
+		}, (MothershipError error, int status) =>
 		{
 			Debug.LogError("FanClubCheckout :: Could not finalize the Steam purchase. Trace ID " + error.TraceId + ", Error Code: " + error.MothershipErrorCode);
 			Finish(Result.Failure);

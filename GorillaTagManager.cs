@@ -80,17 +80,17 @@ public class GorillaTagManager : GorillaGameManager
 		for (int i = 0; i < currentInfected.Count; i++)
 		{
 			tempPlayer = currentInfected[i];
-			if (tempPlayer == null || !tempPlayer.InRoom())
+			if (tempPlayer == null || !Utils.InRoom(tempPlayer))
 			{
 				currentInfected.RemoveAt(i);
 				i--;
 			}
 		}
-		if (currentIt != null && !currentIt.InRoom())
+		if (currentIt != null && !Utils.InRoom(currentIt))
 		{
 			currentIt = null;
 		}
-		if (lastInfectedPlayer != null && !lastInfectedPlayer.InRoom())
+		if (lastInfectedPlayer != null && !Utils.InRoom(lastInfectedPlayer))
 		{
 			lastInfectedPlayer = null;
 		}
@@ -424,7 +424,7 @@ public class GorillaTagManager : GorillaGameManager
 	{
 		if (isCurrentlyTag)
 		{
-			return currentIt != player && thisFrame;
+			return (currentIt != player) & thisFrame;
 		}
 		if (waitingToStartNextInfectionGame || (double)Time.time < timeInfectedGameEnded + (double)(2f * tagCoolDown))
 		{
@@ -449,9 +449,9 @@ public class GorillaTagManager : GorillaGameManager
 		{
 			return;
 		}
-		bool num = isCurrentlyTag;
+		bool flag = isCurrentlyTag;
 		UpdateState();
-		if (!num && !isCurrentlyTag)
+		if (!flag && !isCurrentlyTag)
 		{
 			if (didTutorial)
 			{

@@ -7,13 +7,13 @@ public abstract class AnnoyingNetworkComponent : NetworkComponent, IAnnoyingFeat
 	internal override void OnEnable()
 	{
 		base.OnEnable();
-		AnnoyingNetworkComponent.AlertActive?.Invoke(this, arg2: true);
+		AlertActive?.Invoke(this, arg2: true);
 	}
 
 	internal override void OnDisable()
 	{
 		base.OnDisable();
-		AnnoyingNetworkComponent.AlertActive?.Invoke(this, arg2: false);
+		AlertActive?.Invoke(this, arg2: false);
 	}
 
 	public abstract void Allowed(bool v);

@@ -42,9 +42,9 @@ public class CustomMapUpdateWatcher : MonoBehaviour
 	{
 		if (!(instance != null))
 		{
-			GameObject obj = new GameObject("CustomMapUpdateWatcher");
-			Object.DontDestroyOnLoad(obj);
-			instance = obj.AddComponent<CustomMapUpdateWatcher>();
+			GameObject gameObject = new GameObject("CustomMapUpdateWatcher");
+			Object.DontDestroyOnLoad(gameObject);
+			instance = gameObject.AddComponent<CustomMapUpdateWatcher>();
 		}
 	}
 
@@ -245,7 +245,7 @@ public class CustomMapUpdateWatcher : MonoBehaviour
 		CustomMapManager.ReturnToVirtualStump();
 		yield return null;
 		bool unloadComplete = false;
-		UnityAction onUnloaded = delegate
+		UnityAction onUnloaded = () =>
 		{
 			unloadComplete = true;
 		};
@@ -261,7 +261,7 @@ public class CustomMapUpdateWatcher : MonoBehaviour
 		CustomMapManager.OnMapUnloadComplete.RemoveListener(onUnloaded);
 		bool loadComplete = false;
 		bool loadSucceeded = false;
-		UnityAction<bool> onLoaded = delegate(bool ok)
+		UnityAction<bool> onLoaded = (bool ok) =>
 		{
 			loadComplete = true;
 			loadSucceeded = ok;

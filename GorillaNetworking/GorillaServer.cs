@@ -192,11 +192,11 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 		int pending = playFabItemIds.Count;
 		foreach (string itemId in playFabItemIds)
 		{
-			StartCoroutine(SendClaimItem(itemId, delegate(ClaimItemResponse response)
+			StartCoroutine(SendClaimItem(itemId, (ClaimItemResponse response) =>
 			{
 				(response.granted ? result.Granted : result.Refused).Add(itemId);
 				Finish();
-			}, delegate(string error)
+			}, (string error) =>
 			{
 				result.Errors[itemId] = error;
 				Finish();
@@ -275,13 +275,13 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 			FunctionName = "UpdatePersonalCosmeticsList",
 			FunctionParameter = new { },
 			GeneratePlayStreamEvent = false
-		}, delegate
+		}, (ExecuteFunctionResult result) =>
 		{
 			if (CosmeticsController.instance != null)
 			{
 				CosmeticsController.instance.CheckCosmeticsSharedGroup();
 			}
-		}, delegate
+		}, (PlayFabError error) =>
 		{
 		});
 	}
@@ -296,7 +296,7 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 			FunctionName = "GetAcceptedAgreements",
 			FunctionParameter = string.Join(",", request.AgreementKeys),
 			GeneratePlayStreamEvent = false
-		}, delegate(ExecuteFunctionResult result)
+		}, (ExecuteFunctionResult result) =>
 		{
 			try
 			{
@@ -335,9 +335,9 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 			FunctionName = "Gorillanalytics",
 			FunctionParameter = uploadData,
 			GeneratePlayStreamEvent = false
-		}, delegate
+		}, (ExecuteFunctionResult result) =>
 		{
-		}, delegate
+		}, (PlayFabError error) =>
 		{
 		});
 	}
@@ -406,7 +406,7 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 
 	private Action<T> DebugWrapCb<T>(Action<T> cb, string label)
 	{
-		return delegate(T arg)
+		return (T arg) =>
 		{
 			_ = debug;
 			cb(arg);

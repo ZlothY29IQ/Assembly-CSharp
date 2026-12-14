@@ -92,7 +92,7 @@ internal class BundleList
 				}
 			}
 		}
-		bundle = default(BundleData);
+		bundle = default;
 		return false;
 	}
 

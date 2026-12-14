@@ -17,7 +17,7 @@ public static class CosmeticIconAtlasBinder
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Register()
 	{
-		s_loadHandle = default(AsyncOperationHandle<SpriteAtlas>);
+		s_loadHandle = default;
 		SpriteAtlasManager.atlasRequested -= OnAtlasRequested;
 		SpriteAtlasManager.atlasRequested += OnAtlasRequested;
 	}
@@ -32,7 +32,7 @@ public static class CosmeticIconAtlasBinder
 		{
 			s_loadHandle = Addressables.LoadAssetAsync<SpriteAtlas>("Assets/GorillaTag/Seasonal/SpriteAtlas.spriteatlas");
 		}
-		s_loadHandle.Completed += delegate(AsyncOperationHandle<SpriteAtlas> handle)
+		s_loadHandle.Completed += (AsyncOperationHandle<SpriteAtlas> handle) =>
 		{
 			if (handle.Status == AsyncOperationStatus.Succeeded)
 			{

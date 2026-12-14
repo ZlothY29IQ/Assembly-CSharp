@@ -125,7 +125,7 @@ public class CuratedMapBoard : MonoBehaviour
 	private async Task Refresh(ModId displayModId)
 	{
 		Mod mod = await FetchDisplayMod(displayModId, refreshIntervalSeconds);
-		if (!base.isActiveAndEnabled)
+		if (!isActiveAndEnabled)
 		{
 			return;
 		}
@@ -145,7 +145,7 @@ public class CuratedMapBoard : MonoBehaviour
 			return;
 		}
 		var (error, texture2D) = await ImageCacheTexture2D.Instance.DownloadImage(mod.Gallery[num].GetUri(Mod.GalleryResolution.X1280_Y720));
-		if (!base.isActiveAndEnabled)
+		if (!isActiveAndEnabled)
 		{
 			return;
 		}

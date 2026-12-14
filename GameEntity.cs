@@ -243,7 +243,7 @@ public class GameEntity : MonoBehaviour
 		{
 			if (!gravityController && !TryGetComponent<MonkeGravityController>(out gravityController) && (rigidBody.useGravity || !rigidBody.isKinematic) && (bool)GetComponentInChildren<Collider>())
 			{
-				gravityController = base.gameObject.AddComponent<MonkeGravityController>();
+				gravityController = gameObject.AddComponent<MonkeGravityController>();
 			}
 		}
 		else
@@ -277,7 +277,7 @@ public class GameEntity : MonoBehaviour
 	{
 		if (IsScenePlaced && !PhotonNetwork.InRoom)
 		{
-			base.gameObject.SetActive(value: false);
+			gameObject.SetActive(value: false);
 		}
 	}
 
@@ -319,7 +319,7 @@ public class GameEntity : MonoBehaviour
 			{
 				entityComponents[i].OnEntityDestroy();
 			}
-			this.onEntityDestroyed?.Invoke(this);
+			onEntityDestroyed?.Invoke(this);
 			if (IsScenePlaced)
 			{
 				GameEntityManager.UnregisterScenePlacedEntity(this);
@@ -454,7 +454,7 @@ public class GameEntity : MonoBehaviour
 		{
 			long prevState = state;
 			state = newState;
-			this.OnStateChanged?.Invoke(prevState, newState);
+			OnStateChanged?.Invoke(prevState, newState);
 			for (int i = 0; i < entityComponents.Count; i++)
 			{
 				entityComponents[i].OnEntityStateChange(prevState, newState);

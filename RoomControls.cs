@@ -93,20 +93,20 @@ public static class RoomControls
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void SubscribeToRoomEvents()
 	{
-		RoomSystem.JoinedRoomEvent += (Action)delegate
+		RoomSystem.JoinedRoomEvent += (Action)(() =>
 		{
 			PhotonNetwork.AddCallbackTarget(punCallbacks);
 			ApplyRoomProperties(PhotonNetwork.CurrentRoom.CustomProperties);
 			OnRoomStateLoaded.InvokeSafe();
-		};
-		RoomSystem.LeftRoomEvent += (Action)delegate
+		});
+		RoomSystem.LeftRoomEvent += (Action)(() =>
 		{
 			PhotonNetwork.RemoveCallbackTarget(punCallbacks);
 			roomControlsEligible = false;
 			roomControlsEnabled = false;
 			blockedPlayers.Clear();
 			mutedPlayers.Clear();
-		};
+		});
 	}
 
 	[OnExitPlay_Run]

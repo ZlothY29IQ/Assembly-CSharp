@@ -308,7 +308,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 		if (instance == null)
 		{
 			instance = this;
-			NetworkSystem.Instance.RegisterSceneNetworkItem(base.gameObject);
+			NetworkSystem.Instance.RegisterSceneNetworkItem(gameObject);
 			riseTimeLookup = new float[4] { riseTimeFast, riseTimeMedium, riseTimeSlow, riseTimeExtraSlow };
 			riseTime = riseTimeLookup[(int)nextRoundRiseSpeed];
 			allPlayersInRoom = RoomSystem.PlayersInRoom.ToArray();
@@ -447,7 +447,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 			InfrequentUpdate();
 			lastInfrequentUpdateTime = (float)currentTime;
 		}
-		if (base.IsMine)
+		if (IsMine)
 		{
 			UpdateReliableState(currentTime, ref reliableState);
 		}
@@ -485,7 +485,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 	private void InfrequentUpdate()
 	{
 		allPlayersInRoom = RoomSystem.PlayersInRoom.ToArray();
-		if (base.IsMine)
+		if (IsMine)
 		{
 			for (int num = inGamePlayerCount - 1; num >= 0; num--)
 			{
@@ -504,7 +504,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 					{
 						inGamePlayerStates[num] = inGamePlayerStates[inGamePlayerCount - 1];
 					}
-					inGamePlayerStates[inGamePlayerCount - 1] = default(PlayerGameState);
+					inGamePlayerStates[inGamePlayerCount - 1] = default;
 					inGamePlayerCount--;
 				}
 			}
@@ -934,7 +934,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	public void RestartGame()
 	{
-		if (base.IsMine)
+		if (IsMine)
 		{
 			riseTime = riseTimeLookup[(int)nextRoundRiseSpeed];
 			reliableState.state = RisingLiquidState.Erupting;
@@ -947,7 +947,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	public void DebugErupt()
 	{
-		if (base.IsMine)
+		if (IsMine)
 		{
 			riseTime = riseTimeLookup[(int)nextRoundRiseSpeed];
 			reliableState.state = RisingLiquidState.Erupting;
@@ -1017,7 +1017,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void OnPlayerTagged(NetPlayer taggedPlayer, NetPlayer taggingPlayer)
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}
@@ -1089,13 +1089,13 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 	{
 		if (collider == GTPlayer.Instance.bodyCollider)
 		{
-			if (base.IsMine)
+			if (IsMine)
 			{
 				PlayerTouchedLava(NetworkSystem.Instance.LocalPlayer.ActorNumber);
 			}
 			else
 			{
-				base.GetView.RPC("PlayerTouchedLavaRPC", RpcTarget.MasterClient);
+				GetView.RPC("PlayerTouchedLavaRPC", RpcTarget.MasterClient);
 			}
 		}
 	}
@@ -1108,13 +1108,13 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 	{
 		if (collider == GTPlayer.Instance.bodyCollider)
 		{
-			if (base.IsMine)
+			if (IsMine)
 			{
 				PlayerTouchedRefreshWater(NetworkSystem.Instance.LocalPlayer.ActorNumber);
 			}
 			else
 			{
-				base.GetView.RPC("PlayerTouchedRefreshWaterRPC", RpcTarget.MasterClient);
+				GetView.RPC("PlayerTouchedRefreshWaterRPC", RpcTarget.MasterClient);
 			}
 		}
 	}
@@ -1133,7 +1133,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void AddLavaRock(int playerId)
 	{
-		if (!base.IsMine || reliableState.state != RisingLiquidState.Drained)
+		if (!IsMine || reliableState.state != RisingLiquidState.Drained)
 		{
 			return;
 		}
@@ -1170,7 +1170,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 				ValidateLocalPlayerWaterBalloonHit(hitPlayer.ActorNumber);
 				return;
 			}
-			base.GetView.RPC("ValidateLocalPlayerWaterBalloonHitRPC", RpcTarget.Others, hitPlayer.ActorNumber);
+			GetView.RPC("ValidateLocalPlayerWaterBalloonHitRPC", RpcTarget.Others, hitPlayer.ActorNumber);
 		}
 	}
 
@@ -1232,7 +1232,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void PlayerEnteredGameArea(int pId)
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}
@@ -1264,7 +1264,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void PlayerExitedGameArea(int playerId)
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}
@@ -1292,7 +1292,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void PlayerTouchedLava(int playerId)
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}
@@ -1321,7 +1321,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void PlayerTouchedRefreshWater(int playerId)
 	{
-		if (!base.IsMine || !RefreshWaterAvailable)
+		if (!IsMine || !RefreshWaterAvailable)
 		{
 			return;
 		}
@@ -1352,12 +1352,12 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 	{
 		if (playerId == NetworkSystem.Instance.LocalPlayer.ActorNumber && !GTPlayer.Instance.InWater)
 		{
-			if (base.IsMine)
+			if (IsMine)
 			{
 				PlayerHitByWaterBalloon(NetworkSystem.Instance.LocalPlayer.ActorNumber);
 				return;
 			}
-			base.GetView.RPC("PlayerHitByWaterBalloonRPC", RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber);
+			GetView.RPC("PlayerHitByWaterBalloonRPC", RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber);
 		}
 	}
 
@@ -1370,7 +1370,7 @@ public class ScienceExperimentManager : NetworkComponent, ITickSystemTick
 
 	private void PlayerHitByWaterBalloon(int playerId)
 	{
-		if (!base.IsMine)
+		if (!IsMine)
 		{
 			return;
 		}

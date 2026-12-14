@@ -250,7 +250,7 @@ public class TeleportStationManager : MonoBehaviour
 	{
 		if (firstPersonTPort != null)
 		{
-			firstPersonTPort.Tick(Time.deltaTime, base.gameObject);
+			firstPersonTPort.Tick(Time.deltaTime, gameObject);
 			if (firstPersonTPort.Done)
 			{
 				firstPersonTPort = null;

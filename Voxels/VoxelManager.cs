@@ -1122,7 +1122,7 @@ public class VoxelManager : NetworkComponent
 					{
 						Vector3 vector = new Vector3(UnityEngine.Random.Range(0f - num, num), UnityEngine.Random.Range(0f - num, num), UnityEngine.Random.Range(0f - num, num));
 						Vector3 localPosition = voxelWorld.GetLocalPosition(vector);
-						VoxelMineOperation voxelMineOperation = new VoxelMineOperation(voxelWorld, vector, Vector3.one, localPosition, default(VoxelAction));
+						VoxelMineOperation voxelMineOperation = new VoxelMineOperation(voxelWorld, vector, Vector3.one, localPosition, default);
 						Vector3 worldPosition = voxelWorld.GetWorldPosition(voxelMineOperation.localHitPoint);
 						num2 = Mathf.Max(num2, (vector - worldPosition).magnitude);
 					}

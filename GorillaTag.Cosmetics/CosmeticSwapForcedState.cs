@@ -150,7 +150,7 @@ public class CosmeticSwapForcedState : MonoBehaviour, ISpawnable, ITickSystemTic
 	{
 		rig = vrRig;
 		isLocal = vrRig != null && vrRig.isLocal;
-		if (base.isActiveAndEnabled)
+		if (isActiveAndEnabled)
 		{
 			Register();
 		}

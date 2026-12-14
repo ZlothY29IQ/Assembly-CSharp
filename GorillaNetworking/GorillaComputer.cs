@@ -539,7 +539,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private static readonly int[] BananaWarsChaseSizes = new int[3] { 2, 4, 5 };
 
-	private static readonly (int MinScore, string Title)[] BananaWarsScoreTitles = new(int, string)[8]
+	private static readonly (int MinScore, string Title)[] BananaWarsScoreTitles = new (int, string)[8]
 	{
 		(90, "BANANA KINGPIN"),
 		(75, "BANANA BARON"),
@@ -2923,8 +2923,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void ProcessBananaWarsState(GorillaKeyboardBindings buttonPressed)
 	{
-		int result;
-		bool flag = buttonPressed.FromNumberBindingToInt(out result);
+		bool flag = buttonPressed.FromNumberBindingToInt(out var result);
 		int num = ((flag && result >= 1 && result <= BananaWarsBananas.Length) ? (result - 1) : (-1));
 		BananaWarsPage bananaWarsPage = _bananaWarsPage;
 		if (bananaWarsPage != BananaWarsPage.Amount)
@@ -3871,7 +3870,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		version = Application.version;
 		StringBuilder stringBuilder = new StringBuilder();
@@ -5052,7 +5051,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		FunctionsCount = _activeOrderList.Count;
 		FunctionNames.Clear();
 		functionListTextDirty = true;
-		_activeOrderList.ForEach(delegate(StateOrderItem s)
+		_activeOrderList.ForEach((StateOrderItem s) =>
 		{
 			string text = s.GetName();
 			if (text.Length > highestCharacterCount)
@@ -5178,7 +5177,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		default:
 			setting = PlayerPrefs.GetInt(NameTagPlayerPref, setting ? 1 : 0) == 1;
-			UpdateNametagSetting(setting, !hasOptedInPreviously && setting);
+			UpdateNametagSetting(setting, !hasOptedInPreviously & setting);
 			break;
 		}
 	}
@@ -5445,7 +5444,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	public bool TryGetKeyLabelColor(GorillaKeyboardBindings binding, out Color color)
 	{
-		color = default(Color);
+		color = default;
 		if (!optionTextAndKeyColorsEnabled || screenText.IsFailed)
 		{
 			return false;
@@ -5893,26 +5892,43 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			string localisedText = GetLocalisedText("MAIL_CONTINUE_HINT", "OPTION 1: CONTINUE", "Messages Screen");
 			string localisedText2 = GetLocalisedText("MAIL_PAGE_HINT", "UP/DOWN: PAGE", "Messages Screen");
 			DrawMailScreen("BANAN@MAIL =", nextHint + "\n" + localisedText + "  " + localisedText2 + "  " + exitHint, nextHint + "\n" + localisedText + "  " + exitHint);
+			return;
 		}
-		else
+		string text2;
+		if (mailCheckoutState != MailCheckoutState.InProgress)
 		{
-			string text2;
-			if (mailCheckoutState != MailCheckoutState.InProgress)
+			if (mailCheckoutState == MailCheckoutState.AlreadySubscribed)
 			{
-				text2 = ((mailCheckoutState == MailCheckoutState.AlreadySubscribed) ? GetLocalisedText("MAIL_CHECKOUT_ALREADY_SUBSCRIBED", "YOU'RE ALREADY IN THE FAN CLUB! THANKS FOR BEING A VERY IMPORTANT MONKE (V.I.M.)!", "Messages Screen") : ((mailCheckoutState == MailCheckoutState.Busy) ? GetLocalisedText("MAIL_CHECKOUT_BUSY", "ANOTHER PURCHASE IS ALREADY IN PROGRESS. FINISH IT, THEN TRY AGAIN.", "Messages Screen") : ((mailCheckoutState == MailCheckoutState.Unavailable) ? GetLocalisedText("MAIL_CHECKOUT_UNAVAILABLE", "THE FAN CLUB ISN'T AVAILABLE ON THIS PLATFORM. SORRY!", "Messages Screen") : ((mailCheckoutResult == FanClubCheckout.Result.Success) ? GetLocalisedText("MAIL_CHECKOUT_SUCCESS", "SUBSCRIPTION SUCCESSFUL! WELCOME TO THE FAN CLUB, YOU ARE NOW A VERY IMPORTANT MONKE (V.I.M.)!", "Messages Screen") : ((mailCheckoutResult != FanClubCheckout.Result.Cancel) ? GetLocalisedText("MAIL_CHECKOUT_FAIL", "PURCHASE FAILED! WE'RE NOT SURE WHAT HAPPENED, BUT PLEASE CHECK YOUR INFORMATION, OR TRY AGAIN LATER. IF IT LOOKED LIKE THE PURCHASE SHOULD HAVE SUCCEEDED, TRY RESTARTING THE GAME.", "Messages Screen") : GetLocalisedText("MAIL_CHECKOUT_CANCEL", "PURCHASE CANCELED! WE'LL BE HERE IF YOU CHANGE YOUR MIND!", "Messages Screen"))))));
+				text2 = GetLocalisedText("MAIL_CHECKOUT_ALREADY_SUBSCRIBED", "YOU'RE ALREADY IN THE FAN CLUB! THANKS FOR BEING A VERY IMPORTANT MONKE (V.I.M.)!", "Messages Screen");
+			}
+			else if (mailCheckoutState == MailCheckoutState.Busy)
+			{
+				text2 = GetLocalisedText("MAIL_CHECKOUT_BUSY", "ANOTHER PURCHASE IS ALREADY IN PROGRESS. FINISH IT, THEN TRY AGAIN.", "Messages Screen");
+			}
+			else if (mailCheckoutState == MailCheckoutState.Unavailable)
+			{
+				text2 = GetLocalisedText("MAIL_CHECKOUT_UNAVAILABLE", "THE FAN CLUB ISN'T AVAILABLE ON THIS PLATFORM. SORRY!", "Messages Screen");
+			}
+			else if (mailCheckoutResult != FanClubCheckout.Result.Success)
+			{
+				text2 = ((mailCheckoutResult != FanClubCheckout.Result.Cancel) ? GetLocalisedText("MAIL_CHECKOUT_FAIL", "PURCHASE FAILED! WE'RE NOT SURE WHAT HAPPENED, BUT PLEASE CHECK YOUR INFORMATION, OR TRY AGAIN LATER. IF IT LOOKED LIKE THE PURCHASE SHOULD HAVE SUCCEEDED, TRY RESTARTING THE GAME.", "Messages Screen") : GetLocalisedText("MAIL_CHECKOUT_CANCEL", "PURCHASE CANCELED! WE'LL BE HERE IF YOU CHANGE YOUR MIND!", "Messages Screen"));
 			}
 			else
 			{
-				text2 = GetLocalisedText("MAIL_CHECKOUT_IN_PROGRESS", "OPENING THE CHECKOUT...", "Messages Screen");
-				text = exitHint;
+				text2 = GetLocalisedText("MAIL_CHECKOUT_SUCCESS", "SUBSCRIPTION SUCCESSFUL! WELCOME TO THE FAN CLUB, YOU ARE NOW A VERY IMPORTANT MONKE (V.I.M.)!", "Messages Screen");
 			}
-			if (mailCheckoutState == MailCheckoutState.Done)
-			{
-				mailCheckoutResultSeen = true;
-			}
-			WrapMailText(text2, mailContentLines);
-			DrawMailScreen("BANAN@MAIL =", text, text);
 		}
+		else
+		{
+			text2 = GetLocalisedText("MAIL_CHECKOUT_IN_PROGRESS", "OPENING THE CHECKOUT...", "Messages Screen");
+			text = exitHint;
+		}
+		if (mailCheckoutState == MailCheckoutState.Done)
+		{
+			mailCheckoutResultSeen = true;
+		}
+		WrapMailText(text2, mailContentLines);
+		DrawMailScreen("BANAN@MAIL =", text, text);
 	}
 
 	private void DrawMailScreen(string header, string hintWithPages, string hintOnePage, bool highlightFirstHintLine = true)
@@ -6209,19 +6225,19 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			bool flag2 = false;
 			bool flag3 = false;
 			bool flag4 = false;
-			bool num3 = ControllerInputPoller.PrimaryButtonPress(XRNode.RightHand);
+			bool flag5 = ControllerInputPoller.PrimaryButtonPress(XRNode.RightHand);
 			flag2 = ControllerInputPoller.SecondaryButtonPress(XRNode.RightHand);
 			flag3 = ControllerInputPoller.PrimaryButtonPress(XRNode.LeftHand);
 			flag4 = ControllerInputPoller.SecondaryButtonPress(XRNode.LeftHand);
-			bool flag5 = num3 || flag2 || flag3 || flag4;
-			if (flag5 && pttType == "PUSH TO MUTE")
+			bool flag6 = flag5 | flag2 | flag3 | flag4;
+			if (flag6 && pttType == "PUSH TO MUTE")
 			{
 				fallback = "INPUT TEST: ";
 				localisedText2 = GetLocalisedText("MIC_SCREEN_INPUT_TEST_LABEL", fallback, "Mic Screen");
 				screenText.Append(localisedText2.TrimStart('\n'));
 				return;
 			}
-			if (!flag5 && pttType == "PUSH TO TALK")
+			if (!flag6 && pttType == "PUSH TO TALK")
 			{
 				fallback = "INPUT TEST: ";
 				localisedText2 = GetLocalisedText("MIC_SCREEN_INPUT_TEST_LABEL", fallback, "Mic Screen");
@@ -6671,7 +6687,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		Permission permissionDataByFeature = KIDManager.GetPermissionDataByFeature(EKIDFeatures.Groups);
 		Permission permissionDataByFeature2 = KIDManager.GetPermissionDataByFeature(EKIDFeatures.Multiplayer);
 		bool item = KIDManager.CheckFeatureOptIn(EKIDFeatures.Multiplayer).hasOptedInPreviously;
-		bool flag = KIDManager.HasPermissionToUseFeature(EKIDFeatures.Groups) && KIDManager.HasPermissionToUseFeature(EKIDFeatures.Multiplayer) && item;
+		bool flag = (KIDManager.HasPermissionToUseFeature(EKIDFeatures.Groups) && KIDManager.HasPermissionToUseFeature(EKIDFeatures.Multiplayer)) & item;
 		screenText.Set("");
 		string text = "";
 		string text2 = "";
@@ -6851,7 +6867,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		{
 			if (_snakeAudioSource == null)
 			{
-				_snakeAudioSource = base.gameObject.AddComponent<AudioSource>();
+				_snakeAudioSource = gameObject.AddComponent<AudioSource>();
 				_snakeAudioSource.playOnAwake = false;
 				_snakeAudioSource.spatialBlend = 0f;
 			}
@@ -7039,7 +7055,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				break;
 			}
 		}
-		if (flag || flag3)
+		if (flag | flag3)
 		{
 			EndSnakeGame(crashed: true);
 			return;
@@ -7128,7 +7144,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private bool TryPickFreeSnakeCell(bool avoidPellet, out Vector2Int picked)
 	{
-		picked = default(Vector2Int);
+		picked = default;
 		int num = 0;
 		for (int i = 0; i < _snakeRows; i++)
 		{
@@ -7632,7 +7648,19 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private string GetStartupRoomLine(int width)
 	{
-		string text = ((!(NetworkSystem.Instance != null) || !NetworkSystem.Instance.InRoom) ? GetLocalisedText("NOT_IN_ROOM", "-NOT IN ROOM-", "Start Up").Trim() : (NetworkSystem.Instance.SessionIsPrivate ? GetLocalisedText("STARTUP_ROOM_IN_PRIVATE", "IN A PRIVATE ROOM", "Start Up").Trim() : ((!startupShowRoomCode) ? GetLocalisedText("STARTUP_ROOM_IN_PUBLIC", "IN A PUBLIC ROOM", "Start Up").Trim() : (GetLocalisedText("ROOM_TEXT_CURRENT_ROOM", "CURRENT ROOM:", "Start Up").Trim().TrailingSpace() + GetVStumpRoomDisplayName(NetworkSystem.Instance.RoomName)))));
+		string text;
+		if (!(NetworkSystem.Instance != null) || !NetworkSystem.Instance.InRoom)
+		{
+			text = GetLocalisedText("NOT_IN_ROOM", "-NOT IN ROOM-", "Start Up").Trim();
+		}
+		else if (NetworkSystem.Instance.SessionIsPrivate)
+		{
+			text = GetLocalisedText("STARTUP_ROOM_IN_PRIVATE", "IN A PRIVATE ROOM", "Start Up").Trim();
+		}
+		else
+		{
+			text = ((!startupShowRoomCode) ? GetLocalisedText("STARTUP_ROOM_IN_PUBLIC", "IN A PUBLIC ROOM", "Start Up").Trim() : (GetLocalisedText("ROOM_TEXT_CURRENT_ROOM", "CURRENT ROOM:", "Start Up").Trim().TrailingSpace() + GetVStumpRoomDisplayName(NetworkSystem.Instance.RoomName)));
+		}
 		if (text.Length <= width)
 		{
 			return text.PadRight(width);
@@ -7889,9 +7917,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		troopToJoin = (troopName = PlayerPrefs.GetString("troopName", string.Empty));
 		if (!rememberTroopQueueState)
 		{
-			bool num = PlayerPrefs.GetInt("troopQueueActive", 0) == 1;
-			bool flag2 = currentQueue != "DEFAULT" && currentQueue != "COMPETITIVE" && currentQueue != "MINIGAMES";
-			if (num || flag2)
+			bool flag2 = PlayerPrefs.GetInt("troopQueueActive", 0) == 1;
+			bool flag3 = currentQueue != "DEFAULT" && currentQueue != "COMPETITIVE" && currentQueue != "MINIGAMES";
+			if (flag2 | flag3)
 			{
 				currentQueue = "DEFAULT";
 				PlayerPrefs.SetInt("troopQueueActive", 0);
@@ -7966,7 +7994,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void RequestTroopPopulation(bool forceUpdate = false)
 	{
-		if (!PlayFabCloudScriptAPI.IsEntityLoggedIn() || !(!hasRequestedInitialTroopPopulation || forceUpdate) || nextPopulationCheckTime > Time.realtimeSinceStartup)
+		if (!PlayFabCloudScriptAPI.IsEntityLoggedIn() || !(!hasRequestedInitialTroopPopulation | forceUpdate) || nextPopulationCheckTime > Time.realtimeSinceStartup)
 		{
 			return;
 		}
@@ -7975,7 +8003,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		GorillaServer.Instance.ReturnQueueStats(new ReturnQueueStatsRequest
 		{
 			queueName = troopName
-		}, delegate(ExecuteFunctionResult result)
+		}, (ExecuteFunctionResult result) =>
 		{
 			GTDev.Log("Troop pop received");
 			if (((JsonObject)result.FunctionResult).TryGetValue("PlayerCount", out var value))
@@ -7990,7 +8018,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			{
 				currentTroopPopulation = 0;
 			}
-		}, delegate(PlayFabError error)
+		}, (PlayFabError error) =>
 		{
 			Debug.LogError($"Error requesting troop population: {error}");
 			currentTroopPopulation = -1;
@@ -8037,9 +8065,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		{
 			return;
 		}
-		bool num = KIDManager.HasPermissionToUseFeature(EKIDFeatures.Groups);
-		bool flag = IsValidTroopName(troopName);
-		if (num)
+		bool flag = KIDManager.HasPermissionToUseFeature(EKIDFeatures.Groups);
+		bool flag2 = IsValidTroopName(troopName);
+		if (flag)
 		{
 			switch (buttonPressed)
 			{
@@ -8053,20 +8081,20 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				LeaveTroop();
 				break;
 			case GorillaKeyboardBindings.enter:
-				if (!flag)
+				if (!flag2)
 				{
 					CheckAutoBanListForTroopName(troopToJoin);
 				}
 				break;
 			case GorillaKeyboardBindings.delete:
-				if (!flag && troopToJoin.Length > 0)
+				if (!flag2 && troopToJoin.Length > 0)
 				{
 					troopToJoin = troopToJoin.Substring(0, troopToJoin.Length - 1);
 				}
 				break;
 			default:
 			{
-				if (!flag && troopToJoin.Length < 12 && buttonPressed.TryGetTypedText(out var text))
+				if (!flag2 && troopToJoin.Length < 12 && buttonPressed.TryGetTypedText(out var text))
 				{
 					troopToJoin += text;
 				}
@@ -8391,8 +8419,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		TryColorOptionNumbers("\n\nPRESS OPTION 3 TO TOGGLE IOBT:", out var colored, (3, ItemsIobtColor));
 		screenText.Append(colored.TrailingSpace());
 		iobtMode = SubscriptionManager.GetSubscriptionSettingBool(SubscriptionManager.SubscriptionFeatures.IOBT);
-		string obj = (iobtMode ? "TRUE" : "FALSE");
-		colored = GetLocalisedText(obj, obj, "Visuals Screen");
+		string text = (iobtMode ? "TRUE" : "FALSE");
+		colored = GetLocalisedText(text, text, "Visuals Screen");
 		screenText.Append(colored);
 		colored = HighlightPhrase(HighlightPhrase("\n-PRESS Q TO CALIBRATE / DELETE TO RESET", calibrateKeyPhrase), resetKeyPhrase);
 		screenText.Append(colored);
@@ -8406,7 +8434,14 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		switch (permissionDataByFeature.ManagedBy)
 		{
 		case Permission.ManagedByEnum.PLAYER:
-			defaultValue = ((!string.IsNullOrEmpty(text)) ? text : (permissionDataByFeature.Enabled ? "TRUE" : "FALSE"));
+			if (string.IsNullOrEmpty(text))
+			{
+				defaultValue = (permissionDataByFeature.Enabled ? "TRUE" : "FALSE");
+			}
+			else
+			{
+				defaultValue = text;
+			}
 			break;
 		case Permission.ManagedByEnum.GUARDIAN:
 			if (permissionDataByFeature.Enabled)
@@ -8495,8 +8530,23 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			fallback = "\n\nVOICE TYPE:";
 			localisedText = GetLocalisedText("VOICE_CHAT_SCREEN_CURRENT", fallback, "Voice Screen");
 			screenText.Append(localisedText.TrailingSpace());
-			string key = ((voiceChatOn == "TRUE") ? "VOICE_OPTION_HUMAN" : ((voiceChatOn == "FALSE") ? "VOICE_OPTION_MONKE" : "VOICE_OPTION_OFF"));
-			fallback = ((voiceChatOn == "TRUE") ? "HUMAN" : ((voiceChatOn == "FALSE") ? "MONKE" : "OFF"));
+			string key;
+			if (voiceChatOn == "TRUE")
+			{
+				key = "VOICE_OPTION_HUMAN";
+			}
+			else
+			{
+				key = ((voiceChatOn == "FALSE") ? "VOICE_OPTION_MONKE" : "VOICE_OPTION_OFF");
+			}
+			if (voiceChatOn == "TRUE")
+			{
+				fallback = "HUMAN";
+			}
+			else
+			{
+				fallback = ((voiceChatOn == "FALSE") ? "MONKE" : "OFF");
+			}
 			localisedText = GetLocalisedText(key, fallback, "Voice Screen");
 			screenText.Append(localisedText);
 		}
@@ -8754,7 +8804,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		string text = ((!KIDManager.InitialisationSuccessful) ? "NOT READY" : activeAccountStatus.ToString());
 		StringBuilder stringBuilder = new StringBuilder();
 		stringBuilder.AppendLine("k-ID Account Status:\t" + text);
-		if (activeAccountStatus == (AgeStatusType)0)
+		if (activeAccountStatus == 0)
 		{
 			stringBuilder.AppendLine("\nPress 'OPTION 1' to get permissions!");
 			screenText.Set(stringBuilder.ToString());
@@ -8896,7 +8946,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		functionListTextDirty = true;
 		FunctionsCount = OrderList.Count;
 		highestCharacterCount = int.MinValue;
-		OrderList.ForEach(delegate(StateOrderItem s)
+		OrderList.ForEach((StateOrderItem s) =>
 		{
 			string text = s.GetName();
 			if (text.Length > highestCharacterCount)

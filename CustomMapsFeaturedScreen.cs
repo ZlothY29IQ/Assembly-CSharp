@@ -134,18 +134,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 
 	private int loadRequestId;
 
-	public int RowCount
-	{
-		get
-		{
-			FeaturedRowView[] array = rows;
-			if (array == null)
-			{
-				return 0;
-			}
-			return array.Length;
-		}
-	}
+	public int RowCount => rows?.Length ?? 0;
 
 	public int ModsPerRow => modsPerRow;
 
@@ -219,7 +208,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 			switch (buttonPressed)
 			{
 			case CustomMapKeyboardBinding.option3:
-				ModIOManager.RefreshUserProfile(delegate(bool result)
+				ModIOManager.RefreshUserProfile((bool result) =>
 				{
 					if (result)
 					{
@@ -416,7 +405,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 				}
 			}
 		}
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
 			RefreshRow(rowIndex);
 		}
@@ -475,9 +464,9 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 	private async Task LoadPlayerCountRowMods(int rowIndex, int requestId, int requestCount, bool forceRefresh, bool reRank = false)
 	{
 		RowState state = rowStates[rowIndex];
-		(bool, PlayerCountSort.Ranking) obj = await PlayerCountSort.GetModsByPlayerCount(null, forceRefresh);
-		bool item = obj.Item1;
-		PlayerCountSort.Ranking item2 = obj.Item2;
+		(bool, PlayerCountSort.Ranking) tuple = await PlayerCountSort.GetModsByPlayerCount(null, forceRefresh);
+		bool item = tuple.Item1;
+		PlayerCountSort.Ranking item2 = tuple.Item2;
 		List<Mod> mods = item2.Mods;
 		if (requestId != loadRequestId || rowIndex >= rowStates.Length || rowStates[rowIndex] != state)
 		{
@@ -487,7 +476,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 		{
 			GTDev.LogWarning("[CustomMapsFeaturedScreen::LoadPlayerCountRowMods] Couldn't re-rank maps by player count, keeping the previous ranking.");
 			state.loading = false;
-			if (base.gameObject.activeInHierarchy)
+			if (gameObject.activeInHierarchy)
 			{
 				RefreshRow(rowIndex);
 			}
@@ -499,7 +488,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 			state.placement = state.replacedPlacement;
 			state.replacedPlacement = null;
 			state.playerCountRow = false;
-			if (base.gameObject.activeInHierarchy)
+			if (gameObject.activeInHierarchy)
 			{
 				RefreshRow(rowIndex);
 			}
@@ -518,7 +507,7 @@ public class CustomMapsFeaturedScreen : CustomMapsTerminalScreen
 		{
 			state.mods.AddRange(mods.Take(requestCount));
 		}
-		if (base.gameObject.activeInHierarchy)
+		if (gameObject.activeInHierarchy)
 		{
 			RefreshRow(rowIndex);
 		}

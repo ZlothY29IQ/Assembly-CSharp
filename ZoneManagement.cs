@@ -57,7 +57,7 @@ public class ZoneManagement : MonoBehaviour
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -76,9 +76,9 @@ public class ZoneManagement : MonoBehaviour
 		{
 			instance.SetZones(zones);
 			instance.onZoneChanged?.Invoke();
-			if (ZoneManagement.OnZoneChange != null)
+			if (OnZoneChange != null)
 			{
-				ZoneManagement.OnZoneChange(instance.zones);
+				OnZoneChange(instance.zones);
 			}
 		}
 	}

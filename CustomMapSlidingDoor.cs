@@ -55,11 +55,11 @@ public class CustomMapSlidingDoor : MonoBehaviour
 			initialized = true;
 			if (doorTransform == null)
 			{
-				doorTransform = base.transform;
+				doorTransform = transform;
 			}
 			if (openPosition == null)
 			{
-				Debug.LogError("[CustomMapSlidingDoor] " + base.name + " has no openPosition assigned; the door will not move.", this);
+				Debug.LogError("[CustomMapSlidingDoor] " + name + " has no openPosition assigned; the door will not move.", this);
 			}
 			closedWorldPosition = doorTransform.position;
 			if (startOpen && openPosition != null)

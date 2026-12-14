@@ -66,7 +66,7 @@ public class TeleportNode : GorillaTriggerBox
 			Debug.LogError("[TeleportNode] Failed to resolve teleportToRef.");
 			return;
 		}
-		Debug.LogWarning("[TeleportNode] '" + base.gameObject.name + "' fired -> destination '" + result2.name + "' " + $"(override={destinationOverride != null})");
+		Debug.LogWarning("[TeleportNode] '" + gameObject.name + "' fired -> destination '" + result2.name + "' " + $"(override={destinationOverride != null})");
 		GTPlayer instance = GTPlayer.Instance;
 		if (instance == null)
 		{

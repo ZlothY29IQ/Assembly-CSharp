@@ -417,8 +417,7 @@ public class CosmeticSwapper : MonoBehaviour, ITickSystemTick, ISpawnable
 			Debug.LogWarning("Cosmetic not found: " + nameOrId);
 			return null;
 		}
-		bool isLeftHand;
-		CosmeticsController.CosmeticSlots cosmeticSlot = GetCosmeticSlot(cosmeticItem, out isLeftHand);
+		CosmeticsController.CosmeticSlots cosmeticSlot = GetCosmeticSlot(cosmeticItem, out var isLeftHand);
 		if (cosmeticSlot == CosmeticsController.CosmeticSlots.Count)
 		{
 			Debug.LogWarning("Could not determine slot for: " + cosmeticItem.displayName);
@@ -568,7 +567,7 @@ public class CosmeticSwapper : MonoBehaviour, ITickSystemTick, ISpawnable
 				isAtFinalCosmeticStep = false;
 			}
 		}
-		if (!HasPendingRestore && !base.isActiveAndEnabled)
+		if (!HasPendingRestore && !isActiveAndEnabled)
 		{
 			TickSystem<object>.RemoveTickCallback(this);
 		}

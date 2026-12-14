@@ -109,7 +109,7 @@ public class ScheduledEventActivation : MonoBehaviour
 		{
 			yield return null;
 		}
-		if (base.isActiveAndEnabled)
+		if (isActiveAndEnabled)
 		{
 			Subscribe();
 		}

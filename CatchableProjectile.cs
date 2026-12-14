@@ -30,7 +30,7 @@ public class CatchableProjectile : MonoBehaviour
 			wasLaunched = false;
 			return;
 		}
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		if (!wasLaunched)
 		{
 			wasLaunched = true;

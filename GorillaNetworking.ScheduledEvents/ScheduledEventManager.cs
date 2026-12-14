@@ -105,7 +105,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 			eventSubphase = subphase;
 			PreviousEventSubphaseStartTime = EventSubphaseStartTime;
 			EventSubphaseStartTime = DateTime.Now;
-			this.OnSubphaseChanged?.Invoke(subphase);
+			OnSubphaseChanged?.Invoke(subphase);
 		}
 	}
 
@@ -233,7 +233,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 			{
 				SetEventSubphase(0);
 			}
-			this.OnPhaseChanged?.Invoke(scheduledEventPhase);
+			OnPhaseChanged?.Invoke(scheduledEventPhase);
 			ApplyPhaseToAll();
 		}
 	}
@@ -395,7 +395,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 			}
 			else
 			{
-				SetStartState(StartKind.NoEvent, default(PhotonTimestamp));
+				SetStartState(StartKind.NoEvent, default);
 			}
 		}
 		RefreshPhase();
@@ -405,7 +405,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 	{
 		lastKnownState = null;
 		showEndedInRoom = false;
-		SetStartState(StartKind.Unresolved, default(PhotonTimestamp));
+		SetStartState(StartKind.Unresolved, default);
 		RefreshPhase();
 	}
 
@@ -543,11 +543,11 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 		double num = (double)stream.ReceiveNext();
 		if (!double.IsFinite(num))
 		{
-			SetStartState(StartKind.Unresolved, default(PhotonTimestamp));
+			SetStartState(StartKind.Unresolved, default);
 		}
 		else if (num < 0.0)
 		{
-			SetStartState(StartKind.NoEvent, default(PhotonTimestamp));
+			SetStartState(StartKind.NoEvent, default);
 		}
 		else
 		{
@@ -557,7 +557,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 		if (num2 != eventSubphase)
 		{
 			eventSubphase = num2;
-			this.OnSubphaseChanged?.Invoke(eventSubphase);
+			OnSubphaseChanged?.Invoke(eventSubphase);
 		}
 	}
 
@@ -567,7 +567,7 @@ public class ScheduledEventManager : MonoBehaviour, IGorillaSliceableSimple, IIn
 		{
 			startKind = kind;
 			scheduledStart = ts;
-			this.OnChanged?.Invoke();
+			OnChanged?.Invoke();
 			RefreshPhase();
 		}
 	}

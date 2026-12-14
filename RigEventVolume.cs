@@ -244,7 +244,7 @@ public class RigEventVolume : MonoBehaviour
 		{
 			GoesUnderThreshold?.Invoke();
 		}
-		this.OnCountChanged?.Invoke();
+		OnCountChanged?.Invoke();
 		if (applyMultipliers)
 		{
 			CountChangedAbsolute?.Invoke(Mathf.RoundToInt(MulitplierAbsolute.Evaluate(newValue)));

@@ -174,7 +174,7 @@ public class BananaMail : MonoBehaviour
 		internal set
 		{
 			_status = value;
-			BananaMail.BananaMailStatusChange?.Invoke();
+			BananaMailStatusChange?.Invoke();
 		}
 	}
 
@@ -214,7 +214,7 @@ public class BananaMail : MonoBehaviour
 		if (Status == BananaMailStatus.ready && readMessageIds.Add(id))
 		{
 			Unread = Math.Max(0, Unread - 1);
-			BananaMail.BananaMailUnreadChange?.Invoke();
+			BananaMailUnreadChange?.Invoke();
 			SaveReadMessageIds();
 		}
 	}
@@ -228,7 +228,7 @@ public class BananaMail : MonoBehaviour
 		}
 		List<BananaMailMessage> messages = new List<BananaMailMessage>();
 		tdCallsOut++;
-		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, delegate(string data)
+		PlayFabTitleDataCache.Instance.GetTitleData(titleDataKey, (string data) =>
 		{
 			try
 			{
@@ -246,7 +246,7 @@ public class BananaMail : MonoBehaviour
 			{
 				tdCallsOut--;
 			}
-		}, delegate(PlayFabError err)
+		}, (PlayFabError err) =>
 		{
 			Debug.Log($"BananaMail :: Start :: TitleData Error {err}");
 			tdCallsOut--;

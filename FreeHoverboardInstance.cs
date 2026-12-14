@@ -57,11 +57,11 @@ public class FreeHoverboardInstance : MonoBehaviour
 		}
 	}
 
-	private float AdjustedSphereCastRadius => sphereCastRadius * base.transform.lossyScale.y;
+	private float AdjustedSphereCastRadius => sphereCastRadius * transform.lossyScale.y;
 
-	private float AdjustedHoverHeight => hoverHeight * base.transform.lossyScale.y;
+	private float AdjustedHoverHeight => hoverHeight * transform.lossyScale.y;
 
-	private float AdjustedHoverCastDistance => hoverCastDistance * base.transform.lossyScale.y;
+	private float AdjustedHoverCastDistance => hoverCastDistance * transform.lossyScale.y;
 
 	public Color boardColor => GetOrCreateSkinVisual().Color;
 
@@ -71,7 +71,7 @@ public class FreeHoverboardInstance : MonoBehaviour
 	{
 		if (skinVisual == null)
 		{
-			skinVisual = new BoardSkinVisual(base.gameObject, visualSlot, defaultVisualPrefab);
+			skinVisual = new BoardSkinVisual(gameObject, visualSlot, defaultVisualPrefab);
 		}
 		return skinVisual;
 	}
@@ -90,7 +90,7 @@ public class FreeHoverboardInstance : MonoBehaviour
 
 	public bool IsGrabbableAtScale(float playerScale)
 	{
-		float x = base.transform.lossyScale.x;
+		float x = transform.lossyScale.x;
 		if (x <= 0f || playerScale <= 0f)
 		{
 			return false;
@@ -124,7 +124,7 @@ public class FreeHoverboardInstance : MonoBehaviour
 
 	private void Update()
 	{
-		if (Physics.SphereCast(new Ray(base.transform.TransformPoint(sphereCastCenter), base.transform.TransformVector(Vector3.down)), AdjustedSphereCastRadius, out var hitInfo, AdjustedHoverCastDistance, hoverRaycastMask.value))
+		if (Physics.SphereCast(new Ray(transform.TransformPoint(sphereCastCenter), transform.TransformVector(Vector3.down)), AdjustedSphereCastRadius, out var hitInfo, AdjustedHoverCastDistance, hoverRaycastMask.value))
 		{
 			hasHoverPoint = true;
 			hoverPoint = hitInfo.point;
@@ -138,10 +138,10 @@ public class FreeHoverboardInstance : MonoBehaviour
 
 	private void FixedUpdate()
 	{
-		Rigidbody.AddForce(Physics.gravity * base.transform.lossyScale.y, ForceMode.Acceleration);
+		Rigidbody.AddForce(Physics.gravity * transform.lossyScale.y, ForceMode.Acceleration);
 		if (hasHoverPoint)
 		{
-			float num = Vector3.Dot(base.transform.TransformPoint(sphereCastCenter) - hoverPoint, hoverNormal);
+			float num = Vector3.Dot(transform.TransformPoint(sphereCastCenter) - hoverPoint, hoverNormal);
 			if (num < AdjustedHoverHeight)
 			{
 				Rigidbody.position += hoverNormal * (AdjustedHoverHeight - num);

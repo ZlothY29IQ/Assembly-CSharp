@@ -23,7 +23,7 @@ public class OpenWebBrowser : MonoBehaviour
 	{
 		if (selfDisable())
 		{
-			base.gameObject.SetActive(value: false);
+			gameObject.SetActive(value: false);
 		}
 	}
 

@@ -168,7 +168,7 @@ public static class MatCombinerUtils
 		foreach (Material mat in mats)
 		{
 			Color color = mat.GetColor(ShaderProps._BaseColor);
-			if (Mathf.Abs(1f - color.r) > 0.003921569f || Mathf.Abs(1f - color.g) > 0.003921569f || Mathf.Abs(1f - color.b) > 0.003921569f)
+			if (Mathf.Abs(1f - color.r) > 1f / 255f || Mathf.Abs(1f - color.g) > 1f / 255f || Mathf.Abs(1f - color.b) > 1f / 255f)
 			{
 				return true;
 			}

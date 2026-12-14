@@ -15,8 +15,8 @@ public class RuntimePlaceableSign : MonoBehaviour
 	{
 		get
 		{
-			signData.position = base.transform.position;
-			signData.rotation = base.transform.rotation;
+			signData.position = transform.position;
+			signData.rotation = transform.rotation;
 			if ((bool)textField)
 			{
 				signData.text = textField.text;
@@ -38,7 +38,7 @@ public class RuntimePlaceableSign : MonoBehaviour
 
 	private void Configure()
 	{
-		base.transform.SetPositionAndRotation(signData.position, signData.rotation);
+		transform.SetPositionAndRotation(signData.position, signData.rotation);
 		if ((bool)textField)
 		{
 			textField.text = signData.text;

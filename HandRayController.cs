@@ -54,7 +54,7 @@ public class HandRayController : MonoBehaviour
 	{
 		if (instance != null && instance != this)
 		{
-			Debug.LogErrorFormat(base.gameObject, "[KID::UI::HAND_RAY_CONTROLLER] Duplicate instance of HandRayController");
+			Debug.LogErrorFormat(gameObject, "[KID::UI::HAND_RAY_CONTROLLER] Duplicate instance of HandRayController");
 			Object.DestroyImmediate(this);
 		}
 		else
@@ -266,8 +266,8 @@ public class HandRayController : MonoBehaviour
 		{
 			return false;
 		}
-		RenderModel_ControllerMode_State_t pState = default(RenderModel_ControllerMode_State_t);
-		RenderModel_ComponentState_t pComponentState = default(RenderModel_ComponentState_t);
+		RenderModel_ControllerMode_State_t pState = default;
+		RenderModel_ComponentState_t pComponentState = default;
 		if (!renderModels.GetComponentStateForDevicePath(stringBuilder.ToString(), "tip", pHandle, ref pState, ref pComponentState))
 		{
 			return false;

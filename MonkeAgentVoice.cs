@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using ExitGames.Client.Photon;
+using GorillaNetworking;
+using POpusCodec.Enums;
 using Photon.Pun;
 using Photon.Realtime;
 using Photon.Voice;
@@ -60,7 +62,7 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 		}
 		RoomSystem.LeftRoomEvent += new Action(LeftPUNRoom);
 		RoomSystem.PlayerLeftEvent += new Action<NetPlayer>(PlayerLeftPUNRoom);
-		GorillaTagger.OnPlayerSpawned(delegate
+		GorillaTagger.OnPlayerSpawned(() =>
 		{
 			NetworkSystem.Instance.SetRemoteLinkValidator(CheckVoiceLink);
 			AttachToVoiceClient();
@@ -105,11 +107,17 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 			{
 				return false;
 			}
-			if (voiceLink.Info.Bitrate > 30000 || voiceLink.Info.SamplingRate > 24000 || voiceLink.Info.FrameDurationUs > 60000 || !(voiceLink.Info.UserData is int))
+			SO_NetworkVoiceSettings voiceSettingsSO = NetworkSystem.Instance.VoiceSettingsSO;
+			SamplingRate samplingRate = (SamplingRate)voiceLink.Info.SamplingRate;
+			int bitrate = voiceLink.Info.Bitrate;
+			bool num3 = bitrate != voiceSettingsSO.Bitrate && bitrate != voiceSettingsSO.SubsBitrate;
+			bool flag = samplingRate != voiceSettingsSO.SamplingRate && samplingRate != voiceSettingsSO.SubsSamplingRate;
+			bool flag2 = voiceLink.Info.FrameDurationUs != (int)voiceSettingsSO.FrameDuration;
+			if ((num3 | flag | flag2) || !(voiceLink.Info.UserData is int))
 			{
 				return false;
 			}
-			if (voiceLink.Info.Channels > 2)
+			if (voiceLink.Info.Channels > 2 || voiceLink.Info.Channels < 1)
 			{
 				return false;
 			}

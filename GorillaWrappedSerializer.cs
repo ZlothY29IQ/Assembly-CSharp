@@ -66,7 +66,7 @@ internal abstract class GorillaWrappedSerializer : MonoBehaviour, IPunObservable
 	protected virtual bool OnSpawnSetupCheck(PhotonMessageInfoWrapped wrappedInfo, out GameObject outTargetObject, out Type outTargetType)
 	{
 		outTargetType = typeof(IWrappedSerializable);
-		outTargetObject = base.gameObject;
+		outTargetObject = gameObject;
 		return true;
 	}
 
@@ -114,7 +114,7 @@ internal abstract class GorillaWrappedSerializer : MonoBehaviour, IPunObservable
 
 	public virtual T AddRPCComponent<T>() where T : RPCNetworkBase
 	{
-		T val = base.gameObject.AddComponent<T>();
+		T val = gameObject.AddComponent<T>();
 		netView.GetView.RefreshRpcMonoBehaviourCache();
 		val.SetClassTarget(serializeTarget, this);
 		return val;

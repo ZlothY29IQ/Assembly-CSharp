@@ -102,9 +102,9 @@ public class CounterRotator : MonoBehaviour
 			position = stabilizedObject.transform.InverseTransformPoint(GTPlayer.Instance.bodyCollider.transform.position);
 		}
 		Quaternion quaternion = startingRotation * Quaternion.Inverse(stabilizedObject.transform.rotation);
-		base.transform.rotation = quaternion * base.transform.rotation;
+		transform.rotation = quaternion * transform.rotation;
 		Vector3 vector = startingPosition - stabilizedObject.transform.position;
-		base.transform.position += vector;
+		transform.position += vector;
 		Vector3 vector2 = Vector3.zero;
 		if (num)
 		{
@@ -117,7 +117,7 @@ public class CounterRotator : MonoBehaviour
 		UpdateGravityTilt(vector2);
 		if (gravityCompensator != null)
 		{
-			gravityCompensator.SetGravityDirection(-base.transform.up);
+			gravityCompensator.SetGravityDirection(-transform.up);
 		}
 	}
 

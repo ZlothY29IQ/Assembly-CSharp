@@ -18,7 +18,7 @@ public class GtLckServiceInitializer : MonoBehaviour
 		if (!instance.HasService<ILckService>())
 		{
 			Debug.Log("LCK: Initializing with GT-SPECIFIC overrides.");
-			LckServiceInitializer.ConfigureServices(instance, _qualityConfig, delegate(LckDiContainer container)
+			LckServiceInitializer.ConfigureServices(instance, _qualityConfig, (LckDiContainer container) =>
 			{
 				container.AddSingleton<ILckCosmeticsFeatureFlagManager, LckCosmeticsFeatureFlagManagerPlayFab>();
 				container.AddSingleton<ILckCosmeticsCoordinator, LckCoreCosmeticsCoordinator>();

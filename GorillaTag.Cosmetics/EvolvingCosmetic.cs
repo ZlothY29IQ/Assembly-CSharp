@@ -170,7 +170,7 @@ public class EvolvingCosmetic : MonoBehaviour, ITickSystemTick, PrefabNameSerial
 
 	private void Awake()
 	{
-		base.gameObject.GetOrAddComponent(ref networkEvents);
+		gameObject.GetOrAddComponent(ref networkEvents);
 		myRig = VRRig.FindCosmeticOwnerRig(this);
 		for (int i = 0; i < stages.Length; i++)
 		{

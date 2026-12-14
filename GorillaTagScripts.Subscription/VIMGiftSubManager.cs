@@ -102,7 +102,7 @@ public class VIMGiftSubManager : MonoBehaviour
 				{
 					SubscriptionGifting.HideLastDeploy();
 				}
-				this.AnonymousModeChanged?.Invoke(value);
+				AnonymousModeChanged?.Invoke(value);
 			}
 		}
 	}
@@ -174,7 +174,7 @@ public class VIMGiftSubManager : MonoBehaviour
 		bool flag = SubscriptionManager.IsLocalSubscribed();
 		if (flag && _lastKnownSubscribed == false && _subscriptionBroadcast == null)
 		{
-			_subscriptionBroadcast = StartCoroutine(BroadcastWhenSharedDataShows(PlayerCosmeticsSystem.subscriptionKey, SharedSubscriptionIsActive, delegate
+			_subscriptionBroadcast = StartCoroutine(BroadcastWhenSharedDataShows(PlayerCosmeticsSystem.subscriptionKey, SharedSubscriptionIsActive, () =>
 			{
 				_subscriptionBroadcast = null;
 			}));
@@ -286,17 +286,17 @@ public class VIMGiftSubManager : MonoBehaviour
 
 	private void OnGiftReceived()
 	{
-		this.LocalPlayerReceivedGift?.Invoke();
+		LocalPlayerReceivedGift?.Invoke();
 	}
 
 	private void OnOtherPlayerReceivedGift(NetPlayer recipient)
 	{
-		this.OtherPlayerReceivedGift?.Invoke(recipient);
+		OtherPlayerReceivedGift?.Invoke(recipient);
 	}
 
 	private void OnLocalGiftsDeployed()
 	{
-		this.LocalPlayerPurchasedGifts?.Invoke();
+		LocalPlayerPurchasedGifts?.Invoke();
 		ClaimHalo();
 	}
 
@@ -318,7 +318,7 @@ public class VIMGiftSubManager : MonoBehaviour
 				yield return new WaitForSecondsRealtime(HaloStartupClaimRetryDelays[attempt - 1]);
 			}
 			bool? failed = null;
-			if (!ClaimHalo(delegate(bool requestFailed)
+			if (!ClaimHalo((bool requestFailed) =>
 			{
 				failed = requestFailed;
 			}))
@@ -343,7 +343,7 @@ public class VIMGiftSubManager : MonoBehaviour
 			return false;
 		}
 		_haloClaimRequested = true;
-		GorillaServer.Instance.ClaimItem(_haloPlayfabId, delegate(GorillaServer.ClaimItemResponse response)
+		GorillaServer.Instance.ClaimItem(_haloPlayfabId, (GorillaServer.ClaimItemResponse response) =>
 		{
 			try
 			{
@@ -360,7 +360,7 @@ public class VIMGiftSubManager : MonoBehaviour
 			{
 				finished?.Invoke(obj: false);
 			}
-		}, delegate(string error)
+		}, (string error) =>
 		{
 			Debug.LogError("VIMGiftSubManager: Couldn't claim the halo: " + error);
 			_haloClaimRequested = false;
@@ -377,7 +377,7 @@ public class VIMGiftSubManager : MonoBehaviour
 		CosmeticsController.instance.RefreshWardrobesAfterUnlockChange();
 		if (_haloBroadcast == null)
 		{
-			_haloBroadcast = StartCoroutine(BroadcastWhenSharedDataShows("InventoryDict", (string inventory) => inventory.Contains(_haloPlayfabId), delegate
+			_haloBroadcast = StartCoroutine(BroadcastWhenSharedDataShows("InventoryDict", (string inventory) => inventory.Contains(_haloPlayfabId), () =>
 			{
 				_haloBroadcast = null;
 			}));
@@ -388,29 +388,29 @@ public class VIMGiftSubManager : MonoBehaviour
 	{
 		if (gifter != null)
 		{
-			this.AnyPlayerPurchasedGifts?.Invoke(gifter);
+			AnyPlayerPurchasedGifts?.Invoke(gifter);
 		}
-		this.GiftsDeployedInRoom?.Invoke(recipientCount, gifter);
+		GiftsDeployedInRoom?.Invoke(recipientCount, gifter);
 	}
 
 	private void OnLocalGiftClaimed()
 	{
-		this.OtherPlayerReceivedLocalGift?.Invoke();
+		OtherPlayerReceivedLocalGift?.Invoke();
 	}
 
 	private void OnGiftClaimedInRoom(NetPlayer gifter)
 	{
-		this.GiftClaimedInRoom?.Invoke(gifter);
+		GiftClaimedInRoom?.Invoke(gifter);
 	}
 
 	private void OnEarlierGifterInRoom(NetPlayer gifter, float secondsSinceDeploy)
 	{
-		this.EarlierGifterInRoom?.Invoke(gifter, secondsSinceDeploy);
+		EarlierGifterInRoom?.Invoke(gifter, secondsSinceDeploy);
 	}
 
 	private void OnGifterWentAnonymous(NetPlayer gifter)
 	{
-		this.GifterWentAnonymous?.Invoke(gifter);
+		GifterWentAnonymous?.Invoke(gifter);
 	}
 
 	private IEnumerator BroadcastWhenSharedDataShows(string key, Func<string, bool> changeShows, Action done)
@@ -429,10 +429,10 @@ public class VIMGiftSubManager : MonoBehaviour
 			{
 				Keys = keys,
 				SharedGroupId = NetworkSystem.Instance.LocalPlayer.UserId + "Inventory"
-			}, delegate(GetSharedGroupDataResult result)
+			}, (GetSharedGroupDataResult result) =>
 			{
 				shows = result.Data.TryGetValue(key, out var value) && value.Value != null && changeShows(value.Value);
-			}, delegate
+			}, (PlayFabError _) =>
 			{
 				shows = false;
 			});
@@ -486,7 +486,7 @@ public class VIMGiftSubManager : MonoBehaviour
 	private void TestLocalPlayerPurchasedGifts()
 	{
 		SubscriptionGifting.RecordLocalDeploy(AnonymousMode);
-		this.LocalPlayerPurchasedGifts?.Invoke();
+		LocalPlayerPurchasedGifts?.Invoke();
 		OnGiftsDeployed(1, AnonymousMode ? null : NetworkSystem.Instance.LocalPlayer);
 	}
 

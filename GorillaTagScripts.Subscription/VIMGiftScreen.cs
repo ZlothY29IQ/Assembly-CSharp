@@ -91,8 +91,7 @@ public class VIMGiftScreen : MonoBehaviour, IGorillaSliceableSimple
 	{
 		if (!(_manager == null))
 		{
-			DateTimeOffset? eligibleAgain;
-			GiftEligibility localGiftEligibility = _manager.GetLocalGiftEligibility(out eligibleAgain);
+			GiftEligibility localGiftEligibility = _manager.GetLocalGiftEligibility(out var eligibleAgain);
 			int quarterHoursLeft = GetQuarterHoursLeft(eligibleAgain);
 			if (_isDirty || localGiftEligibility != _shownEligibility || quarterHoursLeft != _shownQuarterHoursLeft)
 			{

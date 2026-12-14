@@ -1046,11 +1046,11 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 
 	public bool isLocal => gLocalRig == this;
 
-	int IEyeScannable.scannableId => base.gameObject.GetInstanceID();
+	int IEyeScannable.scannableId => gameObject.GetInstanceID();
 
-	Vector3 IEyeScannable.Position => base.transform.position;
+	Vector3 IEyeScannable.Position => transform.position;
 
-	Bounds IEyeScannable.Bounds => default(Bounds);
+	Bounds IEyeScannable.Bounds => default;
 
 	IList<KeyValueStringPair> IEyeScannable.Entries => buildEntries();
 
@@ -1228,10 +1228,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	{
 		fxSettings = UnityEngine.Object.Instantiate(sharedFXSettings);
 		fxSettings.forLocalRig = isOfflineVRRig;
-		lastPosition = base.transform.position;
+		lastPosition = transform.position;
 		if (!isOfflineVRRig)
 		{
-			base.transform.parent = null;
+			transform.parent = null;
 		}
 		GetComponent<SizeManager>()?.BuildInitialize();
 		myMouthFlap = GetComponent<GorillaMouthFlap>();
@@ -1306,7 +1306,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		layerChanger = GetComponent<LayerChanger>();
 		if (layerChanger != null)
 		{
-			layerChanger.InitializeLayers(base.transform);
+			layerChanger.InitializeLayers(transform);
 		}
 		frozenEffectMinY = frozenEffect.transform.localScale.y;
 		frozenEffectMinHorizontalScale = frozenEffect.transform.localScale.x;
@@ -1359,7 +1359,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			return true;
 		}
 		bool canTryOn = CosmeticsController.instance.GetItemFromDict(itemName).canTryOn;
-		if (inTryOnRoom && canTryOn)
+		if (inTryOnRoom & canTryOn)
 		{
 			return true;
 		}
@@ -1369,7 +1369,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public void ApplyLocalTrajectoryOverride(Vector3 overrideVelocity)
 	{
 		LocalTrajectoryOverrideBlend = 1f;
-		LocalTrajectoryOverridePosition = base.transform.position;
+		LocalTrajectoryOverridePosition = transform.position;
 		LocalTrajectoryOverrideVelocity = overrideVelocity;
 	}
 
@@ -1482,11 +1482,11 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 				voiceAudio.volume = num2.Value;
 			}
 		}
-		bool num6 = snapNextRigUpdate;
+		bool flag = snapNextRigUpdate;
 		snapNextRigUpdate = false;
-		bool num7 = !num6 && Time.time > timeSpawned + doNotLerpConstant;
+		bool num6 = !flag && Time.time > timeSpawned + doNotLerpConstant;
 		jobPos = base.transform.position;
-		if (num7)
+		if (num6)
 		{
 			jobPos = Vector3.Lerp(base.transform.position, SanitizeVector3(syncPos), lerpValueBody * 0.66f);
 			if ((bool)currentRopeSwing && (bool)currentRopeSwingTarget)
@@ -1507,16 +1507,32 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			}
 			else if ((bool)currentHoldParent)
 			{
-				Transform transform = (grabbedRopeIsBody ? bodyTransform : ((!grabbedRopeIsLeft) ? rightHandTransform : leftHandTransform));
+				Transform transform;
+				if (grabbedRopeIsBody)
+				{
+					transform = bodyTransform;
+				}
+				else
+				{
+					transform = ((!grabbedRopeIsLeft) ? rightHandTransform : leftHandTransform);
+				}
 				jobPos += currentHoldParent.TransformPoint(grabbedRopeOffset) - transform.position;
 			}
 			else if ((bool)mountedMonkeBlock || (bool)mountedMovingSurface)
 			{
-				Transform obj = (movingSurfaceIsMonkeBlock ? mountedMonkeBlock.transform : mountedMovingSurface.transform);
+				Transform transform2 = (movingSurfaceIsMonkeBlock ? mountedMonkeBlock.transform : mountedMovingSurface.transform);
 				Vector3 zero = Vector3.zero;
 				Vector3 vector2 = jobPos - base.transform.position;
-				Transform transform2 = (mountedMovingSurfaceIsBody ? bodyTransform : ((!mountedMovingSurfaceIsLeft) ? rightHandTransform : leftHandTransform));
-				zero = obj.TransformPoint(mountedMonkeBlockOffset) - (transform2.position + vector2);
+				Transform transform3;
+				if (mountedMovingSurfaceIsBody)
+				{
+					transform3 = bodyTransform;
+				}
+				else
+				{
+					transform3 = ((!mountedMovingSurfaceIsLeft) ? rightHandTransform : leftHandTransform);
+				}
+				zero = transform2.TransformPoint(mountedMonkeBlockOffset) - (transform3.position + vector2);
 				if (shouldLerpToMovingSurface)
 				{
 					lastMountedSurfaceTimer += Time.deltaTime;
@@ -1561,11 +1577,19 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			localGrabOverrideBlend -= Time.deltaTime / LocalGrabOverrideDuration;
 			if (localOverrideGrabbingHand != null)
 			{
-				Transform transform3 = (localOverrideIsBody ? bodyTransform : ((!localOverrideIsLeftHand) ? rightHandTransform : leftHandTransform));
-				jobPos += localOverrideGrabbingHand.TransformPoint(grabbedRopeOffset) - transform3.position;
+				Transform transform4;
+				if (localOverrideIsBody)
+				{
+					transform4 = bodyTransform;
+				}
+				else
+				{
+					transform4 = ((!localOverrideIsLeftHand) ? rightHandTransform : leftHandTransform);
+				}
+				jobPos += localOverrideGrabbingHand.TransformPoint(grabbedRopeOffset) - transform4.position;
 			}
 		}
-		if (num7)
+		if (num6)
 		{
 			jobRotation = Quaternion.Lerp(base.transform.rotation, SanitizeQuaternion(syncRotation), lerpValueBody);
 		}
@@ -1574,7 +1598,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			jobRotation = SanitizeQuaternion(syncRotation);
 		}
 		head.syncPos = base.transform.rotation * -headBodyOffset * scaleFactor;
-		float lerpValue = (num6 ? 1f : lerpValueBody);
+		float lerpValue = (flag ? 1f : lerpValueBody);
 		head.MapOther(lerpValue);
 		rightHand.MapOther(lerpValue);
 		leftHand.MapOther(lerpValue);
@@ -1591,7 +1615,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	private void ScaleUpdate()
 	{
 		frameScale = Mathf.MoveTowards(lastScaleFactor, scaleFactor, Time.deltaTime * 4f);
-		base.transform.localScale = Vector3.one * frameScale;
+		transform.localScale = Vector3.one * frameScale;
 		lastScaleFactor = frameScale;
 	}
 
@@ -1627,8 +1651,8 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			{
 				ScaleUpdate();
 			}
-			syncPos = mainCamera.transform.position + headConstraint.rotation * head.trackingPositionOffset * lastScaleFactor + base.transform.rotation * headBodyOffset * lastScaleFactor;
-			base.transform.SetPositionAndRotation(syncPos, GTPlayerTransform.BodyRotation);
+			syncPos = mainCamera.transform.position + headConstraint.rotation * head.trackingPositionOffset * lastScaleFactor + transform.rotation * headBodyOffset * lastScaleFactor;
+			transform.SetPositionAndRotation(syncPos, GTPlayerTransform.BodyRotation);
 			head.MapMine(lastScaleFactor, playerOffsetTransform);
 			rightHand.MapMine(lastScaleFactor, playerOffsetTransform);
 			leftHand.MapMine(lastScaleFactor, playerOffsetTransform);
@@ -1686,7 +1710,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			}
 			if (PhotonNetwork.InRoom && Time.time > nextLocalVelocityStoreTimestamp)
 			{
-				AddVelocityToQueue(base.transform.position, PhotonNetwork.Time);
+				AddVelocityToQueue(transform.position, PhotonNetwork.Time);
 				nextLocalVelocityStoreTimestamp = Time.time + 0.1f;
 			}
 		}
@@ -1728,7 +1752,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		if (!isLocal && (displacementZone != null || renderTransformDisplaced))
 		{
-			Vector3 vector = base.transform.position + cachedRenderTransformPos;
+			Vector3 vector = transform.position + cachedRenderTransformPos;
 			Vector3 vector2 = ((displacementZone != null) ? displacementZone.GetDisplacementForRig(this, vector) : Vector3.zero);
 			if (vector2 == Vector3.zero)
 			{
@@ -1801,10 +1825,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	{
 		if (TemporaryCosmeticEffects.ContainsKey(effect.Key) && (bool)effect.Value.knockbackVFX)
 		{
-			GameObject gameObject = ObjectPools.instance.Instantiate(effect.Value.knockbackVFX, base.transform.position);
+			GameObject gameObject = ObjectPools.instance.Instantiate(effect.Value.knockbackVFX, transform.position);
 			if (gameObject != null)
 			{
-				gameObject.gameObject.transform.SetParent(base.transform);
+				gameObject.gameObject.transform.SetParent(transform);
 				gameObject.gameObject.transform.localPosition = Vector3.zero;
 			}
 		}
@@ -1859,10 +1883,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 
 	public void SpawnVFXEffect(KeyValuePair<CosmeticEffectsOnPlayers.EFFECTTYPE, CosmeticEffectsOnPlayers.CosmeticEffect> effect)
 	{
-		GameObject gameObject = ObjectPools.instance.Instantiate(effect.Value.VFXGameObject, base.transform.position);
+		GameObject gameObject = ObjectPools.instance.Instantiate(effect.Value.VFXGameObject, transform.position);
 		if (gameObject != null)
 		{
-			gameObject.gameObject.transform.SetParent(base.transform);
+			gameObject.gameObject.transform.SetParent(transform);
 			gameObject.gameObject.transform.localPosition = Vector3.zero;
 		}
 	}
@@ -1889,7 +1913,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	{
 		if (layerChanger != null)
 		{
-			layerChanger.ChangeLayer(base.transform.parent, layerName);
+			layerChanger.ChangeLayer(transform.parent, layerName);
 		}
 		GTPlayer.Instance.ChangeLayer(layerName);
 	}
@@ -1938,7 +1962,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		InputStruct result = new InputStruct
 		{
 			headRotation = BitPackUtils.PackQuaternionForNetwork(head.rigTarget.localRotation),
-			rotation = BitPackUtils.PackQuaternionForNetwork(base.transform.rotation),
+			rotation = BitPackUtils.PackQuaternionForNetwork(transform.rotation),
 			usingNewIK = ShouldUseNewIKMethod(myIk.usingUpdatedIK)
 		};
 		if (result.usingNewIK)
@@ -1949,7 +1973,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		result.rightHandLong = BitPackUtils.PackHandPosRotForNetwork(rightHand.rigTarget.localPosition, rightHand.rigTarget.localRotation);
 		result.leftHandLong = BitPackUtils.PackHandPosRotForNetwork(leftHand.rigTarget.localPosition, leftHand.rigTarget.localRotation);
-		result.position = BitPackUtils.PackWorldPosForNetwork(base.transform.position);
+		result.position = BitPackUtils.PackWorldPosForNetwork(transform.position);
 		result.handPosition = ReturnHandPosition();
 		result.taggedById = (short)taggedById;
 		int num = Mathf.RoundToInt(Mathf.Clamp01(SpeakingLoudness) * 255f);
@@ -2050,9 +2074,9 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		UpdateReplacementVoice();
 		UnpackCompetitiveData(data.packedCompetitiveData);
 		taggedById = data.taggedById;
-		bool num2 = (packedFields & 0x400) != 0;
+		bool flag = (packedFields & 0x400) != 0;
 		grabbedRopeIsPhotonView = (packedFields & 0x800) != 0;
-		if (num2)
+		if (flag)
 		{
 			grabbedRopeIndex = data.grabbedRopeIndex;
 			grabbedRopeBoneIndex = data.ropeBoneIndex;
@@ -2064,8 +2088,8 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		{
 			grabbedRopeIndex = -1;
 		}
-		bool flag = (packedFields & 0x8000) != 0;
-		if (!num2 && flag)
+		bool flag2 = (packedFields & 0x8000) != 0;
+		if (!flag & flag2)
 		{
 			mountedMovingSurfaceId = data.grabbedRopeIndex;
 			mountedMovingSurfaceIsLeft = data.ropeGrabIsLeft;
@@ -2077,9 +2101,9 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		{
 			mountedMovingSurfaceId = -1;
 		}
-		bool num3 = (packedFields & 0x2000) != 0;
+		bool flag3 = (packedFields & 0x2000) != 0;
 		bool isHeldLeftHanded = (packedFields & 0x4000) != 0;
-		if (num3)
+		if (flag3)
 		{
 			BitPackUtils.UnpackHandPosRotFromNetwork(data.hoverboardPosRot, out var localPos, out var handRot);
 			Color boardColor = BitPackUtils.UnpackColorFromNetwork(data.hoverboardColor);
@@ -2205,9 +2229,9 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		data.handPosition = (int)stream.ReceiveNext();
 		data.packedFields = (int)stream.ReceiveNext();
 		data.packedCompetitiveData = (short)stream.ReceiveNext();
-		bool num = (data.packedFields & 0x400) != 0;
-		bool flag = (data.packedFields & 0x8000) != 0;
-		if (num)
+		bool flag = (data.packedFields & 0x400) != 0;
+		bool flag2 = (data.packedFields & 0x8000) != 0;
+		if (flag)
 		{
 			data.grabbedRopeIndex = (int)stream.ReceiveNext();
 			data.ropeBoneIndex = (int)stream.ReceiveNext();
@@ -2215,7 +2239,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			data.ropeGrabIsBody = (bool)stream.ReceiveNext();
 			data.ropeGrabOffset = (Vector3)stream.ReceiveNext();
 		}
-		else if (flag)
+		else if (flag2)
 		{
 			data.grabbedRopeIndex = (int)stream.ReceiveNext();
 			data.ropeGrabIsLeft = (bool)stream.ReceiveNext();
@@ -2256,10 +2280,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		num -= 0.15f;
 		num = Mathf.Clamp(num, -0.5f, 0.5f);
 		syncPos += remoteVelocity * num;
-		remoteCorrectionNeeded = syncPos - base.transform.position;
+		remoteCorrectionNeeded = syncPos - transform.position;
 		if (remoteCorrectionNeeded.magnitude > 1.5f && grabbedRopeIndex <= 0)
 		{
-			base.transform.position = syncPos;
+			transform.position = syncPos;
 			remoteCorrectionNeeded = Vector3.zero;
 		}
 	}
@@ -2444,7 +2468,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 
 	public void UpdateFrozenEffect(bool enable)
 	{
-		if (frozenEffect != null && ((!frozenEffect.activeSelf && enable) || (frozenEffect.activeSelf && !enable)))
+		if (frozenEffect != null && ((!frozenEffect.activeSelf & enable) || (frozenEffect.activeSelf && !enable)))
 		{
 			frozenEffect.SetActive(enable);
 			if (enable)
@@ -2458,11 +2482,11 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 				frozenEffect.transform.localScale = localScale;
 			}
 		}
-		if (iceCubeLeft != null && ((!iceCubeLeft.activeSelf && enable) || (iceCubeLeft.activeSelf && !enable)))
+		if (iceCubeLeft != null && ((!iceCubeLeft.activeSelf & enable) || (iceCubeLeft.activeSelf && !enable)))
 		{
 			iceCubeLeft.SetActive(enable);
 		}
-		if (iceCubeRight != null && ((!iceCubeRight.activeSelf && enable) || (iceCubeRight.activeSelf && !enable)))
+		if (iceCubeRight != null && ((!iceCubeRight.activeSelf & enable) || (iceCubeRight.activeSelf && !enable)))
 		{
 			iceCubeRight.SetActive(enable);
 		}
@@ -2497,7 +2521,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public void PlayTaggedEffect()
 	{
 		TagEffectPack tagEffectPack = null;
-		quaternion quaternion2 = base.transform.rotation;
+		quaternion quaternion2 = transform.rotation;
 		TagEffectsLibrary.EffectType effectType = ((!(LocalRig == this)) ? TagEffectsLibrary.EffectType.THIRD_PERSON : TagEffectsLibrary.EffectType.FIRST_PERSON);
 		if (GorillaGameManager.instance != null && creator != null)
 		{
@@ -2509,10 +2533,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			tagEffectPack = playerRig.Rig.CosmeticEffectPack;
 			if ((bool)tagEffectPack && tagEffectPack.shouldFaceTagger && effectType == TagEffectsLibrary.EffectType.THIRD_PERSON)
 			{
-				quaternion2 = Quaternion.LookRotation((playerRig.Rig.transform.position - base.transform.position).normalized);
+				quaternion2 = Quaternion.LookRotation((playerRig.Rig.transform.position - transform.position).normalized);
 			}
 		}
-		TagEffectsLibrary.PlayEffect(base.transform, isLeftHand: false, scaleFactor, effectType, CosmeticEffectPack, tagEffectPack, quaternion2);
+		TagEffectsLibrary.PlayEffect(transform, isLeftHand: false, scaleFactor, effectType, CosmeticEffectPack, tagEffectPack, quaternion2);
 	}
 
 	public void ToggleMatParticles(bool enabled)
@@ -2619,7 +2643,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		{
 			creator.SanitizedNickName = playerNameVisible;
 		}
-		this.OnPlayerNameVisibleChanged?.Invoke();
+		OnPlayerNameVisibleChanged?.Invoke();
 	}
 
 	public void SetNameTagText(string name)
@@ -2748,7 +2772,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		{
 			return;
 		}
-		if (drumIndex < 0 || drumIndex >= musicDrums.Length || (senderRig.transform.position - base.transform.position).sqrMagnitude > 9f || !float.IsFinite(drumVolume))
+		if (drumIndex < 0 || drumIndex >= musicDrums.Length || (senderRig.transform.position - transform.position).sqrMagnitude > 9f || !float.IsFinite(drumVolume))
 		{
 			MonkeAgent.instance.SendReport("inappropriate tag data being sent drum", player.UserId, player.NickName);
 			return;
@@ -2802,10 +2826,10 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		if (audioClipIndex > -1 && audioClipIndex < GTPlayer.Instance.materialData.Count)
 		{
 			GTPlayer.MaterialData materialData = GTPlayer.Instance.materialData[audioClipIndex];
-			AudioSource obj = (isLeftHand ? leftHandPlayer : rightHandPlayer);
-			obj.volume = tapVolume;
+			AudioSource audioSource = (isLeftHand ? leftHandPlayer : rightHandPlayer);
+			audioSource.volume = tapVolume;
 			AudioClip clip = (materialData.overrideAudio ? materialData.audio : GTPlayer.Instance.materialData[0].audio);
-			obj.GTPlayOneShot(clip);
+			audioSource.GTPlayOneShot(clip);
 		}
 	}
 
@@ -2838,15 +2862,25 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		else
 		{
-			Quaternion obj = vRMap.rigTarget.parent.rotation * vRMap.syncRotation;
-			Vector3 vector3 = netSyncPos.GetPredictedFuture() - base.transform.position;
-			Vector3 vector2 = obj * vRMap.trackingPositionOffset * scaleFactor;
+			Quaternion quaternion2 = vRMap.rigTarget.parent.rotation * vRMap.syncRotation;
+			Vector3 vector3 = netSyncPos.GetPredictedFuture() - transform.position;
+			Vector3 vector2 = quaternion2 * vRMap.trackingPositionOffset * scaleFactor;
 			effectContext.position = vRMap.rigTarget.parent.TransformPoint(vRMap.netSyncPos.GetPredictedFuture()) - vector2 + vector + vector3;
 		}
 		GTPlayer.MaterialData handSurfaceData = GetHandSurfaceData(audioClipIndex);
 		HandTapOverrides handTapOverrides = (isDownTap ? effectContext.DownTapOverrides : effectContext.UpTapOverrides);
 		effectContext.prefabHashes[0] = (handTapOverrides.overrideSurfacePrefab ? handTapOverrides.surfaceTapPrefab : GTPlayer.Instance.materialDatasSO.surfaceEffects[handSurfaceData.surfaceEffectIndex]);
-		effectContext.prefabHashes[1] = (handTapOverrides.overrideGamemodePrefab ? ((int)handTapOverrides.gamemodeTapPrefab) : ((RoomSystem.JoinedRoom && GameMode.ActiveGameMode.IsNotNull()) ? GameMode.ActiveGameMode.SpecialHandFX(creator, rigContainer) : (-1)));
+		List<int> prefabHashes = effectContext.prefabHashes;
+		int value;
+		if (handTapOverrides.overrideGamemodePrefab)
+		{
+			value = handTapOverrides.gamemodeTapPrefab;
+		}
+		else
+		{
+			value = ((RoomSystem.JoinedRoom && GameMode.ActiveGameMode.IsNotNull()) ? GameMode.ActiveGameMode.SpecialHandFX(creator, rigContainer) : (-1));
+		}
+		prefabHashes[1] = value;
 		effectContext.soundFX = (handTapOverrides.overrideSound ? handTapOverrides.tapSound : handSurfaceData.audio);
 		effectContext.isDownTap = isDownTap;
 		effectContext.isLeftHand = isLeftHand;
@@ -2873,7 +2907,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		NetPlayer player = NetworkSystem.Instance.GetPlayer(info.senderID);
 		if (player == netView.Owner && splashPosition.IsValid(10000f) && splashRotation.IsValid() && float.IsFinite(splashScale) && float.IsFinite(boundingRadius))
 		{
-			if (!((base.transform.position - splashPosition).sqrMagnitude < 9f))
+			if (!((transform.position - splashPosition).sqrMagnitude < 9f))
 			{
 				return;
 			}
@@ -3015,7 +3049,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 
 	public void PlayGeodeEffect(Vector3 hitPosition)
 	{
-		if ((base.transform.position - hitPosition).sqrMagnitude < 9f && (bool)geodeCrackingSound)
+		if ((transform.position - hitPosition).sqrMagnitude < 9f && (bool)geodeCrackingSound)
 		{
 			geodeCrackingSound.GTPlay();
 		}
@@ -3242,7 +3276,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	{
 		if (CosmeticsController.instance != null)
 		{
-			PlayFabClientAPI.GetUserInventory(new GetUserInventoryRequest(), delegate(GetUserInventoryResult result)
+			PlayFabClientAPI.GetUserInventory(new GetUserInventoryRequest(), (GetUserInventoryResult result) =>
 			{
 				foreach (ItemInstance item in result.Inventory)
 				{
@@ -3260,7 +3294,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 					}
 				}
 				onInventoryLoaded?.Invoke();
-			}, delegate
+			}, (PlayFabError error) =>
 			{
 				initializedCosmetics = true;
 			});
@@ -3443,16 +3477,16 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 
 	public void SetColor(Color color)
 	{
-		this.OnColorChanged?.Invoke(color);
+		OnColorChanged?.Invoke(color);
 		onColorInitialized?.Invoke(color);
-		onColorInitialized = delegate
+		onColorInitialized = (Color color2) =>
 		{
 		};
 		colorInitialized = true;
 		playerColor = color;
-		if (this.OnDataChange != null)
+		if (OnDataChange != null)
 		{
-			this.OnDataChange();
+			OnDataChange();
 		}
 	}
 
@@ -3503,7 +3537,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public void SetQuestScore(int score)
 	{
 		SetQuestScoreLocal(score);
-		this.OnQuestScoreChanged?.Invoke(currentQuestScore);
+		OnQuestScoreChanged?.Invoke(currentQuestScore);
 		if (netView != null)
 		{
 			netView.SendRPC("RPC_UpdateQuestScore", RpcTarget.Others, currentQuestScore);
@@ -3532,15 +3566,15 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		if (info.senderID == creator.ActorNumber && updateQuestCallLimit.CheckCallTime(Time.time) && score >= currentQuestScore)
 		{
 			SetQuestScoreLocal(score);
-			this.OnQuestScoreChanged?.Invoke(currentQuestScore);
+			OnQuestScoreChanged?.Invoke(currentQuestScore);
 		}
 	}
 
 	public void SetRankedInfo(float rankedELO, int rankedSubtierQuest, int rankedSubtierPC, bool broadcastToOtherClients = true)
 	{
 		SetRankedInfoLocal(rankedELO, rankedSubtierQuest, rankedSubtierPC);
-		this.OnRankedSubtierChanged?.Invoke(rankedSubtierQuest, rankedSubtierPC);
-		if (netView != null && broadcastToOtherClients)
+		OnRankedSubtierChanged?.Invoke(rankedSubtierQuest, rankedSubtierPC);
+		if ((netView != null) & broadcastToOtherClients)
 		{
 			netView.SendRPC("RPC_UpdateRankedInfo", RpcTarget.Others, currentRankedELO, currentRankedSubTierQuest, currentRankedSubTierPC);
 		}
@@ -3583,7 +3617,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		if (VRRigCache.Instance.TryGetVrrig(player, out var playerRig) && playerRig.Rig.updateRankedInfoCallLimit.CheckCallTime(Time.time) && info.senderID == creator.ActorNumber && float.IsFinite(rankedELO) && !IsInRankedMode() && !(RankedProgressionManager.Instance == null) && RankedProgressionManager.Instance.AreValuesValid(rankedELO, rankedSubtierQuest, rankedSubtierPC))
 		{
 			SetRankedInfoLocal(rankedELO, rankedSubtierQuest, rankedSubtierPC);
-			this.OnRankedSubtierChanged?.Invoke(rankedSubtierQuest, rankedSubtierPC);
+			OnRankedSubtierChanged?.Invoke(rankedSubtierQuest, rankedSubtierPC);
 			int num = rankedSubtierQuest;
 			num = rankedSubtierPC;
 			RankedProgressionManager.Instance.HandlePlayerRankedInfoReceived(creator.ActorNumber, rankedELO, num);
@@ -3645,7 +3679,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			ClearRopeData();
 			if ((bool)currentRopeSwingTarget)
 			{
-				currentRopeSwingTarget.SetParent(base.transform);
+				currentRopeSwingTarget.SetParent(transform);
 			}
 			EnableHuntWatch(on: false);
 			EnablePaintbrawlCosmetics(on: false);
@@ -3702,7 +3736,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			leftHand.netSyncPos.Reset();
 			ForceResetFrozenEffect();
 			nativeScale = (frameScale = (lastScaleFactor = 1f));
-			base.transform.localScale = Vector3.one;
+			transform.localScale = Vector3.one;
 			currentQuestScore = 0;
 			_scoreUpdated = false;
 			currentRankedELO = 0f;
@@ -3821,8 +3855,8 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		if (netView != null)
 		{
-			base.transform.position = netView.gameObject.transform.position;
-			base.transform.rotation = netView.gameObject.transform.rotation;
+			transform.position = netView.gameObject.transform.position;
+			transform.rotation = netView.gameObject.transform.rotation;
 		}
 		try
 		{
@@ -3837,7 +3871,15 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public void GrabbedByPlayer(VRRig grabbedByRig, bool grabbedBody, bool grabbedLeftHand, bool grabbedWithLeftHand)
 	{
 		GorillaClimbable climbable = (grabbedWithLeftHand ? grabbedByRig.leftHandHoldsPlayer : grabbedByRig.rightHandHoldsPlayer);
-		GorillaHandClimber gorillaHandClimber = (grabbedBody ? EquipmentInteractor.instance.BodyClimber : ((!grabbedLeftHand) ? EquipmentInteractor.instance.RightClimber : EquipmentInteractor.instance.LeftClimber));
+		GorillaHandClimber gorillaHandClimber;
+		if (grabbedBody)
+		{
+			gorillaHandClimber = EquipmentInteractor.instance.BodyClimber;
+		}
+		else
+		{
+			gorillaHandClimber = ((!grabbedLeftHand) ? EquipmentInteractor.instance.RightClimber : EquipmentInteractor.instance.LeftClimber);
+		}
 		gorillaHandClimber.SetCanRelease(canRelease: false);
 		GTPlayer.Instance.BeginClimbing(climbable, gorillaHandClimber);
 		grabbedRopeIsBody = grabbedBody;
@@ -3883,7 +3925,7 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 	public bool IsOnGround(float headCheckDistance, float handCheckDistance, out Vector3 groundNormal)
 	{
 		GTPlayer instance = GTPlayer.Instance;
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		if (LocalCheckCollision(position, Vector3.down * headCheckDistance * scaleFactor, instance.headCollider.radius * scaleFactor, out var finalPosition, out var hit))
 		{
 			groundNormal = hit.normal;
@@ -3911,45 +3953,39 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		Vector3 vector = startVelocity * Time.deltaTime;
 		finalPosition = startPosition + vector;
 		modifiedVelocity = startVelocity;
-		Vector3 finalPosition2;
-		RaycastHit hit;
-		bool num = LocalCheckCollision(startPosition, vector, instance.headCollider.radius * scaleFactor, out finalPosition2, out hit);
-		if (num)
+		bool flag = LocalCheckCollision(startPosition, vector, instance.headCollider.radius * scaleFactor, out var finalPosition2, out var hit);
+		if (flag)
 		{
 			finalPosition = finalPosition2 - vector.normalized * 0.01f;
 			modifiedVelocity = startVelocity - hit.normal * Vector3.Dot(hit.normal, startVelocity);
 		}
 		Vector3 position = leftHand.rigTarget.position;
-		Vector3 finalPosition3;
-		RaycastHit hit2;
-		bool flag = LocalCheckCollision(position, vector, instance.minimumRaycastDistance * scaleFactor, out finalPosition3, out hit2);
-		if (flag)
+		bool flag2 = LocalCheckCollision(position, vector, instance.minimumRaycastDistance * scaleFactor, out var finalPosition3, out var _);
+		if (flag2)
 		{
 			finalPosition = finalPosition3 - (leftHand.rigTarget.position - startPosition) - vector.normalized * 0.01f;
 			modifiedVelocity = Vector3.zero;
 		}
 		Vector3 position2 = rightHand.rigTarget.position;
-		Vector3 finalPosition4;
-		RaycastHit hit3;
-		bool flag2 = LocalCheckCollision(position2, vector, instance.minimumRaycastDistance * scaleFactor, out finalPosition4, out hit3);
-		if (flag2)
+		bool flag3 = LocalCheckCollision(position2, vector, instance.minimumRaycastDistance * scaleFactor, out var finalPosition4, out var _);
+		if (flag3)
 		{
 			finalPosition = finalPosition4 - (rightHand.rigTarget.position - startPosition) - vector.normalized * 0.01f;
 			modifiedVelocity = Vector3.zero;
 		}
-		return num || flag || flag2;
+		return flag | flag2 | flag3;
 	}
 
 	public void TrySweptMoveTo(Vector3 targetPosition, out bool handCollided, out bool buttCollided)
 	{
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		TrySweptOffsetMove(targetPosition - position, out handCollided, out buttCollided);
 	}
 
 	public void TrySweptOffsetMove(Vector3 movement, out bool handCollided, out bool buttCollided)
 	{
 		GTPlayer instance = GTPlayer.Instance;
-		Vector3 position = base.transform.position;
+		Vector3 position = transform.position;
 		Vector3 vector = position + movement;
 		Vector3 startPosition = position;
 		handCollided = false;
@@ -3974,14 +4010,14 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 			movement = vector - position;
 			handCollided = true;
 		}
-		base.transform.position = vector;
+		transform.position = vector;
 	}
 
 	private bool LocalCheckCollision(Vector3 startPosition, Vector3 movement, float radius, out Vector3 finalPosition, out RaycastHit hit)
 	{
 		GTPlayer instance = GTPlayer.Instance;
 		finalPosition = startPosition + movement;
-		RaycastHit raycastHit = default(RaycastHit);
+		RaycastHit raycastHit = default;
 		bool flag = false;
 		Vector3 normalized = movement.normalized;
 		int num = Physics.SphereCastNonAlloc(startPosition, radius, normalized, rayCastNonAllocColliders, movement.magnitude, instance.locomotionEnabledLayers.value);
@@ -4098,9 +4134,9 @@ public class VRRig : MonoBehaviour, IWrappedSerializable, IPreDisable, IUserCosm
 		}
 		if (isOfflineVRRig)
 		{
-			bool num = reliableState.isBuilderWatchEnabled != on;
+			bool flag = reliableState.isBuilderWatchEnabled != on;
 			reliableState.isBuilderWatchEnabled = on;
-			if (num)
+			if (flag)
 			{
 				reliableState.SetIsDirty();
 			}

@@ -92,7 +92,15 @@ public class ThermalManager : MonoBehaviour, IGorillaSliceableSimple
 					if (!(sqrMagnitude > num6 * num6) && (!reference.hasExclusions || !reference.source.exclusionReceivers.Contains(thermalReceiver)) && (!flag || !thermalReceiver.exclusionSources.Contains(reference.source)) && (!flag2 || (object)reference.bodyHeatRig != vRRig))
 					{
 						float num7 = Mathf.Sqrt(sqrMagnitude) - num4;
-						float num8 = ((reference.outer > reference.inner) ? (1f - Mathf.InverseLerp(reference.inner, reference.outer, num7)) : ((num7 <= reference.inner) ? 1f : 0f));
+						float num8;
+						if (reference.outer > reference.inner)
+						{
+							num8 = 1f - Mathf.InverseLerp(reference.inner, reference.outer, num7);
+						}
+						else
+						{
+							num8 = ((num7 <= reference.inner) ? 1f : 0f);
+						}
 						num5 += reference.celsiusDelta * num8;
 					}
 				}

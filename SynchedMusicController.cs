@@ -140,8 +140,8 @@ public class SynchedMusicController : MonoBehaviour, IGorillaSliceableSimple, IB
 
 	private void DestroyForInvalidSetup(string reason)
 	{
-		Debug.LogError("Destroying GameObject \"" + base.name + "\" because its SynchedMusicController has an invalid setup: " + reason + " Path: " + base.transform.GetPathQ(), this);
-		UnityEngine.Object.Destroy(base.gameObject);
+		Debug.LogError("Destroying GameObject \"" + name + "\" because its SynchedMusicController has an invalid setup: " + reason + " Path: " + transform.GetPathQ(), this);
+		UnityEngine.Object.Destroy(gameObject);
 	}
 
 	private void Start()
@@ -367,8 +367,8 @@ public class SynchedMusicController : MonoBehaviour, IGorillaSliceableSimple, IB
 		string text = New_Validate();
 		if (text.Length > 0)
 		{
-			Debug.LogError("Disabling SynchedMusicController on \"" + base.name + "\" due to invalid setup: " + text + " Path: " + base.transform.GetPathQ(), this);
-			base.enabled = false;
+			Debug.LogError("Disabling SynchedMusicController on \"" + name + "\" due to invalid setup: " + text + " Path: " + transform.GetPathQ(), this);
+			enabled = false;
 		}
 		if (usingMultipleSources && this.musicSource == null)
 		{
@@ -637,7 +637,7 @@ public class SynchedMusicController : MonoBehaviour, IGorillaSliceableSimple, IB
 	{
 		if (audioSource != null && !audioSource.TryGetComponent<MusicSource>(out musicSource))
 		{
-			Debug.LogError("SynchedMusicController on " + base.gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
+			Debug.LogError("SynchedMusicController on " + gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
 			return false;
 		}
 		musicSourceArray = new MusicSource[audioSourceArray.Length];
@@ -645,7 +645,7 @@ public class SynchedMusicController : MonoBehaviour, IGorillaSliceableSimple, IB
 		{
 			if (!audioSourceArray[i].TryGetComponent<MusicSource>(out musicSourceArray[i]))
 			{
-				Debug.LogError("SynchedMusicController on " + base.gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
+				Debug.LogError("SynchedMusicController on " + gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
 				return false;
 			}
 		}
@@ -658,7 +658,7 @@ public class SynchedMusicController : MonoBehaviour, IGorillaSliceableSimple, IB
 				{
 					if (!syncedSongs[j].songLayers[k].audioSources[l].TryGetComponent<MusicSource>(out syncedSongs[j].songLayers[k].musicSources[l]))
 					{
-						Debug.LogError("SynchedMusicController on " + base.gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
+						Debug.LogError("SynchedMusicController on " + gameObject.GetFullPath() + " is using audiosources without musicSource components. That's bad.");
 						return false;
 					}
 				}

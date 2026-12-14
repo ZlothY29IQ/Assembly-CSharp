@@ -538,7 +538,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		}
 		else if (instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 	}
 
@@ -761,7 +761,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		loadedMapModFileId = 0L;
 		if (!IsLocalMap(loadedMapModId))
 		{
-			ModIOManager.GetMod(new ModId(loadedMapModId), forceUpdate: false, delegate(Error error, Mod mod)
+			ModIOManager.GetMod(new ModId(loadedMapModId), forceUpdate: false, (Error error, Mod mod) =>
 			{
 				if (!error && mod != null && mod.File != null)
 				{
@@ -827,7 +827,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			bool isLastScene = i == sceneIndexes.Length - 1;
 			bool stopLoading = false;
 			bool initialLoadAborted = false;
-			yield return LoadSceneFromAssetBundle(sceneIndexes[i], delegate(LoadResult result, string loadedSceneName)
+			yield return LoadSceneFromAssetBundle(sceneIndexes[i], (LoadResult result, string loadedSceneName) =>
 			{
 				if (result != LoadResult.Succeeded)
 				{
@@ -954,7 +954,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			}
 			bool shouldAbortLoad = false;
 			bool isLastScene = i == sceneIndexes.Length - 1;
-			yield return LoadSceneFromAssetBundle(sceneIndexes[i], delegate(LoadResult result, string loadedSceneName)
+			yield return LoadSceneFromAssetBundle(sceneIndexes[i], (LoadResult result, string loadedSceneName) =>
 			{
 				if (result != LoadResult.Succeeded)
 				{
@@ -1160,7 +1160,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		{
 			yield return AbortSceneLoad(sceneIndex);
 			OnLoadComplete(LoadResult.Aborted, "");
-			if (cachedExceptionMessage.Length > 0 && useProgressCallback)
+			if ((cachedExceptionMessage.Length > 0) & useProgressCallback)
 			{
 				mapLoadProgressCallback?.Invoke(MapLoadStatus.Error, 0, cachedExceptionMessage);
 			}
@@ -1169,7 +1169,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		if (errorEncounteredDuringLoad)
 		{
 			OnLoadComplete(LoadResult.Failed, "");
-			if (cachedExceptionMessage.Length > 0 && useProgressCallback)
+			if ((cachedExceptionMessage.Length > 0) & useProgressCallback)
 			{
 				mapLoadProgressCallback?.Invoke(MapLoadStatus.Error, 0, cachedExceptionMessage);
 			}
@@ -2387,12 +2387,12 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			UberShaderDynamicLight component = dynamicLightGameObject.GetComponent<UberShaderDynamicLight>();
 			if (!component.IsNull() && !component.dynamicLight.IsNull())
 			{
-				GameObject obj = new GameObject(dynamicLightGameObject.name + "GameLight");
-				GameLight gameLight = obj.AddComponent<GameLight>();
+				GameObject gameObject = new GameObject(dynamicLightGameObject.name + "GameLight");
+				GameLight gameLight = gameObject.AddComponent<GameLight>();
 				gameLight.light = component.dynamicLight;
 				GameLightingManager.instance.AddGameLight(gameLight);
-				obj.transform.SetParent(dynamicLightGameObject.transform.parent);
-				obj.transform.position = component.transform.position;
+				gameObject.transform.SetParent(dynamicLightGameObject.transform.parent);
+				gameObject.transform.position = component.transform.position;
 			}
 		}
 	}
@@ -2592,7 +2592,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		}
 		if (!loadScenes.IsNullOrEmpty())
 		{
-			yield return LoadScenesCoroutine(loadScenes, delegate(LoadResult result, List<string> successfullyLoadedSceneNames)
+			yield return LoadScenesCoroutine(loadScenes, (LoadResult result, List<string> successfullyLoadedSceneNames) =>
 			{
 				if (result == LoadResult.Aborted)
 				{
@@ -3312,7 +3312,7 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 	{
 		if (defaultNexusGroupId == null)
 		{
-			Debug.LogError("You have to set defaultNexusGroupId in " + base.name + " or things will not work!");
+			Debug.LogError("You have to set defaultNexusGroupId in " + name + " or things will not work!");
 			return false;
 		}
 		return true;

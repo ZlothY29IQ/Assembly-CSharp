@@ -246,7 +246,7 @@ public class SubscriptionManager : MonoBehaviour
 		else
 		{
 			Debug.LogError("Failed attempt to instantiate a second SubscriptionManager. Don't do that!");
-			UnityEngine.Object.DestroyImmediate(base.gameObject);
+			UnityEngine.Object.DestroyImmediate(gameObject);
 		}
 	}
 
@@ -442,7 +442,7 @@ public class SubscriptionManager : MonoBehaviour
 	{
 		if (Instance == null || !Instance.rigs.ContainsKey(rig))
 		{
-			return default(SubscriptionDetails);
+			return default;
 		}
 		return GetSubscriptionDetails(Instance.rigs[rig]);
 	}
@@ -451,7 +451,7 @@ public class SubscriptionManager : MonoBehaviour
 	{
 		if (Instance == null || !Instance.subData.TryGetValue(np, out var value))
 		{
-			return default(SubscriptionDetails);
+			return default;
 		}
 		return value;
 	}
@@ -470,7 +470,7 @@ public class SubscriptionManager : MonoBehaviour
 	{
 		if (Instance == null || !Instance.subData.TryGetValue(VRRig.LocalRig.creator, out var value))
 		{
-			return default(SubscriptionDetails);
+			return default;
 		}
 		return value;
 	}

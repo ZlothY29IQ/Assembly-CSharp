@@ -102,7 +102,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 	{
 		if (target == null)
 		{
-			target = base.transform;
+			target = transform;
 		}
 		lastPos = target.position;
 		lastSliceTime = Time.time;
@@ -124,7 +124,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 		Vector3 lhs = (position - lastPos) / num;
 		if (scaleAware)
 		{
-			float num2 = Mathf.Abs(base.transform.lossyScale.x);
+			float num2 = Mathf.Abs(transform.lossyScale.x);
 			if (num2 > 1E-06f)
 			{
 				lhs /= num2;
@@ -208,7 +208,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 		{
 			return target.InverseTransformDirection(lastVelocity);
 		}
-		return base.transform.InverseTransformDirection(lastVelocity);
+		return transform.InverseTransformDirection(lastVelocity);
 	}
 
 	public float GetSignedSpeedAlongForward(Transform reference)
@@ -255,7 +255,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 		}
 		if (!(target != null))
 		{
-			return base.transform.right;
+			return transform.right;
 		}
 		return target.right;
 	}
@@ -272,7 +272,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 		}
 		if (!(target != null))
 		{
-			return base.transform.up;
+			return transform.up;
 		}
 		return target.up;
 	}
@@ -289,7 +289,7 @@ public class SimpleSpeedTracker : MonoBehaviour, IGorillaSliceableSimple
 		}
 		if (!(target != null))
 		{
-			return base.transform.forward;
+			return transform.forward;
 		}
 		return target.forward;
 	}

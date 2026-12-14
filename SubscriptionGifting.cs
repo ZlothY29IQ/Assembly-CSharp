@@ -160,13 +160,13 @@ public static class SubscriptionGifting
 
 	private static void DeployUndeployedGifts()
 	{
-		MothershipClientApiUnity.GetUserInventory(delegate(MothershipGetInventoryResponse inventory)
+		MothershipClientApiUnity.GetUserInventory((MothershipGetInventoryResponse inventory) =>
 		{
 			if ((inventoryMayHaveGifts = inventory.Results.Any((KeyValuePair<string, MothershipPlayerInventorySummary> playerInventory) => playerInventory.Value.entitlements.Any((MothershipInventoryItemSummary entitlement) => entitlement.in_game_id == "GTFC_GIFT" && entitlement.quantity > 0))) && NetworkSystem.Instance.InRoom && VIMGiftSubManager.Instance != null)
 			{
 				Deploy(VIMGiftSubManager.Instance.AnonymousMode);
 			}
-		}, delegate(MothershipError error, int _)
+		}, (MothershipError error, int _) =>
 		{
 			GTDev.LogWarning("SubscriptionGifting: Couldn't check the inventory for gifts: " + error.Message);
 		});

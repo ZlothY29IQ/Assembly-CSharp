@@ -174,7 +174,7 @@ public class GorillaGuardianZoneManager : MonoBehaviourPunCallbacks, IPunObserva
 		if (IsZoneValid())
 		{
 			_currentActivationTime = -1f;
-			if (guardianPlayer != null && !guardianPlayer.InRoom())
+			if (guardianPlayer != null && !Utils.InRoom(guardianPlayer))
 			{
 				SetGuardian(null);
 				_previousGuardian = null;
@@ -446,7 +446,7 @@ public class GorillaGuardianZoneManager : MonoBehaviourPunCallbacks, IPunObserva
 		}
 		idol.gameObject.SetActive(value: true);
 		idol.MovePositions(idolPositions[index].position);
-		if (base.photonView.IsMine)
+		if (photonView.IsMine)
 		{
 			idolMoveCount++;
 		}

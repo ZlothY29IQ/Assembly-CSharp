@@ -43,7 +43,7 @@ public class DecorativeItemsManager : NetworkComponent
 		base.Awake();
 		if (_instance != null && _instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(gameObject);
 		}
 		else
 		{
@@ -107,7 +107,7 @@ public class DecorativeItemsManager : NetworkComponent
 		{
 			shouldRunUpdate = true;
 		}
-		if (!shouldRunUpdate || !base.IsMine)
+		if (!shouldRunUpdate || !IsMine)
 		{
 			return;
 		}
@@ -209,7 +209,7 @@ public class DecorativeItemsManager : NetworkComponent
 
 	private void OnRequestToRespawn(DecorativeItem item)
 	{
-		if (base.IsMine && !(item == null))
+		if (IsMine && !(item == null))
 		{
 			int index = itemsList.IndexOf(item);
 			SpawnItem(index);

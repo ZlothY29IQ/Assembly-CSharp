@@ -103,23 +103,23 @@ public static class GTHardCodedBones
 		Shirt = 2,
 		Pants = 48,
 		Back = 45,
-		Arms = 2,
+		Arms = Shirt,
 		TagEffect = 0,
-		EarLeft = 3,
-		EarRight = 3,
-		EarBoth = 3,
-		NoseLeft = 3,
-		NoseRight = 3,
-		NoseBoth = 3,
-		GlassesLeft = 3,
-		GlassesRight = 3,
-		GlassesBoth = 3,
-		EyeLeft = 3,
-		EyeRight = 3,
-		EyeBoth = 3,
-		Mouth = 3,
-		Hair = 3,
-		FacialHair = 3,
+		EarLeft = Face,
+		EarRight = Face,
+		EarBoth = Face,
+		NoseLeft = Face,
+		NoseRight = Face,
+		NoseBoth = Face,
+		GlassesLeft = Face,
+		GlassesRight = Face,
+		GlassesBoth = Face,
+		EyeLeft = Face,
+		EyeRight = Face,
+		EyeBoth = Face,
+		Mouth = Face,
+		Hair = Face,
+		FacialHair = Face,
 		Neck = 41
 	}
 
@@ -766,7 +766,7 @@ public static class GTHardCodedBones
 		BodyDockPositions.DropPositions[] array = values;
 		foreach (BodyDockPositions.DropPositions dropPositions in array)
 		{
-			if (dropPositions != BodyDockPositions.DropPositions.All && dropPositions != BodyDockPositions.DropPositions.None && dropPositions != BodyDockPositions.DropPositions.MaxDropPostions && (enumFlags & dropPositions) != BodyDockPositions.DropPositions.None)
+			if (dropPositions != BodyDockPositions.DropPositions.All && dropPositions != BodyDockPositions.DropPositions.None && dropPositions != BodyDockPositions.DropPositions.MaxDropPostions && (enumFlags & dropPositions) != 0)
 			{
 				list.Add(_k_bodyDockDropPosition_to_eBone[dropPositions]);
 			}
@@ -782,7 +782,7 @@ public static class GTHardCodedBones
 		TransferrableObject.PositionState[] array = values;
 		foreach (TransferrableObject.PositionState positionState in array)
 		{
-			if (positionState != TransferrableObject.PositionState.None && positionState != TransferrableObject.PositionState.Dropped && (enumFlags & positionState) != TransferrableObject.PositionState.None)
+			if (positionState != TransferrableObject.PositionState.None && positionState != TransferrableObject.PositionState.Dropped && (enumFlags & positionState) != 0)
 			{
 				list.Add(_k_transferrablePosState_to_eBone[positionState]);
 			}

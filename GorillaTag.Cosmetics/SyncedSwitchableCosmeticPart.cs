@@ -62,9 +62,9 @@ public class SyncedSwitchableCosmeticPart : MonoBehaviour, ISpawnable
 		int num = (int)wearablePackedStateSlots;
 		if (num < 0 || num >= VRRig.WearablePackedStatesBitWriteInfos.Length)
 		{
-			GTDev.LogError(string.Format("{0}: Slot {1} has no bit layout entry, disabling. ", "SyncedSwitchableCosmeticPart", wearablePackedStateSlots) + "Path: \"" + base.transform.GetPath() + "\"", this);
+			GTDev.LogError(string.Format("{0}: Slot {1} has no bit layout entry, disabling. ", "SyncedSwitchableCosmeticPart", wearablePackedStateSlots) + "Path: \"" + transform.GetPath() + "\"", this);
 			ownerRig = null;
-			base.enabled = false;
+			enabled = false;
 		}
 		else
 		{
@@ -148,7 +148,7 @@ public class SyncedSwitchableCosmeticPart : MonoBehaviour, ISpawnable
 	{
 		if (isLocal && IsSpawned && ownerRig != null)
 		{
-			return base.isActiveAndEnabled;
+			return isActiveAndEnabled;
 		}
 		return false;
 	}

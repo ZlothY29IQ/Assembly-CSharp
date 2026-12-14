@@ -422,7 +422,7 @@ public class VIMGiftFX : MonoBehaviour
 		if (!(fx == null))
 		{
 			fx.SetActive(value: false);
-			fx.transform.SetParent(base.transform, worldPositionStays: false);
+			fx.transform.SetParent(transform, worldPositionStays: false);
 			ApplyOffset(fx);
 		}
 	}

@@ -678,7 +678,7 @@ public class ATM_Manager : MonoBehaviour, IBuildValidation
 	{
 		if (nexusGroups.Length == 0)
 		{
-			Debug.LogError("You have to set at least one nexusGroup in " + base.name + " or things will not work!");
+			Debug.LogError("You have to set at least one nexusGroup in " + name + " or things will not work!");
 			return false;
 		}
 		return true;

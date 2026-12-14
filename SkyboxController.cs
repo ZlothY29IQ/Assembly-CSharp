@@ -58,7 +58,7 @@ public class SkyboxController : MonoBehaviour
 
 	private void OnValidate()
 	{
-		if (!Application.isPlaying && base.gameObject.scene.IsValid())
+		if (!Application.isPlaying && gameObject.scene.IsValid())
 		{
 			UpdateSky();
 		}

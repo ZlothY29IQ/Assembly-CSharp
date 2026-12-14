@@ -147,7 +147,7 @@ public class GorillaFriendCollider : MonoBehaviour, IGorillaSliceableSimple
 			VRRig vRRig = playerRigs[i];
 			string userId = vRRig.creator.UserId;
 			float y = vRRig.bodyTransform.transform.position.y;
-			if ((!applyCapsuleYLimits || (y >= capsuleColliderYLimits.x && y <= capsuleColliderYLimits.y)) && ((flag && WithinBounds.PointWithinBoxColliderBounds(vRRig.rigContainer.SpeakerHead.position, thisBox)) || (!flag && flag2 && WithinBounds.PointWithinCapsuleColliderBounds(vRRig.rigContainer.SpeakerHead.position, thisCapsule))))
+			if ((!applyCapsuleYLimits || (y >= capsuleColliderYLimits.x && y <= capsuleColliderYLimits.y)) && ((flag && WithinBounds.PointWithinBoxColliderBounds(vRRig.rigContainer.SpeakerHead.position, thisBox)) || ((!flag & flag2) && WithinBounds.PointWithinCapsuleColliderBounds(vRRig.rigContainer.SpeakerHead.position, thisCapsule))))
 			{
 				if (vRRig.isLocal)
 				{

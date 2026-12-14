@@ -78,7 +78,7 @@ public sealed class GorillaHuntManager : GorillaGameManager
 		for (int i = 0; i < currentHunted.Count; i++)
 		{
 			tempPlayer = currentHunted[i];
-			if (tempPlayer == null || !tempPlayer.InRoom())
+			if (tempPlayer == null || !Utils.InRoom(tempPlayer))
 			{
 				currentHunted.RemoveAt(i);
 				i--;
@@ -87,7 +87,7 @@ public sealed class GorillaHuntManager : GorillaGameManager
 		for (int i = 0; i < currentTarget.Count; i++)
 		{
 			tempPlayer = currentTarget[i];
-			if (tempPlayer == null || !tempPlayer.InRoom())
+			if (tempPlayer == null || !Utils.InRoom(tempPlayer))
 			{
 				currentTarget.RemoveAt(i);
 				i--;

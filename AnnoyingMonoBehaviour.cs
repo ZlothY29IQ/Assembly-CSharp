@@ -7,12 +7,12 @@ public abstract class AnnoyingMonoBehaviour : MonoBehaviour, IAnnoyingFeature
 
 	internal void OnEnable()
 	{
-		AnnoyingMonoBehaviour.AlertActive?.Invoke(this, arg2: true);
+		AlertActive?.Invoke(this, arg2: true);
 	}
 
 	internal void OnDisable()
 	{
-		AnnoyingMonoBehaviour.AlertActive?.Invoke(this, arg2: false);
+		AlertActive?.Invoke(this, arg2: false);
 	}
 
 	public abstract void Allowed(bool v);

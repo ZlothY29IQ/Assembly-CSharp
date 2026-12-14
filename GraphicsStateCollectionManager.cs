@@ -42,13 +42,13 @@ public class GraphicsStateCollectionManager : MonoBehaviour
 		if (Instance != null && Instance != this)
 		{
 			Debug.LogError("Only one instance of GraphicsStateCollectionManager is allowed!");
-			Object.Destroy(base.gameObject);
+			Object.Destroy(gameObject);
 			return;
 		}
 		Instance = this;
-		if (base.transform.parent == null)
+		if (transform.parent == null)
 		{
-			Object.DontDestroyOnLoad(base.gameObject);
+			Object.DontDestroyOnLoad(gameObject);
 		}
 	}
 
