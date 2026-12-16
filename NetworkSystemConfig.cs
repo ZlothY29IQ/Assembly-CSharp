@@ -9,13 +9,13 @@ public struct NetworkSystemConfig
 
 	private static string gameVersionType = "live1";
 
-	public static string prependCode = "finallyprependholidayseason";
+	public static string prependCode = "crossprependplay";
 
 	public static int majorVersion = 1;
 
 	public static int minorVersion = 1;
 
-	public static int minorVersion2 = 153;
+	public static int minorVersion2 = 154;
 
 	public static string AppVersion => prependCode + "." + AppVersionStripped;
 

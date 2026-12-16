@@ -53,7 +53,7 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 
 	private List<FriendStationData> activeFriendStationData = new List<FriendStationData>(10);
 
-	private Dictionary<GTZone, FriendingStation> friendingStations = new Dictionary<GTZone, FriendingStation>();
+	private List<FriendingStation> friendingStations = new List<FriendingStation>(10);
 
 	private GTZone localPlayerZone = GTZone.none;
 
@@ -73,8 +73,8 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 	private void Start()
 	{
 		NetworkSystem.Instance.OnPlayerLeft += new Action<NetPlayer>(OnPlayerLeftRoom);
-		NetworkSystem.Instance.OnMultiplayerStarted += new Action(ValidateState);
-		NetworkSystem.Instance.OnReturnedToSinglePlayer += new Action(ValidateState);
+		NetworkSystem.Instance.OnMultiplayerStarted += new Action(OnLocalPlayerJoinedRoom);
+		NetworkSystem.Instance.OnReturnedToSinglePlayer += new Action(OnLocalPlayerLeftRoom);
 	}
 
 	private void OnDestroy()
@@ -82,8 +82,8 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 		if (NetworkSystem.Instance != null)
 		{
 			NetworkSystem.Instance.OnPlayerLeft -= new Action<NetPlayer>(OnPlayerLeftRoom);
-			NetworkSystem.Instance.OnMultiplayerStarted -= new Action(ValidateState);
-			NetworkSystem.Instance.OnReturnedToSinglePlayer -= new Action(ValidateState);
+			NetworkSystem.Instance.OnMultiplayerStarted -= new Action(OnLocalPlayerJoinedRoom);
+			NetworkSystem.Instance.OnReturnedToSinglePlayer -= new Action(OnLocalPlayerLeftRoom);
 		}
 	}
 
@@ -135,6 +135,24 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 		ValidateState();
 	}
 
+	private void OnLocalPlayerJoinedRoom()
+	{
+		ValidateState();
+		foreach (FriendingStation friendingStation in friendingStations)
+		{
+			friendingStation.OnLocalPlayerJoinedRoom();
+		}
+	}
+
+	private void OnLocalPlayerLeftRoom()
+	{
+		activeFriendStationData.Clear();
+		foreach (FriendingStation friendingStation in friendingStations)
+		{
+			friendingStation.OnLocalPlayerLeftRoom();
+		}
+	}
+
 	private void ValidateState()
 	{
 		for (int i = 0; i < activeFriendStationData.Count; i++)
@@ -161,32 +179,40 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 	{
 		for (int i = 0; i < activeFriendStationData.Count; i++)
 		{
-			if (friendingStations.TryGetValue(activeFriendStationData[i].zone, out var value))
+			UpdateFriendingStation(activeFriendStationData[i]);
+		}
+	}
+
+	private void UpdateFriendingStation(FriendStationData stationData)
+	{
+		foreach (FriendingStation friendingStation in friendingStations)
+		{
+			if (friendingStation.Zone == stationData.zone)
 			{
-				value.UpdateState(activeFriendStationData[i]);
+				friendingStation.UpdateState(stationData);
 			}
 		}
 	}
 
 	public void RegisterFriendingStation(FriendingStation friendingStation)
 	{
-		if (!friendingStations.ContainsKey(friendingStation.Zone))
+		if (!friendingStations.Contains(friendingStation))
 		{
-			friendingStations.Add(friendingStation.Zone, friendingStation);
+			friendingStations.Add(friendingStation);
 		}
 	}
 
 	public void UnregisterFriendingStation(FriendingStation friendingStation)
 	{
-		friendingStations.Remove(friendingStation.Zone);
+		friendingStations.Remove(friendingStation);
 	}
 
 	private void DebugLogFriendingStations()
 	{
 		string text = $"Friending Stations: Count: {friendingStations.Count} ";
-		foreach (KeyValuePair<GTZone, FriendingStation> friendingStation in friendingStations)
+		foreach (FriendingStation friendingStation in friendingStations)
 		{
-			text += $"Station Zone {friendingStation.Key}";
+			text += $"Station Zone {friendingStation.Zone}";
 		}
 		Debug.Log(text);
 	}
@@ -481,25 +507,30 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 	{
 		for (int i = 0; i < activeFriendStationData.Count; i++)
 		{
-			if (activeFriendStationData[i].zone == zone)
+			if (activeFriendStationData[i].zone != zone)
 			{
-				FriendStationData friendStationData = activeFriendStationData[i];
-				int actorNumber = PhotonNetwork.LocalPlayer.ActorNumber;
-				NetPlayer netPlayer = null;
-				if (friendStationData.actorNumberA == actorNumber)
-				{
-					netPlayer = NetworkSystem.Instance.GetNetPlayerByID(friendStationData.actorNumberB);
-				}
-				else if (friendStationData.actorNumberB == actorNumber)
-				{
-					netPlayer = NetworkSystem.Instance.GetNetPlayerByID(friendStationData.actorNumberA);
-				}
-				if (netPlayer != null && friendingStations.TryGetValue(friendStationData.zone, out var value) && (GTPlayer.Instance.HeadCenterPosition - value.transform.position).sqrMagnitude < requiredProximityToStation * requiredProximityToStation)
-				{
-					FriendSystem.Instance.SendFriendRequest(netPlayer, friendStationData.zone, FriendRequestCallback);
-				}
-				break;
+				continue;
 			}
+			FriendStationData stationData = activeFriendStationData[i];
+			int actorNumber = PhotonNetwork.LocalPlayer.ActorNumber;
+			NetPlayer netPlayer = null;
+			if (stationData.actorNumberA == actorNumber)
+			{
+				netPlayer = NetworkSystem.Instance.GetNetPlayerByID(stationData.actorNumberB);
+			}
+			else if (stationData.actorNumberB == actorNumber)
+			{
+				netPlayer = NetworkSystem.Instance.GetNetPlayerByID(stationData.actorNumberA);
+			}
+			if (netPlayer != null)
+			{
+				FriendingStation friendingStation = friendingStations.Find((FriendingStation s) => s.Zone == stationData.zone);
+				if (friendingStation != null && (GTPlayer.Instance.HeadCenterPosition - friendingStation.transform.position).sqrMagnitude < requiredProximityToStation * requiredProximityToStation)
+				{
+					FriendSystem.Instance.SendFriendRequest(netPlayer, stationData.zone, FriendRequestCallback);
+				}
+			}
+			break;
 		}
 	}
 
@@ -642,9 +673,9 @@ public class FriendingManager : MonoBehaviourPun, IPunObservable, IGorillaSlicea
 	public void StationNoLongerActiveRPC(GTZone zone, PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "StationNoLongerActiveRPC");
-		if (VRRigCache.Instance.TryGetVrrig(NetworkSystem.Instance.GetPlayer(info.Sender), out var playerRig) && playerRig.Rig.fxSettings.callSettings[12].CallLimitSettings.CheckCallTime(Time.unscaledTime) && info.Sender.IsMasterClient && friendingStations.TryGetValue(zone, out var value))
+		if (VRRigCache.Instance.TryGetVrrig(NetworkSystem.Instance.GetPlayer(info.Sender), out var playerRig) && playerRig.Rig.fxSettings.callSettings[12].CallLimitSettings.CheckCallTime(Time.unscaledTime) && info.Sender.IsMasterClient)
 		{
-			value.UpdateState(new FriendStationData
+			UpdateFriendingStation(new FriendStationData
 			{
 				zone = zone,
 				actorNumberA = -1,

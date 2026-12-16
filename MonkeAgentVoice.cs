@@ -20,11 +20,14 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 
 		public NetPlayer PUNPlayer;
 
+		public bool LoggedRateLimit;
+
 		public VoicePlayerInfo(CallLimiter rateLimit)
 		{
 			RateLimit = rateLimit;
 			ActorNumber = -1;
 			PUNPlayer = null;
+			LoggedRateLimit = false;
 		}
 
 		public void Reset()
@@ -32,6 +35,7 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 			RateLimit.Reset();
 			ActorNumber = -1;
 			PUNPlayer = null;
+			LoggedRateLimit = false;
 		}
 	}
 
@@ -90,22 +94,24 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 			LoadBalancingTransport client = NetworkSystem.Instance.VoiceConnection.Client;
 			if (!client.CurrentRoom.PublishUserId)
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, "the voice room does not publish user IDs");
 			}
 			Player senderVoice = client.CurrentRoom.GetPlayer(voiceLink.PlayerId);
 			if (senderVoice == null)
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, "the sender is not in the voice room");
 			}
+			NetPlayer netPlayer = null;
 			int num = ((voiceLink.Info.UserData is int num2) ? num2 : (-1)) / PhotonNetwork.MAX_VIEW_IDS;
 			VoicePlayerInfo voicePlayerInfo = s_playerInfos.Find((VoicePlayerInfo pi) => pi.ActorNumber == senderVoice.ActorNumber);
 			if (voicePlayerInfo == null)
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, "the sender has no matching player in the PUN room");
 			}
-			if (voicePlayerInfo.PUNPlayer.ActorNumber != num)
+			netPlayer = voicePlayerInfo.PUNPlayer;
+			if (netPlayer.ActorNumber != num)
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, $"the link targets actor {num}, not the sender (actor {netPlayer.ActorNumber})");
 			}
 			SO_NetworkVoiceSettings voiceSettingsSO = NetworkSystem.Instance.VoiceSettingsSO;
 			SamplingRate samplingRate = (SamplingRate)voiceLink.Info.SamplingRate;
@@ -115,22 +121,33 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 			bool flag2 = voiceLink.Info.FrameDurationUs != (int)voiceSettingsSO.FrameDuration;
 			if ((num3 | flag | flag2) || !(voiceLink.Info.UserData is int))
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, "its codec settings do not match this client's VoiceSettings (expects bitrate " + $"{voiceSettingsSO.Bitrate}/{voiceSettingsSO.SubsBitrate}, sampling rate " + $"{(int)voiceSettingsSO.SamplingRate}/{(int)voiceSettingsSO.SubsSamplingRate}, " + $"frame {(int)voiceSettingsSO.FrameDuration}us, int user data)");
 			}
 			if (voiceLink.Info.Channels > 2 || voiceLink.Info.Channels < 1)
 			{
-				return false;
+				return RejectVoiceLink(voiceLink, "unsupported channel count");
 			}
 			if (senderVoice.ActorNumber != client.LocalPlayer.ActorNumber && !voicePlayerInfo.RateLimit.CheckCallTime(Time.unscaledTime))
 			{
-				return false;
+				if (voicePlayerInfo.LoggedRateLimit)
+				{
+					return false;
+				}
+				voicePlayerInfo.LoggedRateLimit = true;
+				return RejectVoiceLink(voiceLink, "the sender is rate limited (further rate-limited links from this player are not logged)");
 			}
 		}
-		catch (Exception)
+		catch (Exception ex)
 		{
-			return false;
+			return RejectVoiceLink(voiceLink, "validation threw " + ex.GetType().Name + ": " + ex.Message);
 		}
 		return true;
+	}
+
+	private static bool RejectVoiceLink(RemoteVoiceLink voiceLink, string reason)
+	{
+		_ = voiceLink?.Info;
+		return false;
 	}
 
 	private static void StorePlayerInfo(Player newPlayer)

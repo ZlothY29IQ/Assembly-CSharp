@@ -44,7 +44,12 @@ public class FriendingStation : MonoBehaviour
 	private void OnEnable()
 	{
 		FriendingManager.Instance.RegisterFriendingStation(this);
-		if (PhotonNetwork.InRoom)
+		ResetDisplay(PhotonNetwork.InRoom);
+	}
+
+	private void ResetDisplay(bool inRoom)
+	{
+		if (inRoom)
 		{
 			displayedData.actorNumberA = -1;
 			displayedData.actorNumberB = -1;
@@ -64,6 +69,20 @@ public class FriendingStation : MonoBehaviour
 	private void OnDisable()
 	{
 		FriendingManager.Instance.UnregisterFriendingStation(this);
+	}
+
+	public void OnLocalPlayerJoinedRoom()
+	{
+		if (displayedData.state == FriendingManager.FriendStationState.NotInRoom)
+		{
+			ResetDisplay(inRoom: true);
+		}
+	}
+
+	public void OnLocalPlayerLeftRoom()
+	{
+		ResetDisplay(inRoom: false);
+		addFriendButton.ResetState();
 	}
 
 	private void UpdatePlayerText(TextMeshProUGUI playerText, int playerId)

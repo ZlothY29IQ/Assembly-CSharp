@@ -344,20 +344,23 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 
 	public void CheckForBadName(CheckForBadNameRequest request, Action<ExecuteFunctionResult> successCallback, Action<PlayFabError> errorCallback)
 	{
-		successCallback = DebugWrapCb(successCallback, "CheckForBadName result");
-		errorCallback = DebugWrapCb(errorCallback, "CheckForBadName error");
-		PlayFabCloudScriptAPI.ExecuteFunction(new ExecuteFunctionRequest
+		if (PlayFabCloudScriptAPI.IsEntityLoggedIn())
 		{
-			Entity = playerEntity,
-			FunctionName = "CheckForBadName",
-			FunctionParameter = new
+			successCallback = DebugWrapCb(successCallback, "CheckForBadName result");
+			errorCallback = DebugWrapCb(errorCallback, "CheckForBadName error");
+			PlayFabCloudScriptAPI.ExecuteFunction(new ExecuteFunctionRequest
 			{
-				name = request.name,
-				forRoom = request.forRoom.ToString(),
-				forTroop = request.forTroop.ToString()
-			},
-			GeneratePlayStreamEvent = false
-		}, successCallback, errorCallback);
+				Entity = playerEntity,
+				FunctionName = "CheckForBadName",
+				FunctionParameter = new
+				{
+					name = request.name,
+					forRoom = request.forRoom.ToString(),
+					forTroop = request.forTroop.ToString()
+				},
+				GeneratePlayStreamEvent = false
+			}, successCallback, errorCallback);
+		}
 	}
 
 	public void GetRandomName(Action<ExecuteFunctionResult> successCallback, Action<PlayFabError> errorCallback)
@@ -536,5 +539,10 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 	public bool CheckMostPlayersFrontPageRowEnabled()
 	{
 		return featureFlags.IsEnabled("2026-09-MostPlayersFrontPageRow");
+	}
+
+	public bool CheckProtectedQueuesEnabled()
+	{
+		return featureFlags.IsEnabled("2026-11-ProtectedQueues");
 	}
 }

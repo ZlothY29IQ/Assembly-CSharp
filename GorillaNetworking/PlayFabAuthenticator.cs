@@ -802,7 +802,6 @@ public class PlayFabAuthenticator : MonoBehaviour
 	public void SetSafety(bool isSafety, bool isAutoSet, bool setPlayfab = false)
 	{
 		postAuthSetSafety = false;
-		OnSafetyUpdate?.Invoke(isSafety);
 		Debug.Log("[KID] Setting safety to: [" + isSafety + "]");
 		isSafeAccount = isSafety;
 		safetyType = SafetyType.None;
@@ -831,6 +830,7 @@ public class PlayFabAuthenticator : MonoBehaviour
 			}
 			PlayerPrefs.Save();
 		}
+		OnSafetyUpdate?.Invoke(isSafety);
 	}
 
 	public string GetPlayFabSessionTicket()

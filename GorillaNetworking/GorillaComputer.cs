@@ -218,7 +218,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		Language,
 		Snake,
 		Messages,
-		BananaWars
+		BananaWars,
+		Crossplay,
+		Games
 	}
 
 	private enum NameCheckResult
@@ -368,13 +370,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			_context = context;
 		}
 	}
-
-	private static readonly GorillaKeyboardBindings[] BananaWarsSecretCode = new GorillaKeyboardBindings[3]
-	{
-		GorillaKeyboardBindings.option3,
-		GorillaKeyboardBindings.option3,
-		GorillaKeyboardBindings.option3
-	};
 
 	private static readonly string[] BananaWarsTitleBanana = new string[4] { " ___   _   _  _   _   _  _   _   ", "| _ ) /_\\ | \\| | /_\\ | \\| | /_\\  ", "| _ \\/ _ \\| .` |/ _ \\| .` |/ _ \\ ", "|___/_/ \\_\\_|\\_/_/ \\_\\_|\\_/_/ \\_\\" };
 
@@ -568,8 +563,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private static readonly string[] BananaWarsHomeHint = new string[2] { "L: LOAN", "K: BANK" };
 
-	private int _bananaWarsSecretCodeProgress;
-
 	private BananaWarsPage _bananaWarsPage;
 
 	private bool _bananaWarsInGame;
@@ -659,6 +652,14 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	private const double BananaWarsScoreLowMoney = 10000.0;
 
 	private const double BananaWarsScoreTopMoney = 10000000.0;
+
+	public const string CROSSPLAY_ENABLED_PLAYER_PREF_KEY = "crossplayEnabled";
+
+	private static readonly bool CrossplayAlwaysOn = true;
+
+	private static readonly bool CrossplayEnabledByDefault = true;
+
+	private bool? crossplayEnabled;
 
 	private const string VERSION_MISMATCH_KEY = "VERSION_MISMATCH";
 
@@ -1041,6 +1042,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		new StateOrderItem(ComputerState.Turn),
 		new StateOrderItem(ComputerState.Mic),
 		new StateOrderItem(ComputerState.Queue),
+		new StateOrderItem(ComputerState.Crossplay),
 		new StateOrderItem(ComputerState.Troop),
 		new StateOrderItem(ComputerState.Group),
 		new StateOrderItem(ComputerState.Voice),
@@ -1248,6 +1250,44 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	public Action OnServerTimeUpdated;
 
+	private static readonly GorillaKeyboardBindings[][] GamesSecretCodes = new GorillaKeyboardBindings[2][]
+	{
+		new GorillaKeyboardBindings[3]
+		{
+			GorillaKeyboardBindings.option4,
+			GorillaKeyboardBindings.option4,
+			GorillaKeyboardBindings.option4
+		},
+		new GorillaKeyboardBindings[3]
+		{
+			GorillaKeyboardBindings.option3,
+			GorillaKeyboardBindings.option3,
+			GorillaKeyboardBindings.option3
+		}
+	};
+
+	private const char GamesBorderChar = '#';
+
+	private const int GamesWidth = 42;
+
+	private const int GamesRows = 13;
+
+	private readonly int[] _gamesSecretCodeProgress = new int[GamesSecretCodes.Length];
+
+	private readonly string[] _gamesRows = new string[13];
+
+	private readonly List<(int row, int start, int length)> _gamesHighlights = new List<(int, int, int)>();
+
+	private readonly StringBuilder _gamesScreen = new StringBuilder();
+
+	private const string GamesNewTag = "* NEW * ";
+
+	private const float GamesNewTagBlinkInterval = 1f;
+
+	private const float GamesNewTagOnTime = 0.6f;
+
+	private bool _gamesShownNewTag;
+
 	private static readonly Color OptionTextHighlightColor = Color.yellow;
 
 	private static readonly bool optionKeyBodyColorsEnabled = false;
@@ -1313,6 +1353,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	private static readonly Color TroopDefaultQueueColor = Option2Color;
 
 	private static readonly Color TroopLeaveColor = Option4Color;
+
+	private static readonly Color CrossplayToggleColor = Option1Color;
 
 	private static readonly Dictionary<ComputerState, Dictionary<GorillaKeyboardBindings, Color>> pageKeyLabelColors = new Dictionary<ComputerState, Dictionary<GorillaKeyboardBindings, Color>>
 	{
@@ -1421,6 +1463,14 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 					QueueCompetitiveColor
 				}
 			}
+		},
+		{
+			ComputerState.Crossplay,
+			new Dictionary<GorillaKeyboardBindings, Color> { 
+			{
+				GorillaKeyboardBindings.option1,
+				CrossplayToggleColor
+			} }
 		},
 		{
 			ComputerState.Visuals,
@@ -1571,13 +1621,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private const bool AllowRoomInRankedOnBeta = false;
 
-	private static readonly GorillaKeyboardBindings[] SnakeSecretCode = new GorillaKeyboardBindings[3]
-	{
-		GorillaKeyboardBindings.option4,
-		GorillaKeyboardBindings.option4,
-		GorillaKeyboardBindings.option4
-	};
-
 	private const char SnakeBorderChar = '#';
 
 	private const char SnakeBodyChar = '■';
@@ -1642,8 +1685,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	[Tooltip("The computer screen text's Line Spacing (TextMeshPro), which is added to every line on top of the line height. Used to work out how tall the Snake rows are, so vertical moves match horizontal ones")]
 	public float SnakeScreenLineSpacing = 39.5f;
-
-	private int _snakeSecretCodeProgress;
 
 	private SnakeGameState _snakeGameState;
 
@@ -1896,6 +1937,24 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private int BananaWarsFreeSpace => _bananaWarsSpace - BananaWarsBananasHeld;
 
+	public bool CrossplayEnabled
+	{
+		get
+		{
+			if (CrossplayAlwaysOn)
+			{
+				return true;
+			}
+			bool valueOrDefault = crossplayEnabled == true;
+			if (!crossplayEnabled.HasValue)
+			{
+				valueOrDefault = LoadCrossplayEnabled();
+				crossplayEnabled = valueOrDefault;
+			}
+			return crossplayEnabled.Value;
+		}
+	}
+
 	public string versionMismatch => _versionMismatchText.Value;
 
 	public string unableToConnect => _unableToConnectText.Value;
@@ -2007,7 +2066,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	{
 		get
 		{
-			if (currentState != ComputerState.Startup && currentState != ComputerState.Snake && currentState != ComputerState.Messages && currentState != ComputerState.BananaWars)
+			if (currentState != ComputerState.Startup && currentState != ComputerState.Snake && currentState != ComputerState.Messages && currentState != ComputerState.BananaWars && currentState != ComputerState.Games)
 			{
 				return screenText.IsFailed;
 			}
@@ -2139,19 +2198,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		return array;
 	}
 
-	private bool TryEnterBananaWarsSecretCode(GorillaKeyboardBindings buttonPressed)
+	private void OpenBananaWars()
 	{
-		if (buttonPressed != BananaWarsSecretCode[_bananaWarsSecretCodeProgress])
-		{
-			_bananaWarsSecretCodeProgress = ((buttonPressed == BananaWarsSecretCode[0]) ? 1 : 0);
-			return false;
-		}
-		_bananaWarsSecretCodeProgress++;
-		if (_bananaWarsSecretCodeProgress < BananaWarsSecretCode.Length)
-		{
-			return false;
-		}
-		_bananaWarsSecretCodeProgress = 0;
 		if (_bananaWarsBestScore < 0)
 		{
 			_bananaWarsBestScore = PlayerPrefs.GetInt("bananaWarsBestScore", 0);
@@ -2160,7 +2208,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		ShowBananaWarsTitle();
 		SwitchState(ComputerState.BananaWars);
 		PlayBananaWarsSound(BananaWarsOpenClip);
-		return true;
 	}
 
 	private void ShowBananaWarsTitle()
@@ -2198,15 +2245,10 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 	}
 
-	private void ResetBananaWarsSecretCode()
-	{
-		_bananaWarsSecretCodeProgress = 0;
-	}
-
 	private void ExitBananaWars()
 	{
 		_bananaWarsStatus = string.Empty;
-		SwitchState(GetState(currentStateIndex));
+		SwitchState(ComputerState.Games);
 	}
 
 	private void StartBananaWarsGame()
@@ -3792,6 +3834,51 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		screenText.Set(creditsView.GetScreenText());
 	}
 
+	private static bool LoadCrossplayEnabled()
+	{
+		return PlayerPrefs.GetInt("crossplayEnabled", CrossplayEnabledByDefault ? 1 : 0) == 1;
+	}
+
+	private void SetCrossplayEnabled(bool isEnabled)
+	{
+		crossplayEnabled = isEnabled;
+		PlayerPrefs.SetInt("crossplayEnabled", isEnabled ? 1 : 0);
+		PlayerPrefs.Save();
+	}
+
+	private void InitializeCrossplayState()
+	{
+		crossplayEnabled = LoadCrossplayEnabled();
+	}
+
+	private void ProcessCrossplayState(GorillaKeyboardBindings buttonPressed)
+	{
+		if (buttonPressed == GorillaKeyboardBindings.option1 && !CrossplayAlwaysOn)
+		{
+			SetCrossplayEnabled(!CrossplayEnabled);
+		}
+	}
+
+	private void CrossplayScreen()
+	{
+		string text = "CROSSPLAY LETS YOU PLAY WITH PLAYERS ON OTHER PLATFORMS WHEN IN PUBLIC ROOMS. CROSSPLAY IS ALWAYS ENABLED IN PRIVATE ROOMS.";
+		screenText.Set(text + "\n\n");
+		if (CrossplayAlwaysOn)
+		{
+			screenText.Append("CROSSPLAY IS ALWAYS ON FOR STEAM/PC BUILDS.\n\n");
+		}
+		else
+		{
+			text = "PRESS OPTION 1 TO TOGGLE CROSSPLAY.";
+			TryColorOptionNumbers(text, out var colored, (1, CrossplayToggleColor));
+			screenText.Append(colored + " ");
+			screenText.Append("CHANGES APPLY THE NEXT TIME YOU JOIN A ROOM.\n\n");
+		}
+		screenText.Append("CROSSPLAY: ");
+		string key = (CrossplayEnabled ? "ON_KEY" : "OFF_KEY");
+		screenText.Append(GetLocalisedText(key, CrossplayEnabled ? "ON" : "OFF", "Crossplay Screen"));
+	}
+
 	public DateTime GetServerTime()
 	{
 		return startupTime + TimeSpan.FromSeconds(Time.realtimeSinceStartup);
@@ -3894,6 +3981,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	public void OnEnable()
 	{
+		PlayFabAuthenticator playFabAuthenticator = PlayFabAuthenticator.instance;
+		playFabAuthenticator.OnSafetyUpdate = (Action<bool>)Delegate.Combine(playFabAuthenticator.OnSafetyUpdate, new Action<bool>(OnSafetyUpdated));
 		KIDManager.RegisterSessionUpdatedCallback_VoiceChat(SetVoiceChatBySafety);
 		KIDManager.RegisterSessionUpdatedCallback_CustomUsernames(OnKIDSessionUpdated_CustomNicknames);
 		GorillaSlicerSimpleManager.RegisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.Update);
@@ -3903,6 +3992,8 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	public void OnDisable()
 	{
 		LoadingRoutine = null;
+		PlayFabAuthenticator playFabAuthenticator = PlayFabAuthenticator.instance;
+		playFabAuthenticator.OnSafetyUpdate = (Action<bool>)Delegate.Remove(playFabAuthenticator.OnSafetyUpdate, new Action<bool>(OnSafetyUpdated));
 		KIDManager.UnregisterSessionUpdatedCallback_VoiceChat(SetVoiceChatBySafety);
 		KIDManager.UnregisterSessionUpdatedCallback_CustomUsernames(OnKIDSessionUpdated_CustomNicknames);
 		GorillaSlicerSimpleManager.UnregisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.Update);
@@ -3940,6 +4031,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 	{
 		UpdateStartupScreensaver();
 		UpdateStartupScreenAnimation();
+		UpdateGamesAnimation();
 		UpdateSnake();
 		if ((internetFailure && Time.realtimeSinceStartup < lastCheckedWifi + checkIfConnectedSeconds) || (!internetFailure && Time.realtimeSinceStartup < lastCheckedWifi + checkIfDisconnectedSeconds))
 		{
@@ -4023,6 +4115,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		InitializeAutoMuteState();
 		InitializeGameMode();
 		InitializeVisualsState();
+		InitializeCrossplayState();
 		InitializeCreditsState();
 		InitializeTimeState();
 		InitializeSupportState();
@@ -4173,7 +4266,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		lastKeyPressTime = Time.time;
 		nameCheckRateLimited = false;
-		if ((buttonPressed == GorillaKeyboardBindings.none || buttonPressed == GorillaKeyboardBindings.messages) && currentState != ComputerState.Snake && currentState != ComputerState.BananaWars)
+		if ((buttonPressed == GorillaKeyboardBindings.none || buttonPressed == GorillaKeyboardBindings.messages) && currentState != ComputerState.Snake && currentState != ComputerState.BananaWars && currentState != ComputerState.Games)
 		{
 			ProcessMessagesKey();
 			return;
@@ -4205,10 +4298,15 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			UpdateScreen();
 			return;
 		}
+		if (currentState == ComputerState.Games)
+		{
+			ProcessGamesState(buttonPressed);
+			UpdateScreen();
+			return;
+		}
 		if (currentState != ComputerState.Room)
 		{
-			ResetSnakeSecretCode();
-			ResetBananaWarsSecretCode();
+			ResetGamesSecretCode();
 		}
 		RequestTroopPopulation();
 		bool flag = true;
@@ -4262,6 +4360,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				break;
 			case ComputerState.Visuals:
 				ProcessVisualsState(buttonPressed);
+				break;
+			case ComputerState.Crossplay:
+				ProcessCrossplayState(buttonPressed);
 				break;
 			case ComputerState.NameWarning:
 				ProcessNameWarningState(buttonPressed);
@@ -4433,6 +4534,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			case ComputerState.Visuals:
 				VisualsScreen();
 				break;
+			case ComputerState.Crossplay:
+				CrossplayScreen();
+				break;
 			case ComputerState.Credits:
 				CreditsScreen();
 				break;
@@ -4465,6 +4569,9 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 				break;
 			case ComputerState.BananaWars:
 				BananaWarsScreen();
+				break;
+			case ComputerState.Games:
+				GamesScreen();
 				break;
 			}
 		}
@@ -4985,6 +5092,15 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		PlayerPrefs.Save();
 	}
 
+	private void OnSafetyUpdated(bool isSafety)
+	{
+		if (KIDManager.CurrentSession == null)
+		{
+			InitializeVoiceState();
+			RigContainer.RefreshAllRigVoices();
+		}
+	}
+
 	public void SetNameBySafety(bool isSafety)
 	{
 		if (isSafety)
@@ -5231,6 +5347,147 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		UpdateScreen();
 	}
 
+	private bool TryEnterGamesSecretCode(GorillaKeyboardBindings buttonPressed)
+	{
+		bool flag = false;
+		for (int i = 0; i < GamesSecretCodes.Length; i++)
+		{
+			GorillaKeyboardBindings[] array = GamesSecretCodes[i];
+			if (buttonPressed != array[_gamesSecretCodeProgress[i]])
+			{
+				_gamesSecretCodeProgress[i] = ((buttonPressed == array[0]) ? 1 : 0);
+				continue;
+			}
+			_gamesSecretCodeProgress[i]++;
+			if (_gamesSecretCodeProgress[i] == array.Length)
+			{
+				flag = true;
+			}
+		}
+		if (!flag)
+		{
+			return false;
+		}
+		ResetGamesSecretCode();
+		SwitchState(ComputerState.Games);
+		PlaySnakeSound(SnakeOpenClip);
+		return true;
+	}
+
+	private void ResetGamesSecretCode()
+	{
+		for (int i = 0; i < _gamesSecretCodeProgress.Length; i++)
+		{
+			_gamesSecretCodeProgress[i] = 0;
+		}
+	}
+
+	private void ProcessGamesState(GorillaKeyboardBindings buttonPressed)
+	{
+		switch (buttonPressed)
+		{
+		case GorillaKeyboardBindings.one:
+			OpenSnake();
+			break;
+		case GorillaKeyboardBindings.two:
+			OpenBananaWars();
+			break;
+		case GorillaKeyboardBindings.delete:
+			SwitchState(GetState(currentStateIndex));
+			break;
+		}
+	}
+
+	private void GamesScreen()
+	{
+		for (int i = 0; i < _gamesRows.Length; i++)
+		{
+			_gamesRows[i] = string.Empty;
+		}
+		_gamesHighlights.Clear();
+		SetGamesRowCentered(1, "PICK A GAME!");
+		_gamesHighlights.Add((1, 15, 12));
+		SetGamesEntry(3, 1, "SNEK", "BEST " + Mathf.Max(0, PlayerPrefs.GetInt(SnakeBestScorePrefs[0], 0)), "EAT THE PELLETS, DON'T CRASH", isNew: false);
+		SetGamesEntry(6, 2, "BANANA WARS", "BEST " + Mathf.Max(0, PlayerPrefs.GetInt("bananaWarsBestScore", 0)) + "/100", "BUY LOW, SELL HIGH, BEAT THE DEBT", isNew: true);
+		SetGamesRowCentered(11, "PRESS 1 OR 2 TO PLAY");
+		int num = 11;
+		_gamesHighlights.Add((11, num + 6, 1));
+		_gamesHighlights.Add((11, num + 11, 1));
+		_gamesScreen.Clear();
+		_gamesScreen.Append('#');
+		AppendColored(_gamesScreen, " MONKE GAMES ", OptionTextHighlightColor);
+		_gamesScreen.Append('#', 43 - " MONKE GAMES ".Length);
+		for (int j = 0; j < 13; j++)
+		{
+			_gamesScreen.Append('\n');
+			_gamesScreen.Append('#');
+			AppendGamesRow(j);
+			_gamesScreen.Append('#');
+		}
+		_gamesScreen.Append('\n');
+		_gamesScreen.Append('#', 43 - " DELETE: LEAVE ".Length);
+		_gamesScreen.Append(" DELETE: LEAVE ");
+		_gamesScreen.Append('#');
+		screenText.Set(_gamesScreen.ToString());
+	}
+
+	private void SetGamesEntry(int row, int key, string name, string best, string description, bool isNew)
+	{
+		string text = string.Empty;
+		if (isNew)
+		{
+			_gamesShownNewTag = IsGamesNewTagVisible();
+			text = (_gamesShownNewTag ? "* NEW * " : new string(' ', "* NEW * ".Length));
+		}
+		string text2 = " " + key + ") " + text + name;
+		_gamesRows[row] = text2 + new string(' ', Mathf.Max(1, 41 - text2.Length - best.Length)) + best;
+		_gamesHighlights.Add((row, 1, 1));
+		if (isNew && _gamesShownNewTag)
+		{
+			_gamesHighlights.Add((row, 4, "* NEW * ".Length - 1));
+		}
+		_gamesRows[row + 1] = "    " + description;
+	}
+
+	private static bool IsGamesNewTagVisible()
+	{
+		return Time.time % 1f < 0.6f;
+	}
+
+	private void UpdateGamesAnimation()
+	{
+		if (currentState == ComputerState.Games && IsGamesNewTagVisible() != _gamesShownNewTag)
+		{
+			UpdateScreen();
+		}
+	}
+
+	private void SetGamesRowCentered(int row, string text)
+	{
+		_gamesRows[row] = new string(' ', Mathf.Max(0, (42 - text.Length) / 2)) + text;
+	}
+
+	private void AppendGamesRow(int row)
+	{
+		string text = _gamesRows[row];
+		if (text.Length > 42)
+		{
+			text = text.Substring(0, 42);
+		}
+		text = text.PadRight(42);
+		int num = 0;
+		foreach (var (num2, num3, num4) in _gamesHighlights)
+		{
+			if (num2 == row && num3 >= num && num3 + num4 <= text.Length)
+			{
+				_gamesScreen.Append(text, num, num3 - num);
+				AppendColored(_gamesScreen, text.Substring(num3, num4), OptionTextHighlightColor);
+				num = num3 + num4;
+			}
+		}
+		_gamesScreen.Append(text, num, text.Length - num);
+	}
+
 	private void InitializeGroupState()
 	{
 		groupMapJoin = PlayerPrefs.GetString("groupMapJoin", "FOREST");
@@ -5413,6 +5670,12 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			};
 		case ComputerState.Troop:
 			return IsTroopOptionShown(binding);
+		case ComputerState.Crossplay:
+			if (binding == GorillaKeyboardBindings.option1)
+			{
+				return !CrossplayAlwaysOn;
+			}
+			return true;
 		default:
 			return true;
 		}
@@ -6620,7 +6883,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 
 	private void ProcessRoomState(GorillaKeyboardBindings buttonPressed)
 	{
-		if (TryEnterSnakeSecretCode(buttonPressed) || TryEnterBananaWarsSecretCode(buttonPressed) || IsRoomLimitedInRanked)
+		if (TryEnterGamesSecretCode(buttonPressed) || IsRoomLimitedInRanked)
 		{
 			return;
 		}
@@ -6812,28 +7075,11 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		return _snakeStepTime * _snakeVerticalStepScale;
 	}
 
-	private bool TryEnterSnakeSecretCode(GorillaKeyboardBindings buttonPressed)
+	private void OpenSnake()
 	{
-		if (buttonPressed != SnakeSecretCode[_snakeSecretCodeProgress])
-		{
-			_snakeSecretCodeProgress = ((buttonPressed == SnakeSecretCode[0]) ? 1 : 0);
-			return false;
-		}
-		_snakeSecretCodeProgress++;
-		if (_snakeSecretCodeProgress < SnakeSecretCode.Length)
-		{
-			return false;
-		}
-		_snakeSecretCodeProgress = 0;
 		SwitchState(ComputerState.Snake);
 		ShowSnakeTitle();
 		PlaySnakeSound(SnakeOpenClip);
-		return true;
-	}
-
-	private void ResetSnakeSecretCode()
-	{
-		_snakeSecretCodeProgress = 0;
 	}
 
 	private void EndSnakeGame(bool crashed, bool won = false)
@@ -6996,7 +7242,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		_snakeGameState = SnakeGameState.Title;
 		_snakeBody.Clear();
 		_snakeWalls.Clear();
-		SwitchState(GetState(currentStateIndex));
+		SwitchState(ComputerState.Games);
 	}
 
 	private void TurnSnake(Vector2Int direction)
@@ -8459,6 +8705,10 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 			break;
 		}
 		voiceChatOn = PlayerPrefs.GetString("voiceChatOn", defaultValue);
+		if (KIDManager.CurrentSession == null && PlayFabAuthenticator.instance.GetSafety() && voiceChatOn == "TRUE")
+		{
+			voiceChatOn = "FALSE";
+		}
 	}
 
 	private void MuteAllVoices()
