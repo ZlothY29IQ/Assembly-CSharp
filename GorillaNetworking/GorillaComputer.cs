@@ -1042,7 +1042,6 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		new StateOrderItem(ComputerState.Turn),
 		new StateOrderItem(ComputerState.Mic),
 		new StateOrderItem(ComputerState.Queue),
-		new StateOrderItem(ComputerState.Crossplay),
 		new StateOrderItem(ComputerState.Troop),
 		new StateOrderItem(ComputerState.Group),
 		new StateOrderItem(ComputerState.Voice),

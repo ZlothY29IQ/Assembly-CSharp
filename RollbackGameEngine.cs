@@ -80,20 +80,27 @@ internal class RollbackGameEngine<T> : IResimulateRequest
 
 	public void JoinGameInProgress(double anchorFrameTimestamp, int anchorFrame, T anchorState)
 	{
-		anchorStates.Clear();
-		currentState = new GameStateAtFrame
+		GameStateAtFrame gameStateAtFrame = new GameStateAtFrame
 		{
 			frame = anchorFrame,
 			gameState = anchorState
 		};
-		anchorStates.Add(currentState);
-		nextAnchorStateFrame = anchorFrame + anchorStateFrameInterval;
-		finalizedFrame = anchorFrame;
-		int num = anchorFrame + (int)Math.Floor((PhotonNetwork.Time - anchorFrameTimestamp) / (double)frameDuration);
-		nextFrameTimestamp = anchorFrameTimestamp + (double)(num + 1 - anchorFrame) * (double)frameDuration;
-		while (currentState.frame < num)
+		int num = anchorFrame + anchorStateFrameInterval;
+		double num2 = Math.Floor((PhotonNetwork.Time - anchorFrameTimestamp) / (double)frameDuration);
+		if (anchorFrame >= 0 && !(Math.Abs(num2) > 180.0))
 		{
-			NextFrame(withAudio: false);
+			int num3 = anchorFrame + (int)num2;
+			anchorStates.Clear();
+			currentState = gameStateAtFrame;
+			anchorStates.Add(currentState);
+			nextAnchorStateFrame = num;
+			finalizedFrame = anchorFrame;
+			int num4 = num3;
+			nextFrameTimestamp = anchorFrameTimestamp + (double)(num4 + 1 - anchorFrame) * (double)frameDuration;
+			while (currentState.frame < num4)
+			{
+				NextFrame(withAudio: false);
+			}
 		}
 	}
 

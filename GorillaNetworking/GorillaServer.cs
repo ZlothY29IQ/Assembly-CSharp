@@ -540,9 +540,4 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 	{
 		return featureFlags.IsEnabled("2026-09-MostPlayersFrontPageRow");
 	}
-
-	public bool CheckProtectedQueuesEnabled()
-	{
-		return featureFlags.IsEnabled("2026-11-ProtectedQueues");
-	}
 }

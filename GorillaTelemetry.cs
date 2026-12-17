@@ -749,7 +749,7 @@ public static class GorillaTelemetry
 		}
 	}
 
-	private static void FlushMothershipTelemetry()
+	public static void FlushMothershipTelemetry()
 	{
 		int count = telemetryEventsQueueMothership.Count;
 		if (count == 0)

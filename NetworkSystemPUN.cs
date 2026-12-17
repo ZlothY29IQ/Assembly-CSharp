@@ -802,6 +802,10 @@ public class NetworkSystemPUN : NetworkSystem
 			{
 				punVoice.RemoteVoiceAdded += callback;
 			});
+			if (m_validateRemoteLink != null)
+			{
+				punVoice.RemoteLinkValidator = m_validateRemoteLink;
+			}
 			localRecorder = VoiceNetworkObject.GetComponent<GTRecorder>();
 			if (localRecorder == null)
 			{
