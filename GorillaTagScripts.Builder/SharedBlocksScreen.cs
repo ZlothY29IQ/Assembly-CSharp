@@ -16,6 +16,14 @@ public class SharedBlocksScreen : MonoBehaviour
 	{
 	}
 
+	public virtual void OnLeftPressed()
+	{
+	}
+
+	public virtual void OnRightPressed()
+	{
+	}
+
 	public virtual void OnSelectPressed()
 	{
 	}

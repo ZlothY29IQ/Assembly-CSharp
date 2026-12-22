@@ -8,7 +8,7 @@ using GorillaTagScripts;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class EvolvingCosmetic : MonoBehaviour, ICosmeticStateSync
+public class EvolvingCosmetic : MonoBehaviour, ICosmeticStateSync, IEvolvingCosmetic
 {
 	private enum SubscriptionAgeRule
 	{
@@ -222,7 +222,7 @@ public class EvolvingCosmetic : MonoBehaviour, ICosmeticStateSync
 		}
 	}
 
-	public void MatchStage(EvolvingCosmetic other)
+	public void MatchStage(IEvolvingCosmetic other)
 	{
 		while (SelectedObjectIndex > other.SelectedObjectIndex && CanGoBack())
 		{

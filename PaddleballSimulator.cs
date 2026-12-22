@@ -1,22 +1,8 @@
-using GorillaExtensions;
 using Photon.Pun;
-using TMPro;
 using UnityEngine;
 
 public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSimState>, IArcadeSimulator
 {
-	[SerializeField]
-	private GameObject[] paddleVisuals;
-
-	[SerializeField]
-	private GameObject ballVisual;
-
-	[SerializeField]
-	private GameObject titleVisual;
-
-	[SerializeField]
-	private TextMeshPro scoreVisual;
-
 	[SerializeField]
 	private int paddleSpeed = 17;
 
@@ -44,53 +30,34 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 	[SerializeField]
 	private Vector2Int paddleHalfSize;
 
+	[Tooltip("Each paddle's X position, in player order. (PaddleballView places the paddle visuals at these.)")]
+	[SerializeField]
+	private int[] paddleX = new int[4] { -7000, -1930, 1930, 7000 };
+
 	private Vector2Int tableSizeBall;
 
 	private Vector2Int tableSizePaddle;
 
 	private Vector2Int ballPaddleCollisionSize;
 
-	[SerializeField]
-	private AudioSource audioSource;
-
-	[SerializeField]
-	private AudioClip wallBounceSound;
-
-	[SerializeField]
-	private AudioClip paddleBounceSound;
-
-	[SerializeField]
-	private AudioClip scoreSound;
-
-	[SerializeField]
-	private AudioClip winGameSound;
-
 	private RollbackGameEngine<PaddleballSimState> rollbackEngine;
 
 	[SerializeField]
-	private ArcadeMachineJoystick[] sticks;
+	private ArcadeMachineJoystickNetworkState[] sticks;
 
-	private int[] paddleX;
-
-	[SerializeField]
-	private float visualScale = 0.0004f;
-
-	private int lastDisplayedScoreL = -1;
-
-	private int lastDisplayedScoreR = -1;
+	private PaddleballView view;
 
 	public int currentFrame => rollbackEngine.currentFrame;
+
+	public ArcadeMachineJoystickNetworkState[] InputChannels => sticks;
 
 	private void Start()
 	{
 		rollbackEngine = new RollbackGameEngine<PaddleballSimState>(this, sticks);
-		paddleX = new int[4]
+		if (paddleX.Length < sticks.Length)
 		{
-			(int)(paddleVisuals[0].transform.localPosition.x / visualScale),
-			(int)(paddleVisuals[1].transform.localPosition.x / visualScale),
-			(int)(paddleVisuals[2].transform.localPosition.x / visualScale),
-			(int)(paddleVisuals[3].transform.localPosition.x / visualScale)
-		};
+			Debug.LogError($"PaddleballSimulator on {name} has {sticks.Length} sticks but only {paddleX.Length} paddleX positions", this);
+		}
 		tableSizeBall = tableHalfSize - ballHalfSize;
 		tableSizePaddle = tableHalfSize - paddleHalfSize;
 		ballPaddleCollisionSize = ballHalfSize + paddleHalfSize;
@@ -101,7 +68,10 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 	{
 		if (!PhotonNetwork.InRoom)
 		{
-			ShowTitleOnly();
+			if (view != null)
+			{
+				view.ShowTitleOnly();
+			}
 		}
 		else
 		{
@@ -109,48 +79,48 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 		}
 	}
 
-	private void ShowTitleOnly()
+	internal int GetPaddleX(int player)
 	{
-		SetVisible(titleVisual, visible: true);
-		SetVisible(ballVisual, visible: false);
-		SetVisible((scoreVisual != null) ? scoreVisual.gameObject : null, visible: false);
-		for (int i = 0; i < paddleVisuals.Length; i++)
+		if (player < 0 || player >= paddleX.Length)
 		{
-			SetVisible(paddleVisuals[i], visible: false);
+			return 0;
+		}
+		return paddleX[player];
+	}
+
+	public void SetView(PaddleballView newView)
+	{
+		view = newView;
+		if (!(view == null))
+		{
+			if (rollbackEngine != null && PhotonNetwork.InRoom)
+			{
+				view.Display(rollbackEngine.CurrentState);
+			}
+			else
+			{
+				view.ShowTitleOnly();
+			}
+		}
+	}
+
+	public void ClearView(PaddleballView oldView)
+	{
+		if (view == oldView)
+		{
+			view = null;
 		}
 	}
 
 	public void Display(PaddleballSimState gameState)
 	{
-		SetVisible(titleVisual, !gameState.GameActive);
-		SetVisible(ballVisual, gameState.GameActive);
-		SetVisible(scoreVisual.gameObject, visible: true);
-		for (int i = 0; i < paddleVisuals.Length; i++)
+		if (view != null)
 		{
-			SetVisible(paddleVisuals[i], gameState.GameActive && IsPaddleActive(in gameState, i));
-		}
-		ballVisual.transform.localPosition = new Vector3((float)gameState.BallPos.x * visualScale, (float)gameState.BallPos.y * visualScale, ballVisual.transform.localPosition.z);
-		paddleVisuals[0].transform.localPosition = paddleVisuals[0].transform.localPosition.WithY((float)gameState.P0Y * visualScale);
-		paddleVisuals[1].transform.localPosition = paddleVisuals[1].transform.localPosition.WithY((float)gameState.P1Y * visualScale);
-		paddleVisuals[2].transform.localPosition = paddleVisuals[2].transform.localPosition.WithY((float)gameState.P2Y * visualScale);
-		paddleVisuals[3].transform.localPosition = paddleVisuals[3].transform.localPosition.WithY((float)gameState.P3Y * visualScale);
-		if (gameState.ScoreL != lastDisplayedScoreL || gameState.ScoreR != lastDisplayedScoreR)
-		{
-			scoreVisual.text = $"<color=#00FF00>{gameState.ScoreL}</color> <color=#C000FF>{gameState.ScoreR}</color>";
-			lastDisplayedScoreL = gameState.ScoreL;
-			lastDisplayedScoreR = gameState.ScoreR;
+			view.Display(in gameState);
 		}
 	}
 
-	private static void SetVisible(GameObject obj, bool visible)
-	{
-		if (obj != null && obj.activeSelf != visible)
-		{
-			obj.SetActive(visible);
-		}
-	}
-
-	private static bool IsPaddleActive(in PaddleballSimState gameState, int player)
+	internal static bool IsPaddleActive(in PaddleballSimState gameState, int player)
 	{
 		return (gameState.ActivePaddles & (1 << player)) != 0;
 	}
@@ -221,13 +191,13 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 		{
 			gameState.BallPos.y = tableSizeBall.y;
 			gameState.BallTrajectory.y = -gameState.BallTrajectory.y;
-			PlaySound(wallBounceSound, withAudio);
+			PlaySound(PaddleballSound.WallBounce, withAudio);
 		}
 		if (gameState.BallPos.y < -tableSizeBall.y)
 		{
 			gameState.BallPos.y = -tableSizeBall.y;
 			gameState.BallTrajectory.y = -gameState.BallTrajectory.y;
-			PlaySound(wallBounceSound, withAudio);
+			PlaySound(PaddleballSound.WallBounce, withAudio);
 		}
 		if (gameState.BallPos.x > tableSizeBall.x)
 		{
@@ -237,10 +207,10 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 			if (gameState.ScoreL >= MaxScore)
 			{
 				gameState.GameActive = false;
-				PlaySound(winGameSound, withAudio);
+				PlaySound(PaddleballSound.WinGame, withAudio);
 				return;
 			}
-			PlaySound(scoreSound, withAudio);
+			PlaySound(PaddleballSound.Score, withAudio);
 			gameState.BallSpeed = initialBallSpeed + ballSpeedBoost * Mathf.Min(gameState.ScoreL, gameState.ScoreR);
 		}
 		if (gameState.BallPos.x < -tableSizeBall.x)
@@ -251,10 +221,10 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 			if (gameState.ScoreR >= MaxScore)
 			{
 				gameState.GameActive = false;
-				PlaySound(winGameSound, withAudio);
+				PlaySound(PaddleballSound.WinGame, withAudio);
 				return;
 			}
-			PlaySound(scoreSound, withAudio);
+			PlaySound(PaddleballSound.Score, withAudio);
 			gameState.BallSpeed = initialBallSpeed + ballSpeedBoost * Mathf.Min(gameState.ScoreL, gameState.ScoreR);
 		}
 		for (int j = 0; j < playerInputs.Length; j++)
@@ -292,7 +262,8 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 				gameState.P3Y = num;
 				break;
 			}
-			if (IsPaddleActive(in gameState, j) && Mathf.Abs(gameState.BallPos.x - paddleX[j]) < ballPaddleCollisionSize.x && Mathf.Abs(gameState.BallPos.y - num) < ballPaddleCollisionSize.y)
+			int num2 = GetPaddleX(j);
+			if (IsPaddleActive(in gameState, j) && Mathf.Abs(gameState.BallPos.x - num2) < ballPaddleCollisionSize.x && Mathf.Abs(gameState.BallPos.y - num) < ballPaddleCollisionSize.y)
 			{
 				gameState.BallTrajectory.y = Mathf.Clamp((gameState.BallPos.y - num) / ballDeflectDivisor, -ballDeflectMax, ballDeflectMax);
 				gameState.BallTrajectory.x = Mathf.RoundToInt(Mathf.Sqrt(10000 - gameState.BallTrajectory.y * gameState.BallTrajectory.y));
@@ -303,10 +274,10 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 				}
 				if (ballTrajectory.x > 0 != gameState.BallTrajectory.x > 0)
 				{
-					PlaySound(paddleBounceSound, withAudio);
+					PlaySound(PaddleballSound.PaddleBounce, withAudio);
 					gameState.BallSpeed += ballSpeedBoost;
 				}
-				else if (gameState.BallPos.x < paddleX[j] != ballPos.x < paddleX[j])
+				else if (gameState.BallPos.x < num2 != ballPos.x < num2)
 				{
 					gameState.BallSpeed += ballSpeedBoost;
 				}
@@ -314,11 +285,11 @@ public class PaddleballSimulator : MonoBehaviour, IArcadeSimulator<PaddleballSim
 		}
 	}
 
-	private void PlaySound(AudioClip clip, bool withAudio)
+	private void PlaySound(PaddleballSound sound, bool withAudio)
 	{
-		if (withAudio)
+		if (withAudio && view != null)
 		{
-			audioSource.PlayOneShot(clip);
+			view.PlaySound(sound);
 		}
 	}
 }

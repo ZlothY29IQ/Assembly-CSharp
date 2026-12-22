@@ -21,7 +21,8 @@ public class CosmeticsProximityReactor : MonoBehaviour, ISpawnable
 		None = 0,
 		HandLeft = 1,
 		HandRight = 2,
-		Mouth = 4
+		Mouth = 4,
+		TopOfHead = 8
 	}
 
 	public enum InteractionMode

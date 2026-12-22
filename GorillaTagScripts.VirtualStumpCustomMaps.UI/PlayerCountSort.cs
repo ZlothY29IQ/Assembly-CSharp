@@ -141,7 +141,7 @@ public static class PlayerCountSort
 			{
 				modSearchFilter.AddTag("Featured");
 			}
-			var (error, modioPage) = await ModIOManager.GetMods(modSearchFilter.GetModsFilter());
+			var (error, modioPage) = await ModIOManager.GetMods(ModIOManager.ExcludeTestingMaps(modSearchFilter.GetModsFilter()));
 			if ((bool)error || modioPage == null)
 			{
 				GTDev.LogError("[PlayerCountSort::GetCandidates] Failed to retrieve maps from mod.io. Error: " + error.GetMessage());

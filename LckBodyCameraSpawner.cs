@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using GorillaLocomotion;
 using Liv.Lck;
 using Liv.Lck.Cosmetics;
 using Liv.Lck.GorillaTag;
+using Liv.Lck.UI;
 using UnityEngine;
 using UnityEngine.XR;
 
@@ -65,6 +67,19 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 	[SerializeField]
 	private float _snapToNeckDistance = 6f;
 
+	[Tooltip("How long after a zone change the tablet is checked for being too far away. Keeps the check from staying armed forever.")]
+	[SerializeField]
+	private float _snapToNeckCheckWindowSeconds = 3f;
+
+	[Header("Preview")]
+	[Tooltip("The tablet preview (a second scene render) only runs while its screen is within this angle of where the headset looks and facing it.")]
+	[SerializeField]
+	private float _previewViewConeDegrees = 65f;
+
+	[Tooltip("How long the preview keeps rendering after the screen leaves view, so glancing away and back doesn't show a frozen frame.")]
+	[SerializeField]
+	private float _previewHoldSeconds = 0.5f;
+
 	[SerializeField]
 	private LineRenderer _cameraStrapRenderer;
 
@@ -97,9 +112,21 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 
 	private bool _shouldMoveCameraToNeck;
 
+	private float _moveCameraToNeckCheckEndTime;
+
 	private CameraMode? _returnToCameraMode;
 
+	private bool _isPreviewActive = true;
+
+	private float _previewVisibleUntil;
+
+	private OVRManager.FoveatedRenderingLevel? _foveationToRestore;
+
+	private bool _restoreToChestPending;
+
 	private CameraState _cameraState;
+
+	private bool _isInitialized;
 
 	private CameraPosition _cameraPosition;
 
@@ -133,10 +160,7 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 				_tabletSpawnInstance.uiVisible = false;
 				_tabletSpawnInstance.cameraActive = true;
 				ResetCameraModel();
-				if (Application.platform == RuntimePlatform.Android)
-				{
-					SetPreviewActive(isActive: false);
-				}
+				SetPreviewActive(isActive: false);
 				cameraVisible = true;
 				_shouldMoveCameraToNeck = false;
 				_dummyTablet.SetDummyTabletBodyState(isActive: true);
@@ -145,10 +169,8 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 				cameraPosition = CameraPosition.CameraDefault;
 				_tabletSpawnInstance.uiVisible = true;
 				_tabletSpawnInstance.cameraActive = true;
-				if (Application.platform == RuntimePlatform.Android)
-				{
-					SetPreviewActive(isActive: true);
-				}
+				SetPreviewActive(isActive: true);
+				_previewVisibleUntil = Time.time + _previewHoldSeconds;
 				ResetCameraModel();
 				cameraVisible = true;
 				_shouldMoveCameraToNeck = false;
@@ -156,6 +178,10 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 				break;
 			}
 			_cameraState = value;
+			if (value != CameraState.CameraDisabled)
+			{
+				SaveCameraWorn(isWorn: true);
+			}
 			OnCameraStateChange?.Invoke(_cameraState);
 		}
 	}
@@ -209,6 +235,7 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 
 	private void SetPreviewActive(bool isActive)
 	{
+		_isPreviewActive = isActive;
 		LckResult<LckService> service = LckService.GetService();
 		if (!service.Success)
 		{
@@ -220,16 +247,132 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 		}
 	}
 
+	private void UpdatePreviewVisibility()
+	{
+		if (IsTabletScreenVisible())
+		{
+			_previewVisibleUntil = Time.time + _previewHoldSeconds;
+		}
+		bool flag = Time.time < _previewVisibleUntil;
+		if (flag != _isPreviewActive)
+		{
+			SetPreviewActive(flag);
+		}
+	}
+
+	private void UpdateFoveationForHeadsetCapture()
+	{
+		GTLckController controller = _tabletSpawnInstance.Controller;
+		bool flag = _cameraState != CameraState.CameraDisabled && controller != null && controller.CurrentCameraMode == CameraMode.Headset;
+		SetFoveationOverridden(flag && (_isPreviewActive || IsCapturing()));
+	}
+
+	private static bool IsCapturing()
+	{
+		return LckService.GetService().Result?.IsCapturing().Result ?? false;
+	}
+
+	private void SetFoveationOverridden(bool isOverridden)
+	{
+		if (isOverridden != _foveationToRestore.HasValue && Application.platform == RuntimePlatform.Android && !(OVRManager.instance == null))
+		{
+			if (isOverridden)
+			{
+				_foveationToRestore = OVRManager.foveatedRenderingLevel;
+				OVRManager.foveatedRenderingLevel = OVRManager.FoveatedRenderingLevel.Off;
+			}
+			else
+			{
+				OVRManager.foveatedRenderingLevel = _foveationToRestore.Value;
+				_foveationToRestore = null;
+			}
+		}
+	}
+
+	private bool IsTabletScreenVisible()
+	{
+		LckPhotoModeController photoModeController = _tabletSpawnInstance.photoModeController;
+		if (photoModeController != null && photoModeController.IsSequenceRunning)
+		{
+			return true;
+		}
+		Transform screenTransform = _tabletSpawnInstance.screenTransform;
+		if (screenTransform == null || !GtTag.TryGetTransform(GtTagType.HMD, out var transform))
+		{
+			return true;
+		}
+		Vector3 vector = screenTransform.position - transform.position;
+		float magnitude = vector.magnitude;
+		if (magnitude < 0.01f)
+		{
+			return true;
+		}
+		Vector3 rhs = vector / magnitude;
+		if (Vector3.Dot(screenTransform.forward, rhs) > 0.2f)
+		{
+			return false;
+		}
+		return Vector3.Dot(transform.forward, rhs) >= Mathf.Cos(_previewViewConeDegrees * (MathF.PI / 180f));
+	}
+
 	private void Awake()
 	{
 		_tabletSpawnInstance = new TabletSpawnInstance(_cameraSpawnPrefab, _cameraSpawnParentTransform);
+		_restoreToChestPending = PlayerPrefFlags.Check(PlayerPrefFlags.Flag.LIV_CAMERA_WORN);
+	}
+
+	private static void SaveCameraWorn(bool isWorn)
+	{
+		if (PlayerPrefFlags.Check(PlayerPrefFlags.Flag.LIV_CAMERA_WORN) != isWorn)
+		{
+			PlayerPrefFlags.Set(PlayerPrefFlags.Flag.LIV_CAMERA_WORN, isWorn);
+			PlayerPrefs.Save();
+		}
+	}
+
+	public void ReturnToWallHook()
+	{
+		cameraState = CameraState.CameraDisabled;
+		SaveCameraWorn(isWorn: false);
+	}
+
+	private void TryRestoreToChest()
+	{
+		if (_cameraState != CameraState.CameraDisabled)
+		{
+			_restoreToChestPending = false;
+		}
+		else if (!(GTPlayer.Instance == null) && GorillaTagger.hasInstance && !(GetLocalRig() == null))
+		{
+			_restoreToChestPending = false;
+			_tabletSpawnInstance.SpawnCamera();
+			_tabletSpawnInstance.SetLocalScale(Vector3.one);
+			cameraState = CameraState.CameraOnNeck;
+			_tabletSpawnInstance.SetParent(_cameraModelTransform);
+			_tabletSpawnInstance.ResetLocalPose();
+			StartCoroutine(SwitchToNeckCameraModeAfterStart());
+		}
+	}
+
+	private IEnumerator SwitchToNeckCameraModeAfterStart()
+	{
+		yield return null;
+		yield return null;
+		if (_cameraState == CameraState.CameraOnNeck)
+		{
+			SwitchToNeckCameraMode();
+		}
 	}
 
 	private new void OnEnable()
 	{
 		base.OnEnable();
 		InitCameraStrap();
-		cameraState = CameraState.CameraDisabled;
+		if (!_isInitialized)
+		{
+			_isInitialized = true;
+			cameraState = CameraState.CameraDisabled;
+		}
 		cameraPosition = CameraPosition.CameraDefault;
 		ZoneManagement.OnZoneChange += OnZoneChanged;
 		if (_swapTablet != null && _swapEmobi != null && _dummyTablet != null)
@@ -249,6 +392,7 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 	private new void OnDisable()
 	{
 		base.OnDisable();
+		SetFoveationOverridden(isOverridden: false);
 		ZoneManagement.OnZoneChange -= OnZoneChanged;
 		if (_swapTablet != null && _swapEmobi != null && _dummyTablet != null)
 		{
@@ -268,6 +412,10 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 			Quaternion rotation = Quaternion.LookRotation(localToWorldMatrix.MultiplyVector(_followTransform.localRotation * Vector3.forward), localToWorldMatrix.MultiplyVector(_followTransform.localRotation * Vector3.up));
 			base.transform.SetPositionAndRotation(position, rotation);
 		}
+		if (_restoreToChestPending)
+		{
+			TryRestoreToChest();
+		}
 		switch (_cameraState)
 		{
 		case CameraState.CameraOnNeck:
@@ -279,11 +427,6 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 				if (ShouldSpawnCamera(gorillaGrabberTransform2))
 				{
 					SpawnCamera(grabber3, gorillaGrabberTransform2);
-					if (_returnToCameraMode.HasValue)
-					{
-						_tabletSpawnInstance?.Controller.SetCameraMode(_returnToCameraMode.Value);
-						_returnToCameraMode = null;
-					}
 				}
 			}
 			else
@@ -311,9 +454,11 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 			{
 				break;
 			}
+			UpdatePreviewVisibility();
 			Transform transform2;
 			if (_tabletSpawnInstance.directGrabbable.isGrabbed)
 			{
+				_shouldMoveCameraToNeck = false;
 				GorillaGrabber grabber2 = _tabletSpawnInstance.directGrabbable.grabber;
 				Transform transform = grabber2.transform;
 				if (!ShouldSpawnCamera(transform))
@@ -324,13 +469,14 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 					_tabletSpawnInstance.SetParent(_cameraModelTransform);
 					_tabletSpawnInstance.ResetLocalPose();
 					_cameraModelGrabbable.ForceGrab(grabber2);
+					_cameraModelGrabbable.onReleased -= OnCameraModelReleased;
 					_cameraModelGrabbable.onReleased += OnCameraModelReleased;
-					if (_tabletSpawnInstance.Controller.CurrentCameraMode == CameraMode.Selfie)
-					{
-						_returnToCameraMode = CameraMode.Selfie;
-						_tabletSpawnInstance.Controller.SetCameraMode(CameraMode.FirstPerson);
-					}
+					SwitchToNeckCameraMode();
 				}
+			}
+			else if (_shouldMoveCameraToNeck && Time.time > _moveCameraToNeckCheckEndTime)
+			{
+				_shouldMoveCameraToNeck = false;
 			}
 			else if (_shouldMoveCameraToNeck && GtTag.TryGetTransform(GtTagType.HMD, out transform2) && Vector3.SqrMagnitude(base.transform.position - tabletSpawnInstance.position) >= _snapToNeckDistance * _snapToNeckDistance)
 			{
@@ -338,10 +484,12 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 				_tabletSpawnInstance.SetParent(_cameraModelTransform);
 				_tabletSpawnInstance.ResetLocalPose();
 				_shouldMoveCameraToNeck = false;
+				SwitchToNeckCameraMode();
 			}
 			break;
 		}
 		}
+		UpdateFoveationForHeadsetCapture();
 		if (!IsSlingshotActiveInHierarchy())
 		{
 			cameraPosition = CameraPosition.CameraDefault;
@@ -357,6 +505,7 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 		if (_tabletSpawnInstance.isSpawned && !_tabletSpawnInstance.directGrabbable.isGrabbed)
 		{
 			_shouldMoveCameraToNeck = true;
+			_moveCameraToNeckCheckEndTime = Time.time + _snapToNeckCheckWindowSeconds;
 		}
 	}
 
@@ -374,11 +523,30 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 			_tabletSpawnInstance.SetParent(_cameraModelTransform);
 			_tabletSpawnInstance.ResetLocalPose();
 			_shouldMoveCameraToNeck = false;
-			if (_tabletSpawnInstance.Controller.CurrentCameraMode == CameraMode.Selfie)
+			SwitchToNeckCameraMode();
+		}
+	}
+
+	private void SwitchToNeckCameraMode()
+	{
+		GTLckController controller = _tabletSpawnInstance.Controller;
+		if (controller != null && controller.CurrentCameraMode == CameraMode.Selfie)
+		{
+			_returnToCameraMode = CameraMode.Selfie;
+			controller.SetCameraMode(CameraMode.FirstPerson);
+		}
+	}
+
+	private void RestoreCameraModeAfterNeck()
+	{
+		if (_returnToCameraMode.HasValue)
+		{
+			GTLckController controller = _tabletSpawnInstance.Controller;
+			if (controller != null && controller.CurrentCameraMode == CameraMode.FirstPerson)
 			{
-				_returnToCameraMode = CameraMode.Selfie;
-				_tabletSpawnInstance.Controller.SetCameraMode(CameraMode.FirstPerson);
+				controller.SetCameraMode(_returnToCameraMode.Value);
 			}
+			_returnToCameraMode = null;
 		}
 	}
 
@@ -395,6 +563,7 @@ public class LckBodyCameraSpawner : MonoBehaviourTick
 			_tabletSpawnInstance.SpawnCamera();
 		}
 		cameraState = CameraState.CameraSpawned;
+		RestoreCameraModeAfterNeck();
 		_cameraModelGrabbable.ForceRelease();
 		_tabletSpawnInstance.ResetParent();
 		Vector3 vector = Vector3.zero;

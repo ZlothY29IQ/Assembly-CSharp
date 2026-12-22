@@ -19,7 +19,7 @@ public class EvolvingCosmeticKioskButtonSet : MonoBehaviour
 
 	private EvolvingCosmeticKiosk _kiosk;
 
-	private EvolvingCosmetic _cosmetic;
+	private IEvolvingCosmetic _cosmetic;
 
 	private string _playfabId;
 
@@ -39,7 +39,7 @@ public class EvolvingCosmeticKioskButtonSet : MonoBehaviour
 		_cosmetic = null;
 	}
 
-	public void SetCosmetic(string playfabId, EvolvingCosmetic evolvingCosmetic)
+	public void SetCosmetic(string playfabId, IEvolvingCosmetic evolvingCosmetic)
 	{
 		_cosmeticStand.SpawnItemOntoStand(playfabId);
 		_playfabId = playfabId;
@@ -48,7 +48,7 @@ public class EvolvingCosmeticKioskButtonSet : MonoBehaviour
 
 	public void GoForward()
 	{
-		if (!(_cosmetic == null) && _cosmetic.CanGoForward())
+		if (_cosmetic != null && _cosmetic.CanGoForward())
 		{
 			_cosmetic.GoForward();
 			RefreshOnPlayer();
@@ -57,7 +57,7 @@ public class EvolvingCosmeticKioskButtonSet : MonoBehaviour
 
 	public void GoBackward()
 	{
-		if (!(_cosmetic == null) && _cosmetic.CanGoBack())
+		if (_cosmetic != null && _cosmetic.CanGoBack())
 		{
 			_cosmetic.GoBack();
 			RefreshOnPlayer();
@@ -85,8 +85,8 @@ public class EvolvingCosmeticKioskButtonSet : MonoBehaviour
 			}
 			foreach (GameObject @object in cosmeticItemInstance.objects)
 			{
-				EvolvingCosmetic component = @object.GetComponent<EvolvingCosmetic>();
-				if ((object)component != null)
+				IEvolvingCosmetic component = @object.GetComponent<IEvolvingCosmetic>();
+				if (component != null)
 				{
 					component.MatchStage(_cosmetic);
 					EvolvingCosmeticSaveData.Instance.SelectedIndices[component.PlayfabId] = component.SelectedObjectIndex;

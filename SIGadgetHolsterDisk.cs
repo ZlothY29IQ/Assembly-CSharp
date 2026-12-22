@@ -73,7 +73,7 @@ public class SIGadgetHolsterDisk : SIGadget, I_SIDisruptable
 		{
 		case State.OnCooldown:
 			cooldownTimer += dt;
-			grenadeGadget.grenadeRenderer.material.SetFloat("_RespawnAmount", cooldownTimer / cooldownTime);
+			grenadeGadget.SetRespawnAmount(cooldownTimer / cooldownTime);
 			if (cooldownTimer > cooldownTime)
 			{
 				SetState(State.Ready);

@@ -1,4 +1,5 @@
 using System;
+using GorillaTag.Audio;
 using Liv.Lck;
 using Liv.Lck.GorillaTag;
 using UnityEngine;
@@ -141,6 +142,8 @@ public class LckSocialCameraManager : MonoBehaviour
 		}
 		LckBodyCameraSpawner.OnCameraStateChange -= OnBodyCameraStateChanged;
 		_gtLckController.OnCameraModeChanged -= OnCameraModeChanged;
+		LoudSpeakerNetwork.SetLocalEchoSuppressed(suppressed: false);
+		MicrophoneCosmetic.SetLiveCaptureActive(active: false);
 	}
 
 	public void SetForceHidden(bool hidden)
@@ -197,6 +200,7 @@ public class LckSocialCameraManager : MonoBehaviour
 
 	private void OnRecordingStarted(LckResult result)
 	{
+		UpdateLoudspeakerEchoSuppression(result.Success);
 		if (_isRecording != result.Success)
 		{
 			_isRecording = result.Success;
@@ -206,11 +210,24 @@ public class LckSocialCameraManager : MonoBehaviour
 
 	private void OnRecordingStopped(LckResult result)
 	{
+		UpdateLoudspeakerEchoSuppression(captureJustStarted: false);
 		if (_isRecording)
 		{
 			_isRecording = false;
 			_needsUpdate = true;
 		}
+	}
+
+	private static void UpdateLoudspeakerEchoSuppression(bool captureJustStarted)
+	{
+		bool flag = captureJustStarted;
+		LckService result = LckService.GetService().Result;
+		if (result != null)
+		{
+			flag |= result.IsRecording().Result || result.IsStreaming().Result;
+		}
+		LoudSpeakerNetwork.SetLocalEchoSuppressed(flag);
+		MicrophoneCosmetic.SetLiveCaptureActive(flag);
 	}
 
 	private void UpdateCococamRecording(bool recording)

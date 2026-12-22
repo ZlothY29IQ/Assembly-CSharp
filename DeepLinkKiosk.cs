@@ -58,14 +58,35 @@ public class DeepLinkKiosk : ObservableBehavior
 	[SerializeField]
 	private Material videoPlayerTargetMaterial;
 
+	private static VideoPlayer _VideoPlayer;
+
 	private string MothershipResolvedVideoURL = string.Empty;
 
 	private bool ready;
 
+	private int tdCallsOut;
+
+	private void Awake()
+	{
+		if (!(videoPlayer == null))
+		{
+			if (_VideoPlayer == null)
+			{
+				_VideoPlayer = videoPlayer;
+				_VideoPlayer.name = "DeepLinkKiosk_VideoPlayer";
+				_VideoPlayer.transform.parent = null;
+			}
+			else
+			{
+				videoPlayer.gameObject.Destroy();
+				videoPlayer = _VideoPlayer;
+			}
+		}
+	}
+
 	private async void Start()
 	{
 		visual.SetActive(value: false);
-		int tdCallsOut = 0;
 		while (PlayFabTitleDataCache.Instance == null || GorillaComputer.instance == null || GorillaComputer.instance.GetServerTime().Year < 2000)
 		{
 			await Task.Delay(500);
@@ -80,6 +101,8 @@ public class DeepLinkKiosk : ObservableBehavior
 			catch (Exception ex)
 			{
 				Debug.LogError("DeepLinkKiosk :: Start :: Couldn't read the " + titleDataKey + " title data: " + ex.Message);
+				settings.ActiveOculus = false;
+				settings.ActiveOffOculus = false;
 			}
 			finally
 			{
@@ -88,8 +111,14 @@ public class DeepLinkKiosk : ObservableBehavior
 		}, (PlayFabError err) =>
 		{
 			Debug.Log($"DeepLinkKiosk :: Start :: TitleData Error {err}");
+			settings.ActiveOculus = false;
+			settings.ActiveOffOculus = false;
 			tdCallsOut--;
 		});
+		while (tdCallsOut > 0)
+		{
+			await Task.Yield();
+		}
 		if (settings.VideoURL.Length > 0)
 		{
 			tdCallsOut++;
@@ -100,6 +129,7 @@ public class DeepLinkKiosk : ObservableBehavior
 			}, (MothershipError error, int status) =>
 			{
 				Debug.Log("DeepLinkKiosk: FILE FETCH FAILED Mothership Error: " + error.MothershipErrorCode + " Trace ID: " + error.TraceId + " Message: " + error.Message);
+				MothershipResolvedVideoURL = string.Empty;
 				tdCallsOut--;
 			});
 		}
@@ -107,8 +137,9 @@ public class DeepLinkKiosk : ObservableBehavior
 		{
 			await Task.Yield();
 		}
-		visual.SetActive(settings.ActiveOffOculus);
-		if (!visual.activeInHierarchy)
+		bool activeOffOculus = settings.ActiveOffOculus;
+		visual.SetActive(activeOffOculus);
+		if (!activeOffOculus)
 		{
 			return;
 		}
@@ -121,11 +152,6 @@ public class DeepLinkKiosk : ObservableBehavior
 		}
 		popUp.text = settings.NonLaunchWarning;
 		popUpButtons.SetActive(popUp.text == settings.LaunchWarning);
-		if (MothershipResolvedVideoURL.Length > 0)
-		{
-			videoPlayer.url = MothershipResolvedVideoURL;
-			videoPlayer.Prepare();
-		}
 		ready = true;
 		if (observable)
 		{
@@ -144,9 +170,9 @@ public class DeepLinkKiosk : ObservableBehavior
 
 	protected override void OnLostObservable()
 	{
-		if (ready && videoPlayer.isPlaying)
+		if (ready && _VideoPlayer.isPlaying)
 		{
-			videoPlayer.Pause();
+			_VideoPlayer.Pause();
 		}
 	}
 
@@ -154,7 +180,12 @@ public class DeepLinkKiosk : ObservableBehavior
 	{
 		if (ready && MothershipResolvedVideoURL.Length > 0)
 		{
-			videoPlayer.Play();
+			if (_VideoPlayer.url != MothershipResolvedVideoURL)
+			{
+				_VideoPlayer.url = MothershipResolvedVideoURL;
+			}
+			_VideoPlayer.targetTexture = (RenderTexture)videoPlayerTargetMaterial.mainTexture;
+			_VideoPlayer.Play();
 			for (int i = 0; i < screens.Length; i++)
 			{
 				screens[i].material = videoPlayerTargetMaterial;

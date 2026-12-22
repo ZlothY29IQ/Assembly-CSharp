@@ -10,7 +10,7 @@ public class EvolvingCosmeticKiosk : MonoBehaviour
 {
 	private record CosmeticData
 	{
-		public EvolvingCosmetic EvolvingCosmetic;
+		public IEvolvingCosmetic EvolvingCosmetic;
 
 		public string PlayfabId;
 	}
@@ -75,8 +75,8 @@ public class EvolvingCosmeticKiosk : MonoBehaviour
 			}
 			foreach (GameObject @object in cosmeticItemInstance.objects)
 			{
-				EvolvingCosmetic component = @object.GetComponent<EvolvingCosmetic>();
-				if ((object)component != null && loadedCosmetics.Add(item.itemName))
+				IEvolvingCosmetic component = @object.GetComponent<IEvolvingCosmetic>();
+				if (component != null && loadedCosmetics.Add(item.itemName))
 				{
 					_cosmetics.Add(new CosmeticData
 					{

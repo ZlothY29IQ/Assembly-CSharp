@@ -18,7 +18,8 @@ public class SharedBlocksTerminal : MonoBehaviour
 		LOADING,
 		ERROR,
 		SCAN_INFO,
-		OTHER_DRIVER
+		OTHER_DRIVER,
+		BROWSE
 	}
 
 	public enum TerminalState
@@ -39,6 +40,13 @@ public class SharedBlocksTerminal : MonoBehaviour
 		public TerminalState state;
 
 		public int driverID;
+	}
+
+	private enum BrowseLoadView
+	{
+		None,
+		Loading,
+		Result
 	}
 
 	public const string SHARE_BLOCKS_TERMINAL_PROMPT_KEY = "SHARE_BLOCKS_TERMINAL_PROMPT";
@@ -136,6 +144,12 @@ public class SharedBlocksTerminal : MonoBehaviour
 	private SharedBlocksScreenSearch searchScreen;
 
 	[SerializeField]
+	private SharedBlocksScreenBrowse browseScreen;
+
+	[SerializeField]
+	private TMP_Text screenSwitchLabel;
+
+	[SerializeField]
 	private GorillaPressableButton terminalControlButton;
 
 	[SerializeField]
@@ -143,6 +157,18 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	[SerializeField]
 	private float loadRandomMapCooldown = 3f;
+
+	[SerializeField]
+	private SharedBlocksScreen loadScreen;
+
+	[SerializeField]
+	private TMP_Text loadScreenText;
+
+	[SerializeField]
+	private float loadResultSeconds = 2.5f;
+
+	[SerializeField]
+	private float loadTimeoutSeconds = 30f;
 
 	[SerializeField]
 	private GorillaFriendCollider lobbyTrigger;
@@ -174,6 +200,18 @@ public class SharedBlocksTerminal : MonoBehaviour
 	private bool pendingRandomAfterMapsLoaded;
 
 	private bool randomMapsRequestInProgress;
+
+	private bool hasPendingSortRandom;
+
+	private SharedBlocksBrowseSort pendingSortRandom;
+
+	private bool showSearchScreen;
+
+	private BrowseLoadView browseLoadView;
+
+	private string browseLoadMapName;
+
+	private float browseLoadViewEndTime;
 
 	private float lastLoadTime;
 
@@ -232,6 +270,37 @@ public class SharedBlocksTerminal : MonoBehaviour
 		return sb.ToString();
 	}
 
+	public static string GetLoadedMapText(string mapID, string mapDisplayName = null)
+	{
+		string defaultResult = "LOADED MAP : " + (SharedBlocksManager.IsMapIDValid(mapID) ? MapIDToDisplayedString(mapID) : "NONE");
+		if (!LocalisationManager.TryGetKeyForCurrentLocale(SharedBlocksManager.IsMapIDValid(mapID) ? "SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_LABEL" : "SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_NONE", out var result, defaultResult))
+		{
+			Debug.LogWarning("[LOCALIZATION::BUILDER_SCAN_KIOSK] Failed to get key for SHARE MY BLOCKS SEARCH TERMINAL localization [SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_LABEL]");
+		}
+		if (mapDisplayName.IsNullOrEmpty())
+		{
+			mapDisplayName = MapIDToDisplayedString(mapID);
+		}
+		return result.Replace("{mapDisplayName}", mapDisplayName);
+	}
+
+	public static string GetMapDisplayName(SharedBlocksManager.SharedBlocksMap map)
+	{
+		if (map == null)
+		{
+			return string.Empty;
+		}
+		if (!(GorillaComputer.instance != null) || !GorillaComputer.instance.NametagsEnabled || !KIDManager.HasPermissionToUseFeature(EKIDFeatures.Custom_Nametags) || map.CreatorNickName.IsNullOrEmpty())
+		{
+			return MapIDToDisplayedString(map.MapID);
+		}
+		if (map.SlotNumber <= 0)
+		{
+			return map.CreatorNickName;
+		}
+		return $"{map.CreatorNickName} #{map.SlotNumber}";
+	}
+
 	public void Init(BuilderTable table)
 	{
 		if (!hasInitialized)
@@ -270,6 +339,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	private void LateUpdate()
 	{
+		UpdateBrowseLoadView();
 		if (localState.driverID != -2 && !(GorillaComputer.instance == null) && useNametags != GorillaComputer.instance.NametagsEnabled)
 		{
 			useNametags = GorillaComputer.instance.NametagsEnabled;
@@ -292,9 +362,11 @@ public class SharedBlocksTerminal : MonoBehaviour
 		if (SharedBlocksManager.instance != null)
 		{
 			SharedBlocksManager.instance.OnGetPopularMapsComplete -= OnRandomMapsLoadedForRandomButton;
+			SharedBlocksManager.instance.OnBrowseMapsUpdated -= OnBrowseMapsLoadedForSortRandom;
 		}
 		pendingRandomAfterMapsLoaded = false;
 		randomMapsRequestInProgress = false;
+		hasPendingSortRandom = false;
 		if (linkedTable != null)
 		{
 			linkedTable.OnMapLoaded.RemoveListener(OnSharedBlocksMapLoaded);
@@ -318,14 +390,120 @@ public class SharedBlocksTerminal : MonoBehaviour
 			}
 			statusMessageText.gameObject.SetActive(value: false);
 		}
-		else if (currentScreen != searchScreen)
+		else
 		{
-			if (currentScreen != null)
+			SharedBlocksScreen sharedBlocksScreen = searchScreen;
+			if (browseLoadView != BrowseLoadView.None)
 			{
-				currentScreen.Hide();
+				sharedBlocksScreen = loadScreen;
 			}
-			currentScreen = searchScreen;
-			currentScreen.Show();
+			else if (browseScreen != null && !showSearchScreen)
+			{
+				sharedBlocksScreen = browseScreen;
+			}
+			if (currentScreen != sharedBlocksScreen)
+			{
+				if (currentScreen != null)
+				{
+					currentScreen.Hide();
+				}
+				currentScreen = sharedBlocksScreen;
+				currentScreen.Show();
+			}
+			if (sharedBlocksScreen != searchScreen)
+			{
+				statusMessageText.gameObject.SetActive(value: false);
+			}
+		}
+		RefreshScreenSwitchLabel();
+	}
+
+	private bool CanUseBrowseLoadView()
+	{
+		if (browseScreen != null && loadScreen != null && loadScreenText != null && localState.driverID != -2)
+		{
+			return !showSearchScreen;
+		}
+		return false;
+	}
+
+	private void BeginBrowseLoadView(string mapName)
+	{
+		if (CanUseBrowseLoadView())
+		{
+			browseLoadView = BrowseLoadView.Loading;
+			browseLoadViewEndTime = Time.time + loadTimeoutSeconds;
+			browseLoadMapName = mapName;
+			loadScreenText.text = "LOADING MAP\n" + mapName;
+			RefreshActiveScreen();
+		}
+	}
+
+	private void ShowBrowseLoadResult(bool success, string failMessage)
+	{
+		if (browseLoadView == BrowseLoadView.Loading)
+		{
+			browseLoadView = BrowseLoadView.Result;
+			if (success)
+			{
+				loadScreenText.text = "LOAD SUCCESSFUL\n" + browseLoadMapName;
+			}
+			else
+			{
+				loadScreenText.text = (failMessage.IsNullOrEmpty() ? "LOAD FAILED" : ("LOAD FAILED\n" + failMessage));
+			}
+			browseLoadViewEndTime = Time.time + loadResultSeconds;
+		}
+	}
+
+	private void UpdateBrowseLoadView()
+	{
+		if (browseLoadView != BrowseLoadView.None && !(Time.time < browseLoadViewEndTime))
+		{
+			if (browseLoadView == BrowseLoadView.Loading)
+			{
+				isLoadingMap = false;
+				ShowBrowseLoadResult(success: false, null);
+			}
+			else
+			{
+				browseLoadView = BrowseLoadView.None;
+				SetTerminalState(TerminalState.NoStatus);
+				RefreshActiveScreen();
+			}
+		}
+	}
+
+	public static string GetMapNameForID(string mapID)
+	{
+		if (SharedBlocksManager.instance != null && SharedBlocksManager.instance.TryGetBrowseMapByID(mapID, out var map))
+		{
+			return GetMapDisplayName(map);
+		}
+		return MapIDToDisplayedString(mapID);
+	}
+
+	private void RefreshScreenSwitchLabel()
+	{
+		if (!(screenSwitchLabel == null))
+		{
+			bool flag = browseScreen != null && currentScreen == searchScreen;
+			screenSwitchLabel.text = (flag ? "BROWSE" : "SEARCH");
+		}
+	}
+
+	private void ResetBrowseState()
+	{
+		showSearchScreen = false;
+		hasPendingSortRandom = false;
+		browseLoadView = BrowseLoadView.None;
+		if (SharedBlocksManager.instance != null)
+		{
+			SharedBlocksManager.instance.OnBrowseMapsUpdated -= OnBrowseMapsLoadedForSortRandom;
+		}
+		if (browseScreen != null)
+		{
+			browseScreen.ResetBrowse();
 		}
 	}
 
@@ -460,8 +638,16 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	public void SetStatusText(string text)
 	{
-		statusMessageText.text = text;
-		statusMessageText.gameObject.SetActive(value: true);
+		if (browseLoadView == BrowseLoadView.None)
+		{
+			if (browseScreen != null && currentScreen == browseScreen && browseScreen.ShowStatus(text))
+			{
+				statusMessageText.gameObject.SetActive(value: false);
+				return;
+			}
+			statusMessageText.text = text;
+			statusMessageText.gameObject.SetActive(value: true);
+		}
 	}
 
 	private bool IsLocalPlayerInLobby()
@@ -532,19 +718,35 @@ public class SharedBlocksTerminal : MonoBehaviour
 			{
 			case SharedBlocksKeyboardBindings.up:
 				OnUpButtonPressed();
-				return;
+				break;
 			case SharedBlocksKeyboardBindings.down:
 				OnDownButtonPressed();
-				return;
+				break;
 			case SharedBlocksKeyboardBindings.delete:
 				OnDeleteButtonPressed();
-				return;
+				break;
 			case SharedBlocksKeyboardBindings.enter:
 				OnSelectButtonPressed();
-				return;
+				break;
 			case SharedBlocksKeyboardBindings.random:
-				OnRandomizeButtonPressed();
-				return;
+				if (browseScreen != null && currentScreen == browseScreen)
+				{
+					LoadRandomMapFromSort(browseScreen.CurrentSort);
+				}
+				else
+				{
+					OnRandomizeButtonPressed();
+				}
+				break;
+			case SharedBlocksKeyboardBindings.back:
+				OnBackButtonPressed();
+				break;
+			case SharedBlocksKeyboardBindings.left:
+				OnSortStepPressed(next: false);
+				break;
+			case SharedBlocksKeyboardBindings.right:
+				OnSortStepPressed(next: true);
+				break;
 			case SharedBlocksKeyboardBindings.zero:
 			case SharedBlocksKeyboardBindings.one:
 			case SharedBlocksKeyboardBindings.two:
@@ -556,18 +758,20 @@ public class SharedBlocksTerminal : MonoBehaviour
 			case SharedBlocksKeyboardBindings.eight:
 			case SharedBlocksKeyboardBindings.nine:
 				OnNumberPressed((int)buttonPressed);
-				return;
-			}
-			if (buttonPressed >= SharedBlocksKeyboardBindings.A && buttonPressed <= SharedBlocksKeyboardBindings.Z)
-			{
-				OnLetterPressed(buttonPressed.ToString());
+				break;
+			default:
+				if (buttonPressed >= SharedBlocksKeyboardBindings.A && buttonPressed <= SharedBlocksKeyboardBindings.Z)
+				{
+					OnLetterPressed(buttonPressed.ToString());
+				}
+				break;
 			}
 		}
 	}
 
 	private void OnUpButtonPressed()
 	{
-		if (currentScreen != null)
+		if (!TryReturnToBrowse() && currentScreen != null)
 		{
 			currentScreen.OnUpPressed();
 		}
@@ -575,7 +779,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	private void OnDownButtonPressed()
 	{
-		if (currentScreen != null)
+		if (!TryReturnToBrowse() && currentScreen != null)
 		{
 			currentScreen.OnDownPressed();
 		}
@@ -583,7 +787,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	private void OnSelectButtonPressed()
 	{
-		if (localState.state == TerminalState.Found)
+		if (localState.state == TerminalState.Found && (browseScreen == null || currentScreen != browseScreen))
 		{
 			OnLoadMapPressed();
 		}
@@ -627,6 +831,114 @@ public class SharedBlocksTerminal : MonoBehaviour
 
 	private void OnBackButtonPressed()
 	{
+		if (!(browseScreen == null) && browseLoadView == BrowseLoadView.None)
+		{
+			showSearchScreen = !showSearchScreen;
+			if (!showSearchScreen)
+			{
+				ClearSelectedMap();
+			}
+			RefreshActiveScreen();
+		}
+	}
+
+	private bool TryReturnToBrowse()
+	{
+		if (browseScreen == null || !showSearchScreen)
+		{
+			return false;
+		}
+		OnBackButtonPressed();
+		return true;
+	}
+
+	private void OnSortStepPressed(bool next)
+	{
+		if (!TryReturnToBrowse() && !(currentScreen == null))
+		{
+			if (next)
+			{
+				currentScreen.OnRightPressed();
+			}
+			else
+			{
+				currentScreen.OnLeftPressed();
+			}
+		}
+	}
+
+	private void LoadRandomMapFromSort(SharedBlocksBrowseSort sort)
+	{
+		SharedBlocksManager instance = SharedBlocksManager.instance;
+		if (instance == null)
+		{
+			SetStatusText("RANDOM MAPS NOT READY.");
+		}
+		else if (!awaitingWebRequest && !isLoadingMap)
+		{
+			if (Time.time < lastRandomLoadTime + loadRandomMapCooldown)
+			{
+				SetStatusText("PLEASE WAIT BEFORE LOADING ANOTHER RANDOM MAP.");
+				return;
+			}
+			if (instance.TryGetRandomBrowseMap(sort, out var map))
+			{
+				LoadRandomMap(map);
+				return;
+			}
+			hasPendingSortRandom = true;
+			pendingSortRandom = sort;
+			instance.OnBrowseMapsUpdated -= OnBrowseMapsLoadedForSortRandom;
+			instance.OnBrowseMapsUpdated += OnBrowseMapsLoadedForSortRandom;
+			SetStatusText("LOADING RANDOM MAP LIST.");
+			instance.RequestBrowseMaps(sort);
+		}
+	}
+
+	private void OnBrowseMapsLoadedForSortRandom(SharedBlocksBrowseSort sort, bool success)
+	{
+		if (!hasPendingSortRandom || sort != pendingSortRandom)
+		{
+			return;
+		}
+		hasPendingSortRandom = false;
+		SharedBlocksManager instance = SharedBlocksManager.instance;
+		if (instance != null)
+		{
+			instance.OnBrowseMapsUpdated -= OnBrowseMapsLoadedForSortRandom;
+		}
+		if (IsDriver && !awaitingWebRequest && !isLoadingMap && !(currentScreen != browseScreen) && browseScreen.CurrentSort == sort && localState.state != TerminalState.Searching && localState.state != TerminalState.Loading)
+		{
+			if (!success || instance == null || !instance.TryGetRandomBrowseMap(sort, out var map))
+			{
+				SetStatusText("NO RANDOM MAPS AVAILABLE.");
+			}
+			else
+			{
+				LoadRandomMap(map);
+			}
+		}
+	}
+
+	public void ClearSelectedMap()
+	{
+		if (!awaitingWebRequest && !isLoadingMap)
+		{
+			selectedMap = null;
+			if (localState != null && localState.state == TerminalState.Found)
+			{
+				SetTerminalState(TerminalState.NoStatus);
+			}
+		}
+	}
+
+	public void LoadBrowseMap(SharedBlocksManager.SharedBlocksMap map)
+	{
+		if (IsDriver && map != null && !awaitingWebRequest && !isLoadingMap)
+		{
+			selectedMap = map;
+			OnLoadMapPressed();
+		}
 	}
 
 	private void OnNumberPressed(int number)
@@ -723,6 +1035,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 					{ "isRandom", isRandom },
 					{ "mapID", selectedMap.MapID }
 				});
+				BeginBrowseLoadView(GetMapDisplayName(selectedMap));
 				SetStatusText((!isRandom) ? result4 : "LOADING RANDOM MAP ...");
 				isLoadingMap = true;
 				lastLoadTime = Time.time;
@@ -730,7 +1043,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 			}
 			else
 			{
-				int num = Mathf.RoundToInt(lastLoadTime + loadMapCooldown - Time.time);
+				int num = Mathf.Max(1, Mathf.CeilToInt(lastLoadTime + loadMapCooldown - Time.time));
 				string defaultResult = $"PLEASE WAIT {num} SECONDS BEFORE LOADING ANOTHER MAP";
 				if (!LocalisationManager.TryGetKeyForCurrentLocale("SHARE_BLOCKS_TERMINAL_STATUS_WAIT", out var result5, defaultResult))
 				{
@@ -871,6 +1184,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 			}
 			localState.driverID = -2;
 			isTerminalLocked = false;
+			ResetBrowseState();
 			UpdateTerminalButton();
 			SetTerminalState(TerminalState.NoStatus);
 			RefreshActiveScreen();
@@ -969,6 +1283,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 		}
 		pendingRandomAfterMapsLoaded = false;
 		randomMapsRequestInProgress = false;
+		ResetBrowseState();
 		SetTerminalState(TerminalState.NoStatus);
 		RefreshActiveScreen();
 		UpdateTerminalButton();
@@ -986,7 +1301,8 @@ public class SharedBlocksTerminal : MonoBehaviour
 		{
 			searchScreen.SetMapCode(mapID);
 		}
-		if (SharedBlocksManager.IsMapIDValid(mapID))
+		bool flag = SharedBlocksManager.IsMapIDValid(mapID);
+		if (flag)
 		{
 			SetTerminalState(TerminalState.LoadSuccess);
 		}
@@ -995,6 +1311,7 @@ public class SharedBlocksTerminal : MonoBehaviour
 			SetTerminalState(TerminalState.LoadFail);
 		}
 		isLoadingMap = false;
+		ShowBrowseLoadResult(flag, null);
 	}
 
 	private void OnSharedBlocksMapLoadFailed(string message)
@@ -1002,13 +1319,19 @@ public class SharedBlocksTerminal : MonoBehaviour
 		SetTerminalState(TerminalState.LoadFail);
 		SetStatusText(message);
 		isLoadingMap = false;
+		ShowBrowseLoadResult(success: false, message);
 	}
 
 	private void OnSharedBlocksMapLoadStart()
 	{
 		if (!(linkedTable == null) && !IsDriver)
 		{
-			searchScreen.SetMapCode(linkedTable.GetPendingMap());
+			string pendingMap = linkedTable.GetPendingMap();
+			searchScreen.SetMapCode(pendingMap);
+			if (SharedBlocksManager.IsMapIDValid(pendingMap))
+			{
+				BeginBrowseLoadView(GetMapNameForID(pendingMap));
+			}
 			SetTerminalState(TerminalState.Loading);
 			isLoadingMap = true;
 			lastLoadTime = Time.time;

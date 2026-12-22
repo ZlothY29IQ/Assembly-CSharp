@@ -14,6 +14,29 @@ public abstract class SIGadgetGrenade : SIGadget
 
 	protected GameEntity parentEntity;
 
+	private Material _respawnMaterial;
+
+	public void SetRespawnAmount(float amount)
+	{
+		if (!(grenadeRenderer == null))
+		{
+			if (_respawnMaterial == null)
+			{
+				_respawnMaterial = grenadeRenderer.material;
+			}
+			_respawnMaterial.SetFloat(ShaderProps._RespawnAmount, amount);
+		}
+	}
+
+	protected virtual void OnDestroy()
+	{
+		if (_respawnMaterial != null)
+		{
+			UnityEngine.Object.Destroy(_respawnMaterial);
+			_respawnMaterial = null;
+		}
+	}
+
 	protected override void OnEnable()
 	{
 		base.OnEnable();

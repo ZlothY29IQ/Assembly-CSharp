@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GorillaTag.Audio;
@@ -16,22 +17,21 @@ public class LoudSpeakerActivator : MonoBehaviour
 	[SerializeField]
 	private GTRecorder _recorder;
 
-	private bool _isLocal;
+	private bool _isNonLocalBroadcasting;
 
-	private VRRig _nonlocalRig;
+	private VRRig _nonLocalBroadcastRig;
 
-	private void Awake()
+	[OnEnterPlay_Clear]
+	private static readonly List<LoudSpeakerActivator> s_activeLocalBroadcasts = new List<LoudSpeakerActivator>();
+
+	private void OnDisable()
 	{
-		_isLocal = IsParentedToLocalRig();
-		if (!_isLocal)
-		{
-			_nonlocalRig = transform.root.GetComponent<VRRig>();
-		}
+		StopLocalBroadcast();
 	}
 
 	private bool IsParentedToLocalRig()
 	{
-		if (VRRigCache.Instance.localRig == null)
+		if (VRRigCache.Instance == null || VRRigCache.Instance.localRig == null)
 		{
 			return false;
 		}
@@ -52,55 +52,83 @@ public class LoudSpeakerActivator : MonoBehaviour
 		_recorder = recorder;
 	}
 
-	public void StartLocalBroadcast()
+	private bool TryGetRecorder()
 	{
-		if (!_isLocal)
+		if (_recorder == null && NetworkSystem.Instance != null && NetworkSystem.Instance.LocalRecorder != null)
 		{
-			if (_network != null && _nonlocalRig != null)
+			SetRecorder((GTRecorder)NetworkSystem.Instance.LocalRecorder);
+		}
+		return _recorder != null;
+	}
+
+	private void ApplyRecorderAdjustments()
+	{
+		if (!(_recorder == null))
+		{
+			s_activeLocalBroadcasts.RemoveAll((LoudSpeakerActivator activator) => activator == null);
+			if (s_activeLocalBroadcasts.Count > 0)
 			{
-				_network.StartBroadcastSpeakerOutput(_nonlocalRig);
+				LoudSpeakerActivator loudSpeakerActivator = s_activeLocalBroadcasts[s_activeLocalBroadcasts.Count - 1];
+				_recorder.AllowPitchAdjustment = true;
+				_recorder.PitchAdjustment = loudSpeakerActivator.PitchAdjustment;
+				_recorder.AllowVolumeAdjustment = true;
+				_recorder.VolumeAdjustment = loudSpeakerActivator.VolumeAdjustment;
+			}
+			else
+			{
+				_recorder.AllowPitchAdjustment = false;
+				_recorder.PitchAdjustment = 1f;
+				_recorder.AllowVolumeAdjustment = false;
+				_recorder.VolumeAdjustment = 1f;
 			}
 		}
-		else if (!IsBroadcasting)
+	}
+
+	public void StartLocalBroadcast()
+	{
+		if (!IsParentedToLocalRig())
 		{
-			if (_recorder == null && NetworkSystem.Instance.LocalRecorder != null)
+			if (!_isNonLocalBroadcasting)
 			{
-				SetRecorder((GTRecorder)NetworkSystem.Instance.LocalRecorder);
+				VRRig componentInParent = GetComponentInParent<VRRig>();
+				if (_network != null && componentInParent != null)
+				{
+					_network.StartBroadcastSpeakerOutput(componentInParent);
+					_isNonLocalBroadcasting = true;
+					_nonLocalBroadcastRig = componentInParent;
+				}
 			}
-			if (_recorder != null && _network != null)
-			{
-				IsBroadcasting = true;
-				_recorder.AllowPitchAdjustment = true;
-				_recorder.PitchAdjustment = PitchAdjustment;
-				_recorder.AllowVolumeAdjustment = true;
-				_recorder.VolumeAdjustment = VolumeAdjustment;
-				_network.StartBroadcastSpeakerOutput(VRRigCache.Instance.localRig.Rig);
-			}
+		}
+		else if (!IsBroadcasting && TryGetRecorder() && _network != null)
+		{
+			IsBroadcasting = true;
+			s_activeLocalBroadcasts.Add(this);
+			ApplyRecorderAdjustments();
+			_network.StartBroadcastSpeakerOutput(VRRigCache.Instance.localRig.Rig);
 		}
 	}
 
 	public void StopLocalBroadcast()
 	{
-		if (!_isLocal)
+		if (_isNonLocalBroadcasting)
 		{
-			if (_network != null && _nonlocalRig != null)
+			_isNonLocalBroadcasting = false;
+			if (_network != null && _nonLocalBroadcastRig != null)
 			{
-				_network.StopBroadcastSpeakerOutput(_nonlocalRig);
+				_network.StopBroadcastSpeakerOutput(_nonLocalBroadcastRig);
 			}
+			_nonLocalBroadcastRig = null;
 		}
 		else if (IsBroadcasting)
 		{
-			if (_recorder == null && NetworkSystem.Instance.LocalRecorder != null)
+			IsBroadcasting = false;
+			s_activeLocalBroadcasts.Remove(this);
+			if (TryGetRecorder())
 			{
-				SetRecorder((GTRecorder)NetworkSystem.Instance.LocalRecorder);
+				ApplyRecorderAdjustments();
 			}
-			if (_recorder != null && _network != null)
+			if (_network != null && VRRigCache.Instance != null && VRRigCache.Instance.localRig != null)
 			{
-				IsBroadcasting = false;
-				_recorder.AllowPitchAdjustment = false;
-				_recorder.PitchAdjustment = 1f;
-				_recorder.AllowVolumeAdjustment = false;
-				_recorder.VolumeAdjustment = 1f;
 				_network.StopBroadcastSpeakerOutput(VRRigCache.Instance.localRig.Rig);
 			}
 		}

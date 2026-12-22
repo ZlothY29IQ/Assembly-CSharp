@@ -34,7 +34,7 @@ internal class RollbackGameEngine<T> : IResimulateRequest
 
 	public float frameDuration;
 
-	private ArcadeMachineJoystick[] sticks;
+	private ArcadeMachineJoystickNetworkState[] sticks;
 
 	private ArcadeButtons[] buttonsArray;
 
@@ -42,7 +42,11 @@ internal class RollbackGameEngine<T> : IResimulateRequest
 
 	public int currentFrame => currentState.frame;
 
-	public RollbackGameEngine(IArcadeSimulator<T> simulator, ArcadeMachineJoystick[] sticks, int frameRate = 30, float timeBetweenAnchorStates = 0.5f, float maxRollbackDuration = 6f, float settleDuration = 1.5f)
+	public T CurrentState => currentState.gameState;
+
+	public ArcadeMachineJoystickNetworkState[] Sticks => sticks;
+
+	public RollbackGameEngine(IArcadeSimulator<T> simulator, ArcadeMachineJoystickNetworkState[] sticks, int frameRate = 30, float timeBetweenAnchorStates = 0.5f, float maxRollbackDuration = 6f, float settleDuration = 1.5f)
 	{
 		this.simulator = simulator;
 		this.sticks = sticks;
@@ -111,7 +115,7 @@ internal class RollbackGameEngine<T> : IResimulateRequest
 			frame = 0,
 			gameState = startState
 		};
-		ArcadeMachineJoystick[] array = sticks;
+		ArcadeMachineJoystickNetworkState[] array = sticks;
 		for (int i = 0; i < array.Length; i++)
 		{
 			array[i].ClearInputHistory();
@@ -172,7 +176,7 @@ internal class RollbackGameEngine<T> : IResimulateRequest
 	public void Tick()
 	{
 		int frame = currentState.frame + 1;
-		ArcadeMachineJoystick[] array = sticks;
+		ArcadeMachineJoystickNetworkState[] array = sticks;
 		for (int i = 0; i < array.Length; i++)
 		{
 			array[i].Tick(frame);

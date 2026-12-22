@@ -3833,6 +3833,15 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		screenText.Set(creditsView.GetScreenText());
 	}
 
+	private void AddCrossplayPage()
+	{
+		if (GorillaServer.CrossplayOptIn && !OrderList.Exists((StateOrderItem item) => item.State == ComputerState.Crossplay))
+		{
+			int num = OrderList.FindIndex((StateOrderItem item) => item.State == ComputerState.Queue);
+			OrderList.Insert((num < 0) ? OrderList.Count : (num + 1), new StateOrderItem(ComputerState.Crossplay));
+		}
+	}
+
 	private static bool LoadCrossplayEnabled()
 	{
 		return PlayerPrefs.GetInt("crossplayEnabled", CrossplayEnabledByDefault ? 1 : 0) == 1;
@@ -3968,6 +3977,7 @@ public class GorillaComputer : MonoBehaviour, IGorillaSliceableSimple
 		}
 		stringBuilder.Append(".\n.\n");
 		Debug.Log(stringBuilder.ToString());
+		AddCrossplayPage();
 		_activeOrderList = OrderList;
 		defaultUpdateCooldown = updateCooldown;
 	}

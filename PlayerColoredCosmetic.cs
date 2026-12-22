@@ -27,8 +27,11 @@ public class PlayerColoredCosmetic : MonoBehaviour
 
 		private bool _isValid;
 
-		public void Init(bool dontCreateMaterialInstance, Component owner)
+		private bool _ownsInstance;
+
+		public void Init(bool dontCreateMaterialInstance, Component owner, Dictionary<(Renderer, int), Material> slotInstances)
 		{
+			_ownsInstance = false;
 			_isValid = false;
 			_hashId = Shader.PropertyToID(shaderColorProperty);
 			if (meshRenderer == null)
@@ -43,6 +46,12 @@ public class PlayerColoredCosmetic : MonoBehaviour
 				if (materialIndex < 0 || materialIndex >= value.Count)
 				{
 					Debug.LogError("ERROR!!!  " + $"ColoringRule.Init: Material index {materialIndex} is out of range! Path=" + meshRenderer.transform.GetPathQ(), meshRenderer);
+					return;
+				}
+				if (!dontCreateMaterialInstance && slotInstances.TryGetValue((meshRenderer, materialIndex), out var value2))
+				{
+					_instancedMaterial = value2;
+					_isValid = true;
 					return;
 				}
 				_defaultMaterial = value[materialIndex];
@@ -60,6 +69,8 @@ public class PlayerColoredCosmetic : MonoBehaviour
 					_instancedMaterial = new Material(value[materialIndex]);
 					value[materialIndex] = _instancedMaterial;
 					meshRenderer.SetSharedMaterials(value);
+					slotInstances[(meshRenderer, materialIndex)] = _instancedMaterial;
+					_ownsInstance = true;
 				}
 				_isValid = true;
 			}
@@ -114,9 +125,13 @@ public class PlayerColoredCosmetic : MonoBehaviour
 
 	public void Awake()
 	{
-		for (int i = 0; i < coloringRules.Length; i++)
+		Dictionary<(Renderer, int), Material> value;
+		using (CollectionPool<Dictionary<(Renderer, int), Material>, KeyValuePair<(Renderer, int), Material>>.Get(out value))
 		{
-			coloringRules[i].Init(dontCreateMaterialInstance, this);
+			for (int i = 0; i < coloringRules.Length; i++)
+			{
+				coloringRules[i].Init(dontCreateMaterialInstance, this, value);
+			}
 		}
 	}
 

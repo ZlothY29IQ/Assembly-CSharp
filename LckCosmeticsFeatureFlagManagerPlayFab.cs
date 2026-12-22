@@ -55,17 +55,17 @@ public class LckCosmeticsFeatureFlagManagerPlayFab : ILckCosmeticsFeatureFlagMan
 				}
 				else
 				{
-					Debug.LogError("LCK: Failed to parse feature flag 'EnableLckCosmetics' from value '" + data + "'. Defaulting to 'true'.");
-					tcs.TrySetResult(result: true);
+					Debug.LogWarning("LCK: Feature flag 'EnableLckCosmetics' is missing or not a bool (value '" + data + "'). Defaulting to 'false'.");
+					tcs.TrySetResult(result: false);
 				}
 			}, (PlayFabError error) =>
 			{
-				Debug.LogError("LCK: Error fetching feature flag 'EnableLckCosmetics': " + error.ErrorMessage + ". Defaulting to 'true'.");
-				tcs.TrySetResult(result: true);
+				Debug.LogWarning("LCK: Error fetching feature flag 'EnableLckCosmetics': " + error?.ErrorMessage + ". Defaulting to 'false'.");
+				tcs.TrySetResult(result: false);
 			});
 			return await tcs.Task;
 		}
-		Debug.LogError(string.Format("LCK: {0} instance was not available after {1} attempts. ", "PlayFabTitleDataCache", 2) + "Cosmetics feature will be enabled by default as a fallback measure.");
-		return true;
+		Debug.LogWarning(string.Format("LCK: {0} instance was not available after {1} attempts. ", "PlayFabTitleDataCache", 2) + "Cosmetics feature will be disabled for this session.");
+		return false;
 	}
 }

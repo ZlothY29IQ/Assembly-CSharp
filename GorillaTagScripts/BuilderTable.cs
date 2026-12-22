@@ -1223,16 +1223,16 @@ public class BuilderTable : MonoBehaviour, ITickSystemTick
 		{
 			return;
 		}
-		foreach (IBuilderPieceFunctional item in funcComponentsToRegisterFixed)
+		foreach (IBuilderPieceFunctional item in funcComponentsToUnregisterFixed)
 		{
-			if (item != null)
-			{
-				fixedUpdateFunctionalComponents.Add(item);
-			}
+			fixedUpdateFunctionalComponents.Remove(item);
 		}
-		foreach (IBuilderPieceFunctional item2 in funcComponentsToUnregisterFixed)
+		foreach (IBuilderPieceFunctional item2 in funcComponentsToRegisterFixed)
 		{
-			fixedUpdateFunctionalComponents.Remove(item2);
+			if (item2 != null)
+			{
+				fixedUpdateFunctionalComponents.Add(item2);
+			}
 		}
 		funcComponentsToRegisterFixed.Clear();
 		funcComponentsToUnregisterFixed.Clear();
@@ -2223,9 +2223,9 @@ public class BuilderTable : MonoBehaviour, ITickSystemTick
 
 	public void UnregisterFunctionalPieceFixedUpdate(IBuilderPieceFunctional component)
 	{
-		if (component != null)
+		if (component != null && !funcComponentsToRegisterFixed.Remove(component))
 		{
-			funcComponentsToRegisterFixed.Remove(component);
+			funcComponentsToUnregisterFixed.Add(component);
 		}
 	}
 
@@ -3478,7 +3478,12 @@ public class BuilderTable : MonoBehaviour, ITickSystemTick
 	{
 		if (piece.state == BuilderPiece.State.Dropped)
 		{
-			droppedPieces.Remove(piece);
+			int num = droppedPieces.IndexOf(piece);
+			if (num >= 0)
+			{
+				droppedPieces.RemoveAt(num);
+				droppedPieceData.RemoveAt(num);
+			}
 		}
 	}
 

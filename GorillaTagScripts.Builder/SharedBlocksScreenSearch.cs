@@ -120,13 +120,7 @@ public class SharedBlocksScreenSearch : SharedBlocksScreen, IGorillaSliceableSim
 
 	private void OnMapLoaded(string mapID)
 	{
-		string defaultResult = "LOADED MAP : " + (SharedBlocksManager.IsMapIDValid(mapID) ? SharedBlocksTerminal.MapIDToDisplayedString(mapID) : "NONE");
-		if (!LocalisationManager.TryGetKeyForCurrentLocale(SharedBlocksManager.IsMapIDValid(mapID) ? "SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_LABEL" : "SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_NONE", out var result, defaultResult))
-		{
-			Debug.LogError("[LOCALIZATION::BUILDER_SCAN_KIOSK] Failed to get key for SHARE MY BLOCKS SEARCH TERMINAL localization [SHARE_BLOCKS_TERMINAL_SEARCH_LOADED_LABEL]");
-		}
-		result = result.Replace("{mapDisplayName}", SharedBlocksTerminal.MapIDToDisplayedString(mapID));
-		loadedMap.text = result;
+		loadedMap.text = SharedBlocksTerminal.GetLoadedMapText(mapID);
 	}
 
 	private void OnMapCleared()

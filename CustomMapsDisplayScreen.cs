@@ -345,13 +345,17 @@ public class CustomMapsDisplayScreen : CustomMapsTerminalScreen
 		else if (CustomMapManager.IsLoading() && !mapLoadError)
 		{
 			modDescriptionText.gameObject.SetActive(value: false);
-			if (!CustomMapManager.IsUnloading())
+			if (CustomMapManager.IsUnloading())
 			{
-				loadingMapLabelText.text = mapLoadingString + " 0%";
+				loadingMapLabelText.text = mapUnloadingString;
+			}
+			else if (CustomMapManager.CurrentLoadStatus != MapLoadStatus.None)
+			{
+				OnMapLoadProgress(CustomMapManager.CurrentLoadStatus, CustomMapManager.CurrentLoadProgress, CustomMapManager.CurrentLoadMessage);
 			}
 			else
 			{
-				loadingMapLabelText.text = mapUnloadingString;
+				loadingMapLabelText.text = mapLoadingString + " 0%";
 			}
 			loadingMapLabelText.gameObject.SetActive(value: true);
 		}

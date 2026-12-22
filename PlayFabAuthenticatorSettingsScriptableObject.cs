@@ -23,5 +23,7 @@ public class PlayFabAuthenticatorSettingsScriptableObject : ScriptableObject
 
 	public string ProgressionApiBaseUrl;
 
+	public string SharedBlocksApiBaseUrl;
+
 	public string VotingApiBaseUrl;
 }

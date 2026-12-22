@@ -63,6 +63,9 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 	private string linkCodeLabelString = "CODE: ";
 
 	[SerializeField]
+	private string ugcDisabledString = "MOD.IO IS NOT AVAILABLE FOR YOUR ACCOUNT.";
+
+	[SerializeField]
 	private string roomSizeDescriptionString = "THIS SETTING WILL CHANGE THE MAXIMUM AMOUNT OF PLAYERS ALLOWED IN PRIVATE ROOMS YOU CREATE. WHEN JOINING A PUBLIC ROOM, THE MAP YOU'VE LOADED WILL CONTROL THE ROOM SIZE.";
 
 	[SerializeField]
@@ -126,6 +129,8 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 		ModIOManager.OnModIOLoginStarted.AddListener(OnModIOLoginStarted);
 		ModIOManager.OnModIOLoginFailed.AddListener(OnModIOLoginFailed);
 		ModIOManager.OnModIOUserChanged.AddListener(OnModIOUserChanged);
+		UGCPermissionManager.SubscribeToUGCEnabled(OnUGCPermissionChanged);
+		UGCPermissionManager.SubscribeToUGCDisabled(OnUGCPermissionChanged);
 	}
 
 	public void OnDestroy()
@@ -136,6 +141,19 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 		ModIOManager.OnModIOLoginStarted.RemoveListener(OnModIOLoginStarted);
 		ModIOManager.OnModIOLoginFailed.RemoveListener(OnModIOLoginFailed);
 		ModIOManager.OnModIOUserChanged.RemoveListener(OnModIOUserChanged);
+		UGCPermissionManager.UnsubscribeFromUGCEnabled(OnUGCPermissionChanged);
+		UGCPermissionManager.UnsubscribeFromUGCDisabled(OnUGCPermissionChanged);
+	}
+
+	private void OnUGCPermissionChanged()
+	{
+		if (UGCPermissionManager.IsUGCDisabled && processingAccountLink)
+		{
+			processingAccountLink = false;
+			ModIOManager.CancelExternalAuthentication();
+		}
+		RefreshButtonState();
+		UpdateScreen();
 	}
 
 	public void OnEnable()
@@ -184,7 +202,7 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 			ChangeState((ETerminalState)num2);
 			UpdateOptionListForCurrentState();
 			UpdateScreen();
-			break;
+			return;
 		}
 		case CustomMapKeyboardBinding.down:
 		{
@@ -196,18 +214,19 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 			ChangeState((ETerminalState)num);
 			UpdateOptionListForCurrentState();
 			UpdateScreen();
-			break;
+			return;
 		}
-		default:
-			switch (currentState)
+		}
+		switch (currentState)
+		{
+		case ETerminalState.MODIO_ACCOUNT:
+			if (!UGCPermissionManager.IsUGCDisabled)
 			{
-			case ETerminalState.MODIO_ACCOUNT:
 				OnKeyPressed_ModIOAccount(pressedButton);
-				break;
-			case ETerminalState.ROOM_SIZE:
-				OnKeyPressed_RoomSize(pressedButton);
-				break;
 			}
+			break;
+		case ETerminalState.ROOM_SIZE:
+			OnKeyPressed_RoomSize(pressedButton);
 			break;
 		}
 	}
@@ -240,6 +259,10 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 		{
 		case ETerminalState.MODIO_ACCOUNT:
 		{
+			if (UGCPermissionManager.IsUGCDisabled)
+			{
+				break;
+			}
 			for (int k = 0; k < buttonsToShow_MODIO.Count; k++)
 			{
 				if (buttonsToShow_MODIO[k].IsNotNull())
@@ -424,6 +447,10 @@ public class VirtualStumpOptionsTerminal : MonoBehaviour, IWssAuthPrompter
 
 	private string UpdateScreen_ModIOAccount()
 	{
+		if (UGCPermissionManager.IsUGCDisabled)
+		{
+			return ugcDisabledString;
+		}
 		StringBuilder stringBuilder = new StringBuilder();
 		if (ModIOManager.IsLoggedIn())
 		{

@@ -45,6 +45,8 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 
 	public const string GEODES_MAP_TAG = "Geodes";
 
+	public const string TESTING_MAP_TAG = "TESTING";
+
 	private const int MAX_FEATURED_MAPS_TO_PREFETCH = 50;
 
 	private const float MAX_PREFETCH_WAIT_PER_MAP_SECONDS = 600f;
@@ -220,7 +222,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		}
 		ModSearchFilter modSearchFilter = new ModSearchFilter(0, 50);
 		modSearchFilter.AddTag("Featured");
-		var (error2, modsPage) = await GetMods(modSearchFilter.GetModsFilter());
+		var (error2, modsPage) = await GetMods(ExcludeTestingMaps(modSearchFilter.GetModsFilter()));
 		if ((bool)error2 || modsPage == null)
 		{
 			ModioLog.Error?.Log("[ModIOManager::PrefetchFeaturedMaps] Failed to retrieve featured maps: " + error2.GetMessage());
@@ -298,7 +300,7 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		}
 		ModSearchFilter modSearchFilter = new ModSearchFilter(0, 50);
 		modSearchFilter.AddTag("Featured");
-		var (error2, modioPage) = await GetMods(modSearchFilter.GetModsFilter());
+		var (error2, modioPage) = await GetMods(ExcludeTestingMaps(modSearchFilter.GetModsFilter()));
 		if ((bool)error2 || modioPage == null)
 		{
 			return (error: error2, featuredMaps: null);
@@ -963,6 +965,28 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		return (error: error, logo: texture2D);
 	}
 
+	public static ModioAPI.Mods.GetModsFilter ExcludeTestingMaps(ModioAPI.Mods.GetModsFilter filter, GamePlacement placement = null)
+	{
+		if (filter == null)
+		{
+			return null;
+		}
+		List<string> list = new List<string> { "TESTING" };
+		if (placement?.Filters != null && placement.Filters.TryGetValue("tags-not-in", out var value) && !string.IsNullOrEmpty(value))
+		{
+			string[] array = value.Split(',');
+			for (int i = 0; i < array.Length; i++)
+			{
+				string text = array[i].Trim();
+				if (text.Length > 0 && !list.Contains(text, StringComparer.OrdinalIgnoreCase))
+				{
+					list.Add(text);
+				}
+			}
+		}
+		return filter.Tags(list, Filtering.NotIn);
+	}
+
 	public static async Task<(Error error, ModioPage<Mod> modsPage)> GetMods(ModioAPI.Mods.GetModsFilter searchFilter)
 	{
 		if (!hasInstance)
@@ -997,7 +1021,9 @@ public class ModIOManager : MonoBehaviour, ISteamCredentialProvider, IOculusCred
 		{
 			return (error: new Error(ErrorCode.BAD_PARAMETER, "Placement is null"), modsPage: null);
 		}
-		return await Mod.GetMods((baseFilter != null) ? placement.ApplyTo(baseFilter.GetModsFilter()) : placement.CreateModsFilter(), forceRefresh);
+		ModioAPI.Mods.GetModsFilter filter = ((baseFilter != null) ? placement.ApplyTo(baseFilter.GetModsFilter()) : placement.CreateModsFilter());
+		ExcludeTestingMaps(filter, placement);
+		return await Mod.GetMods(filter, forceRefresh);
 	}
 
 	private static void ModIOUserChanged(User currentUser)

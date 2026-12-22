@@ -317,27 +317,31 @@ internal class VRRigSerializer : GorillaWrappedSerializer, IFXContextParems<Hand
 		}
 	}
 
-	public void BroadcastLoudSpeakerNetwork(bool toggleBroadcast, int actorNumber)
+	public void BroadcastLoudSpeakerNetwork(bool toggleBroadcast, int actorNumber, LoudSpeakerNetwork onlyNetwork = null)
 	{
 		if (VRRigCache.Instance.TryGetVrrig(NetworkSystem.Instance.GetPlayer(actorNumber), out var playerRig))
 		{
 			bool isLocal = actorNumber == NetworkSystem.Instance.LocalPlayer.ActorNumber;
-			BroadcastLoudSpeakerNetworkShared(toggleBroadcast, playerRig, actorNumber, isLocal);
+			BroadcastLoudSpeakerNetworkShared(toggleBroadcast, playerRig, actorNumber, isLocal, onlyNetwork);
 		}
 	}
 
-	private void BroadcastLoudSpeakerNetworkShared(bool toggleBroadcast, RigContainer rigContainer, int actorNumber, bool isLocal)
+	private void BroadcastLoudSpeakerNetworkShared(bool toggleBroadcast, RigContainer rigContainer, int actorNumber, bool isLocal, LoudSpeakerNetwork onlyNetwork = null)
 	{
 		SetupLoudSpeakerNetwork(rigContainer);
+		bool flag = onlyNetwork != null && rigContainer.LoudSpeakerNetworks.Contains(onlyNetwork);
 		foreach (LoudSpeakerNetwork loudSpeakerNetwork in rigContainer.LoudSpeakerNetworks)
 		{
-			if (toggleBroadcast)
+			if (!flag || !(loudSpeakerNetwork != onlyNetwork))
 			{
-				loudSpeakerNetwork.BroadcastLoudSpeakerNetwork(actorNumber, isLocal);
-			}
-			else
-			{
-				loudSpeakerNetwork.StopBroadcastLoudSpeakerNetwork(actorNumber, isLocal);
+				if (toggleBroadcast)
+				{
+					loudSpeakerNetwork.BroadcastLoudSpeakerNetwork(actorNumber, isLocal);
+				}
+				else
+				{
+					loudSpeakerNetwork.StopBroadcastLoudSpeakerNetwork(actorNumber, isLocal);
+				}
 			}
 		}
 	}

@@ -43,5 +43,7 @@ public enum SharedBlocksKeyboardBindings
 	delete,
 	enter,
 	back,
-	random
+	random,
+	left,
+	right
 }

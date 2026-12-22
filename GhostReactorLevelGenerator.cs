@@ -318,20 +318,31 @@ public class GhostReactorLevelGenerator : MonoBehaviourTick
 				}
 				int num5 = hubOrder[num % hubOrder.Count];
 				num++;
-				int index = connectorOrder[num2 % connectorOrder.Count];
-				num2++;
-				int num6 = ((j == 0) ? (-1) : (k % nodeTree[j].Count));
-				Node node2 = ((num6 != -1) ? nodeTree[j][num6] : node);
-				for (int l = 0; l < node2.anchorOrder.Count; l++)
+				for (int l = 1; l < hubOrder.Count; l++)
 				{
-					int num7 = node2.anchorOrder[l];
+					if (!spawnedHubHashSet.Contains(hubs[num5].gameObject.name))
+					{
+						break;
+					}
+					num5 = hubOrder[num % hubOrder.Count];
+					num++;
+				}
+				int num6 = num2;
+				num2++;
+				int num7 = ((j == 0) ? (-1) : (k % nodeTree[j].Count));
+				Node node2 = ((num7 != -1) ? nodeTree[j][num7] : node);
+				int count = node2.anchorOrder.Count;
+				for (int m = 0; m < count * connectorOrder.Count; m++)
+				{
+					int index = connectorOrder[(num6 + m / count) % connectorOrder.Count];
+					int num8 = node2.anchorOrder[m % count];
 					bool flag = spawnedHubHashSet.Contains(hubs[num5].gameObject.name);
-					if ((node2.children[num7] != null || node2.attachAnchorIndex == num7) | flag)
+					if ((node2.children[num8] != null || node2.attachAnchorIndex == num8) | flag)
 					{
 						continue;
 					}
-					Quaternion quaternion = node2.sectionInstance.Anchors[num7].rotation * flip180;
-					Vector3 position = node2.sectionInstance.Anchors[num7].position;
+					Quaternion quaternion = node2.sectionInstance.Anchors[num8].rotation * flip180;
+					Vector3 position = node2.sectionInstance.Anchors[num8].position;
 					GhostReactorLevelSectionConnector ghostReactorLevelSectionConnector = connectors[index];
 					Quaternion quaternion2 = Quaternion.Inverse(ghostReactorLevelSectionConnector.hubAnchor.localRotation) * quaternion;
 					Vector3 vector = quaternion2 * -ghostReactorLevelSectionConnector.hubAnchor.localPosition + position;
@@ -342,20 +353,20 @@ public class GhostReactorLevelGenerator : MonoBehaviourTick
 					if (ghostReactorLevelSection.Anchors.Count > 0)
 					{
 						RandomizeIndices(ref entryAnchorOrder, ghostReactorLevelSection.Anchors.Count);
-						for (int m = 0; m < entryAnchorOrder.Count; m++)
+						for (int n = 0; n < entryAnchorOrder.Count; n++)
 						{
-							int num8 = entryAnchorOrder[m];
-							Transform transform = ghostReactorLevelSection.Anchors[num8];
+							int num9 = entryAnchorOrder[n];
+							Transform transform = ghostReactorLevelSection.Anchors[num9];
 							Quaternion quaternion4 = Quaternion.Inverse(transform.localRotation) * quaternion3;
 							Vector3 position2 = quaternion4 * -transform.localPosition + vector2;
-							if (!TestForCollision(ghostReactorLevelSection, position2, quaternion4, j, k, num7))
+							if (!TestForCollision(ghostReactorLevelSection, position2, quaternion4, j, k, num8))
 							{
 								Node node3 = new Node();
 								node3.type = NodeType.Hub;
 								node3.configIndex = num5;
 								node3.children = new Node[ghostReactorLevelSection.Anchors.Count];
-								node3.parentAnchorIndex = num7;
-								node3.attachAnchorIndex = num8;
+								node3.parentAnchorIndex = num8;
+								node3.attachAnchorIndex = num9;
 								node3.anchorCount = ghostReactorLevelSection.Anchors.Count;
 								node3.anchorOrder = new List<int>();
 								RandomizeIndices(ref node3.anchorOrder, node3.anchorCount);
@@ -379,75 +390,75 @@ public class GhostReactorLevelGenerator : MonoBehaviourTick
 				}
 			}
 		}
-		for (int n = 0; n < nodeTree.Count; n++)
+		for (int num10 = 0; num10 < nodeTree.Count; num10++)
 		{
-			List<GhostReactorLevelSection> endCaps = TreeLevels[n].endCaps;
-			List<GhostReactorLevelSection> blockers = TreeLevels[n].blockers;
+			List<GhostReactorLevelSection> endCaps = TreeLevels[num10].endCaps;
+			List<GhostReactorLevelSection> blockers = TreeLevels[num10].blockers;
 			RandomizeIndices(ref blockerOrder, blockers.Count);
 			RandomizeIndices(ref endCapOrder, endCaps.Count);
-			int num9 = 0;
-			int num10 = 0;
-			for (int num11 = 0; num11 < nodeTree[n].Count; num11++)
+			int num11 = 0;
+			int num12 = 0;
+			for (int num13 = 0; num13 < nodeTree[num10].Count; num13++)
 			{
-				Node node4 = nodeTree[n][num11];
-				int num12 = Mathf.Max(TreeLevels[n].maxCaps - TreeLevels[n].minCaps, 0);
-				int num13 = Mathf.Max(TreeLevels[n].minCaps, 0) + randomGenerator.NextInt(num12 + 1);
-				for (int num14 = 0; num14 < node4.children.Length; num14++)
+				Node node4 = nodeTree[num10][num13];
+				int num14 = Mathf.Max(TreeLevels[num10].maxCaps - TreeLevels[num10].minCaps, 0);
+				int num15 = Mathf.Max(TreeLevels[num10].minCaps, 0) + randomGenerator.NextInt(num14 + 1);
+				for (int num16 = 0; num16 < node4.children.Length; num16++)
 				{
-					if (node4.children[num14] != null || node4.attachAnchorIndex == num14)
+					if (node4.children[num16] != null || node4.attachAnchorIndex == num16)
 					{
 						continue;
 					}
 					bool flag3 = false;
-					if (num13 > 0 && endCapOrder.Count > 0)
+					if (num15 > 0 && endCapOrder.Count > 0)
 					{
-						int num15 = endCapOrder[num10 % endCapOrder.Count];
-						num10++;
-						num13--;
-						Quaternion quaternion5 = node4.sectionInstance.Anchors[num14].rotation * flip180;
-						Vector3 position3 = node4.sectionInstance.Anchors[num14].position;
-						GhostReactorLevelSection ghostReactorLevelSection2 = endCaps[num15];
+						int num17 = endCapOrder[num12 % endCapOrder.Count];
+						num12++;
+						num15--;
+						Quaternion quaternion5 = node4.sectionInstance.Anchors[num16].rotation * flip180;
+						Vector3 position3 = node4.sectionInstance.Anchors[num16].position;
+						GhostReactorLevelSection ghostReactorLevelSection2 = endCaps[num17];
 						Quaternion quaternion6 = Quaternion.Inverse(ghostReactorLevelSection2.Anchor.localRotation) * quaternion5;
 						Vector3 position4 = quaternion6 * -ghostReactorLevelSection2.Anchor.localPosition + position3;
-						if (!TestForCollision(ghostReactorLevelSection2, position4, quaternion6, n, num11, num14))
+						if (!TestForCollision(ghostReactorLevelSection2, position4, quaternion6, num10, num13, num16))
 						{
 							Node node5 = new Node();
 							node5.type = NodeType.EndCap;
-							node5.configIndex = num15;
-							node5.parentAnchorIndex = num14;
-							GhostReactorLevelSection component3 = UnityEngine.Object.Instantiate(ghostReactorLevelSection2.gameObject, position4, quaternion6, treeParents[n]).GetComponent<GhostReactorLevelSection>();
+							node5.configIndex = num17;
+							node5.parentAnchorIndex = num16;
+							GhostReactorLevelSection component3 = UnityEngine.Object.Instantiate(ghostReactorLevelSection2.gameObject, position4, quaternion6, treeParents[num10]).GetComponent<GhostReactorLevelSection>();
 							node5.sectionInstance = component3;
-							node4.children[num14] = node5;
+							node4.children[num16] = node5;
 							flag3 = true;
 						}
 					}
 					if (!flag3 && blockerOrder.Count > 0)
 					{
-						int configIndex = blockerOrder[num9 % blockerOrder.Count];
-						num9++;
+						int configIndex = blockerOrder[num11 % blockerOrder.Count];
+						num11++;
 						Node node6 = new Node();
 						node6.type = NodeType.Blocker;
 						node6.configIndex = configIndex;
-						node6.parentAnchorIndex = num14;
-						Quaternion quaternion7 = node4.sectionInstance.Anchors[num14].rotation * flip180;
-						Vector3 position5 = node4.sectionInstance.Anchors[num14].position;
+						node6.parentAnchorIndex = num16;
+						Quaternion quaternion7 = node4.sectionInstance.Anchors[num16].rotation * flip180;
+						Vector3 position5 = node4.sectionInstance.Anchors[num16].position;
 						GhostReactorLevelSection ghostReactorLevelSection3 = blockers[node6.configIndex];
 						Quaternion quaternion8 = Quaternion.Inverse(ghostReactorLevelSection3.Anchor.localRotation) * quaternion7;
 						Vector3 position6 = quaternion8 * -ghostReactorLevelSection3.Anchor.localPosition + position5;
-						GhostReactorLevelSection component4 = UnityEngine.Object.Instantiate(ghostReactorLevelSection3.gameObject, position6, quaternion8, treeParents[n]).GetComponent<GhostReactorLevelSection>();
+						GhostReactorLevelSection component4 = UnityEngine.Object.Instantiate(ghostReactorLevelSection3.gameObject, position6, quaternion8, treeParents[num10]).GetComponent<GhostReactorLevelSection>();
 						node6.sectionInstance = component4;
-						node4.children[num14] = node6;
+						node4.children[num16] = node6;
 					}
 				}
 			}
 		}
-		for (int num16 = 0; num16 < nodeList.Count; num16++)
+		for (int num18 = 0; num18 < nodeList.Count; num18++)
 		{
-			if (nodeList[num16].connectorInstance != null)
+			if (nodeList[num18].connectorInstance != null)
 			{
-				nodeList[num16].connectorInstance.Init(reactor.grManager);
+				nodeList[num18].connectorInstance.Init(reactor.grManager);
 			}
-			nodeList[num16].sectionInstance.InitLevelSection(num16, reactor);
+			nodeList[num18].sectionInstance.InitLevelSection(num18, reactor);
 		}
 	}
 

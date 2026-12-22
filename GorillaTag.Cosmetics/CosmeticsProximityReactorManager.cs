@@ -172,7 +172,7 @@ public class CosmeticsProximityReactorManager : MonoBehaviour, IGorillaSliceable
 				}
 				if (flag)
 				{
-					cosmeticsProximityReactor.WhileSourceBelow(contact, CosmeticsProximityReactor.GorillaBodyPart.HandLeft | CosmeticsProximityReactor.GorillaBodyPart.HandRight | CosmeticsProximityReactor.GorillaBodyPart.Mouth, sourceRig);
+					cosmeticsProximityReactor.WhileSourceBelow(contact, CosmeticsProximityReactor.GorillaBodyPart.HandLeft | CosmeticsProximityReactor.GorillaBodyPart.HandRight | CosmeticsProximityReactor.GorillaBodyPart.Mouth | CosmeticsProximityReactor.GorillaBodyPart.TopOfHead, sourceRig);
 				}
 				else
 				{

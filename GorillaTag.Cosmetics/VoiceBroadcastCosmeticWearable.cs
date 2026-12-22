@@ -33,10 +33,14 @@ public class VoiceBroadcastCosmeticWearable : MonoBehaviour, IGorillaSliceableSi
 
 	private void Start()
 	{
-		VoiceBroadcastCosmetic[] componentsInChildren = GetComponentInParent<VRRig>().GetComponentsInChildren<VoiceBroadcastCosmetic>(includeInactive: true);
 		voiceBroadcasters = new List<VoiceBroadcastCosmetic>();
-		VoiceBroadcastCosmetic[] array = componentsInChildren;
-		foreach (VoiceBroadcastCosmetic voiceBroadcastCosmetic in array)
+		VRRig componentInParent = GetComponentInParent<VRRig>();
+		if (componentInParent == null)
+		{
+			return;
+		}
+		VoiceBroadcastCosmetic[] componentsInChildren = componentInParent.GetComponentsInChildren<VoiceBroadcastCosmetic>(includeInactive: true);
+		foreach (VoiceBroadcastCosmetic voiceBroadcastCosmetic in componentsInChildren)
 		{
 			if (voiceBroadcastCosmetic.talkingCosmeticType == talkingCosmeticType)
 			{
@@ -61,6 +65,23 @@ public class VoiceBroadcastCosmeticWearable : MonoBehaviour, IGorillaSliceableSi
 	public void OnDisable()
 	{
 		GorillaSlicerSimpleManager.UnregisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.LateUpdate);
+		if (!toggleState)
+		{
+			return;
+		}
+		toggleState = false;
+		onStopListening?.Invoke();
+		if (voiceBroadcasters == null)
+		{
+			return;
+		}
+		for (int i = 0; i < voiceBroadcasters.Count; i++)
+		{
+			if (voiceBroadcasters[i] != null)
+			{
+				voiceBroadcasters[i].SetListenState(listening: false);
+			}
+		}
 	}
 
 	public void SliceUpdate()

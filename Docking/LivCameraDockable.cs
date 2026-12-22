@@ -6,14 +6,15 @@ public class LivCameraDockable : Dockable
 {
 	public override void Dock()
 	{
+		Dock dock = ((potentialDock != null) ? potentialDock : currentDock);
 		base.Dock();
-		if (currentDock is LivCameraDock)
+		if (dock is LivCameraDock livCameraDock)
 		{
-			GTLckController gTLckController = GetComponent<GTLckController>() ?? GetComponentInParent<GTLckController>();
-			if (gTLckController != null)
+			GTLckController componentInParent = GetComponentInParent<GTLckController>();
+			if (componentInParent != null)
 			{
-				gTLckController.ApplyCameraSettings(((LivCameraDock)currentDock).cameraSettings);
-				rotate = !gTLckController.IsTabletFollowingPlayer;
+				componentInParent.ApplyCameraSettings(livCameraDock.cameraSettings);
+				rotate = !componentInParent.IsTabletFollowingPlayer;
 			}
 		}
 	}

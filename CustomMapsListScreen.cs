@@ -718,9 +718,9 @@ public class CustomMapsListScreen : CustomMapsTerminalScreen
 			modSearchFilter.AddTag("Featured");
 		}
 		modSearchFilter.IsSortAscending = isAscendingOrder;
-		ModioAPI.Mods.GetModsFilter modsFilter = modSearchFilter.GetModsFilter();
+		ModioAPI.Mods.GetModsFilter searchFilter = ModIOManager.ExcludeTestingMaps(modSearchFilter.GetModsFilter());
 		int requestId = availableModsRequestId;
-		var (error, modioPage) = await ModIOManager.GetMods(modsFilter);
+		var (error, modioPage) = await ModIOManager.GetMods(searchFilter);
 		if (requestId == availableModsRequestId)
 		{
 			if ((bool)error)

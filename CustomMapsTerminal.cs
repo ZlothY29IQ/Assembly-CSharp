@@ -53,6 +53,9 @@ public class CustomMapsTerminal : MonoBehaviour
 	[SerializeField]
 	private TMP_Text terminalControllerText;
 
+	[SerializeField]
+	private string ugcDisabledString = "YOUR ACCOUNT'S AGE SETTINGS RESTRICT \nYOUR ACCESS TO THIS FEATURE..";
+
 	[Header("Tent terminal")]
 	[SerializeField]
 	private bool isTentTerminal;
@@ -245,6 +248,12 @@ public class CustomMapsTerminal : MonoBehaviour
 		ModIOManager.OnModIOLoggedOut.AddListener(OnModIOLoggedOut);
 		NetworkSystem.Instance.OnMultiplayerStarted += new Action(OnJoinedRoom);
 		NetworkSystem.Instance.OnReturnedToSinglePlayer += new Action(OnReturnedToSinglePlayer);
+		UGCPermissionManager.SubscribeToUGCEnabled(OnUGCEnabled);
+		UGCPermissionManager.SubscribeToUGCDisabled(OnUGCDisabled);
+		if (UGCPermissionManager.IsUGCDisabled)
+		{
+			ShowUGCDisabledScreen();
+		}
 		if (isTentTerminal)
 		{
 			NetworkSystem.Instance.OnJoinedRoomEvent += new Action(UpdateTentVisibility);
@@ -377,11 +386,48 @@ public class CustomMapsTerminal : MonoBehaviour
 		ModIOManager.OnModIOLoggedOut.RemoveListener(OnModIOLoggedOut);
 		NetworkSystem.Instance.OnMultiplayerStarted -= new Action(OnJoinedRoom);
 		NetworkSystem.Instance.OnReturnedToSinglePlayer -= new Action(OnReturnedToSinglePlayer);
+		UGCPermissionManager.UnsubscribeFromUGCEnabled(OnUGCEnabled);
+		UGCPermissionManager.UnsubscribeFromUGCDisabled(OnUGCDisabled);
 		if (isTentTerminal)
 		{
 			NetworkSystem.Instance.OnJoinedRoomEvent -= new Action(UpdateTentVisibility);
 			NetworkSystem.Instance.OnReturnedToSinglePlayer -= new Action(UpdateTentVisibility);
 		}
+	}
+
+	private void OnUGCEnabled()
+	{
+		if (instance == this)
+		{
+			ShowTerminalControlScreen();
+			return;
+		}
+		controlAccessScreen.Reset();
+		detailsAccessScreen.Reset();
+		controlAccessScreen.Show();
+		detailsAccessScreen.Show();
+	}
+
+	private void OnUGCDisabled()
+	{
+		if (instance == this)
+		{
+			ReleaseLocalTerminalControl();
+		}
+		ShowUGCDisabledScreen();
+	}
+
+	private void ShowUGCDisabledScreen()
+	{
+		modListScreen.Hide();
+		modFeaturedScreen?.Hide();
+		modDetailsScreen.Hide();
+		modDisplayScreen.Hide();
+		modSearchScreen.Hide();
+		controlAccessScreen.Show();
+		detailsAccessScreen.Show();
+		controlAccessScreen.DisplayError(ugcDisabledString);
+		detailsAccessScreen.DisplayError(ugcDisabledString);
 	}
 
 	public static void ShowDetailsScreen(Mod mod)
@@ -714,7 +760,7 @@ public class CustomMapsTerminal : MonoBehaviour
 			break;
 		case ScreenType.ModDetails:
 			ShowTerminalControlScreen();
-			if (localModDetailsID > 0)
+			if (localModDetailsID > 0 && !UGCPermissionManager.IsUGCDisabled)
 			{
 				instance.detailsAccessScreen.Hide();
 				instance.modDisplayScreen.Show();
@@ -881,7 +927,11 @@ public class CustomMapsTerminal : MonoBehaviour
 			return;
 		}
 		BecomeActiveTerminal();
-		if (!IsLocalOnly)
+		if (UGCPermissionManager.IsUGCDisabled)
+		{
+			ShowUGCDisabledScreen();
+		}
+		else if (!IsLocalOnly)
 		{
 			if (localDriverID == -2 || IsDriver)
 			{
@@ -951,12 +1001,16 @@ public class CustomMapsTerminal : MonoBehaviour
 			instance.modSearchScreen.Hide();
 			previousScreen = localCurrentScreen;
 			localCurrentScreen = ScreenType.TerminalControlPrompt;
+			if (UGCPermissionManager.IsUGCDisabled)
+			{
+				instance.ShowUGCDisabledScreen();
+			}
 		}
 	}
 
 	private static void HideTerminalControlScreens()
 	{
-		if (!hasInstance || localCurrentScreen != ScreenType.TerminalControlPrompt)
+		if (!hasInstance || UGCPermissionManager.IsUGCDisabled || localCurrentScreen != ScreenType.TerminalControlPrompt)
 		{
 			return;
 		}

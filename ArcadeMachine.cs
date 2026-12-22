@@ -3,6 +3,7 @@ using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
 
+[RequireComponent(typeof(XSceneRefTarget))]
 public class ArcadeMachine : NetworkComponent
 {
 	[SerializeField]
@@ -23,6 +24,8 @@ public class ArcadeMachine : NetworkComponent
 
 	private float nextBroadcastTimestamp;
 
+	public ArcadeMachineJoystickNetworkState[] InputChannels => gameSimulator?.InputChannels ?? Array.Empty<ArcadeMachineJoystickNetworkState>();
+
 	protected override void Awake()
 	{
 		base.Awake();
@@ -35,6 +38,12 @@ public class ArcadeMachine : NetworkComponent
 		base.Start();
 		RoomSystem.JoinedRoomEvent += new Action(OnJoinedRoom);
 		RoomSystem.PlayerJoinedEvent += new Action<NetPlayer>(OnPlayerEnteredRoom);
+	}
+
+	private void OnDestroy()
+	{
+		RoomSystem.JoinedRoomEvent -= new Action(OnJoinedRoom);
+		RoomSystem.PlayerJoinedEvent -= new Action<NetPlayer>(OnPlayerEnteredRoom);
 	}
 
 	internal override void OnEnable()
@@ -51,7 +60,7 @@ public class ArcadeMachine : NetworkComponent
 	private void ArcadeGame_JoinGameData_RPC(double anchorFrameTimestamp, int anchorFrame, object[] frameSerialized, PhotonMessageInfo info)
 	{
 		MonkeAgent.IncrementRPCCall(info, "ArcadeGame_JoinGameData_RPC");
-		if (info.Sender.IsMasterClient && double.IsFinite(anchorFrameTimestamp) && frameSerialized != null)
+		if (info.Sender.IsMasterClient && double.IsFinite(anchorFrameTimestamp) && frameSerialized != null && gameSimulator != null)
 		{
 			gameSimulator.JoinGameInProgress(anchorFrameTimestamp, anchorFrame, frameSerialized);
 		}
@@ -59,12 +68,12 @@ public class ArcadeMachine : NetworkComponent
 
 	private void OnJoinedRoom()
 	{
-		gameSimulator.StartGame();
+		gameSimulator?.StartGame();
 	}
 
 	private void OnPlayerEnteredRoom(NetPlayer newPlayer)
 	{
-		if (PhotonNetwork.IsMasterClient)
+		if (PhotonNetwork.IsMasterClient && gameSimulator != null)
 		{
 			gameSimulator.FinalizeJoinGameData(out var anchorFrameTimestamp, out var anchorFrame, out var stateData);
 			SendRPC("ArcadeGame_JoinGameData_RPC", newPlayer, anchorFrameTimestamp, anchorFrame, stateData);
@@ -73,7 +82,7 @@ public class ArcadeMachine : NetworkComponent
 
 	public void BroadcastGameState()
 	{
-		if (!PhotonNetwork.IsMasterClient)
+		if (!PhotonNetwork.IsMasterClient || gameSimulator == null)
 		{
 			return;
 		}

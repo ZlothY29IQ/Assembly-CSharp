@@ -12,7 +12,8 @@ public class PlayerPrefFlags
 		GTV_MUTED = 8,
 		ANTI_NAUSEA_ON = 0x10,
 		GRAVDASH_FLIP_X = 0x20,
-		GRAVDASH_FLIP_Y = 0x40
+		GRAVDASH_FLIP_Y = 0x40,
+		LIV_CAMERA_WORN = 0x80
 	}
 
 	public static Action<Flag, bool> OnFlagChange;

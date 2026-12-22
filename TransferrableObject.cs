@@ -313,10 +313,6 @@ public class TransferrableObject : HoldableObject, ISelfValidator, IRequestableO
 	[SerializeField]
 	private UnityEvent OnDockedShared;
 
-	private bool wasHeldLocal;
-
-	private bool wasHeldShared;
-
 	[Tooltip("(Optional) name broadcast by PlayerGameEvents")]
 	public string interactEventName;
 
@@ -383,6 +379,10 @@ public class TransferrableObject : HoldableObject, ISelfValidator, IRequestableO
 	public bool isRigidbodySet { get; private set; }
 
 	public bool shouldUseGravity { get; private set; }
+
+	public bool wasHeldLocal { get; private set; }
+
+	public bool wasHeldShared { get; private set; }
 
 	public bool IsSpawned { get; set; }
 

@@ -142,6 +142,10 @@ public class RCRemoteHoldable : TransferrableObject, ISnapTurnOverride, PrefabNa
 	internal override void OnDisable()
 	{
 		base.OnDisable();
+		if (currentlyHeld)
+		{
+			ReleaseControl();
+		}
 		GorillaSnapTurn gorillaSnapTurn = ((GorillaTagger.Instance != null) ? GorillaTagger.Instance.GetComponent<GorillaSnapTurn>() : null);
 		if (gorillaSnapTurn != null)
 		{
@@ -172,37 +176,40 @@ public class RCRemoteHoldable : TransferrableObject, ISnapTurnOverride, PrefabNa
 
 	public override void OnGrab(InteractionPoint pointGrabbed, GameObject grabbingHand)
 	{
-		base.OnGrab(pointGrabbed, grabbingHand);
-		if (PhotonNetwork.InRoom && networkSync != null && networkSync.photonView.Owner == null)
-		{
-			PhotonNetwork.Destroy(networkSync.gameObject);
-			networkSync = null;
-		}
-		if (networkSync == null && PhotonNetwork.InRoom)
-		{
-			object[] data = new object[1] { myIndex };
-			GameObject gameObject = PhotonNetwork.Instantiate(networkSyncPrefabName, Vector3.zero, Quaternion.identity, 0, data);
-			networkSync = ((gameObject != null) ? gameObject.GetComponent<RCCosmeticNetworkSync>() : null);
-		}
-		currentlyHeld = true;
 		bool flag = grabbingHand == EquipmentInteractor.instance.rightHand;
-		xrNode = (flag ? XRNode.RightHand : XRNode.LeftHand);
-		GorillaSnapTurn component = GorillaTagger.Instance.GetComponent<GorillaSnapTurn>();
-		if (flag)
+		if (currentState != (PositionState)((!flag) ? 1 : 2))
 		{
-			component.SetTurningOverride(this);
-		}
-		else
-		{
-			component.UnsetTurningOverride(this);
-		}
-		if (targetVehicle != null)
-		{
-			targetVehicle.StartConnection(this, networkSync);
-		}
-		if (PhotonNetwork.InRoom && _events != null && _events.Activate != null)
-		{
-			_events.Activate.RaiseOthers(emptyArgs);
+			base.OnGrab(pointGrabbed, grabbingHand);
+			if (PhotonNetwork.InRoom && networkSync != null && networkSync.photonView.Owner == null)
+			{
+				PhotonNetwork.Destroy(networkSync.gameObject);
+				networkSync = null;
+			}
+			if (networkSync == null && PhotonNetwork.InRoom)
+			{
+				object[] data = new object[1] { myIndex };
+				GameObject gameObject = PhotonNetwork.Instantiate(networkSyncPrefabName, Vector3.zero, Quaternion.identity, 0, data);
+				networkSync = ((gameObject != null) ? gameObject.GetComponent<RCCosmeticNetworkSync>() : null);
+			}
+			currentlyHeld = true;
+			xrNode = (flag ? XRNode.RightHand : XRNode.LeftHand);
+			GorillaSnapTurn component = GorillaTagger.Instance.GetComponent<GorillaSnapTurn>();
+			if (flag)
+			{
+				component.SetTurningOverride(this);
+			}
+			else
+			{
+				component.UnsetTurningOverride(this);
+			}
+			if (targetVehicle != null)
+			{
+				targetVehicle.StartConnection(this, networkSync);
+			}
+			if (PhotonNetwork.InRoom && _events != null && _events.Activate != null)
+			{
+				_events.Activate.RaiseOthers(emptyArgs);
+			}
 		}
 	}
 
@@ -212,6 +219,12 @@ public class RCRemoteHoldable : TransferrableObject, ISnapTurnOverride, PrefabNa
 		{
 			return false;
 		}
+		ReleaseControl();
+		return true;
+	}
+
+	private void ReleaseControl()
+	{
 		currentlyHeld = false;
 		currentInput = default;
 		if (targetVehicle != null)
@@ -220,12 +233,23 @@ public class RCRemoteHoldable : TransferrableObject, ISnapTurnOverride, PrefabNa
 		}
 		joystickTransform.localRotation = initialJoystickRotation;
 		triggerTransform.localRotation = initialTriggerRotation;
-		GorillaTagger.Instance.GetComponent<GorillaSnapTurn>().UnsetTurningOverride(this);
-		return true;
+		if (buttonTransform != null)
+		{
+			buttonTransform.localPosition = initialButtonPosition;
+		}
+		GorillaSnapTurn gorillaSnapTurn = ((GorillaTagger.Instance != null) ? GorillaTagger.Instance.GetComponent<GorillaSnapTurn>() : null);
+		if (gorillaSnapTurn != null)
+		{
+			gorillaSnapTurn.UnsetTurningOverride(this);
+		}
 	}
 
 	private void Update()
 	{
+		if (currentlyHeld && !InHand())
+		{
+			ReleaseControl();
+		}
 		if (currentlyHeld)
 		{
 			currentInput.joystick = ControllerInputPoller.Primary2DAxis(xrNode);

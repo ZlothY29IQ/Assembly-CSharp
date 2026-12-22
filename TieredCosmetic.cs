@@ -2,7 +2,7 @@ using System;
 using GorillaLocomotion;
 using UnityEngine;
 
-public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple
+public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple, IEvolvingCosmetic
 {
 	[Serializable]
 	public enum Kind
@@ -36,6 +36,10 @@ public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple
 	private VRRig? _parentRig;
 
 	private ITieredCosmeticKind? _internal;
+
+	public int SelectedObjectIndex => _selectedIndex;
+
+	public string PlayfabId => gameObject.name;
 
 	private void OnEnable()
 	{
@@ -129,6 +133,15 @@ public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple
 		return false;
 	}
 
+	private bool IsIndexUnlocked(int index)
+	{
+		if (index < 0 || index >= _tieredGameObjects.Length)
+		{
+			return false;
+		}
+		return _internal.FetchValue() >= _tieredGameObjects[index].minValue;
+	}
+
 	private void ClampSelectedIndex()
 	{
 		if (_selectedIndex < 0)
@@ -139,6 +152,37 @@ public class TieredCosmetic : MonoBehaviour, IGorillaSliceableSimple
 		{
 			_selectedIndex = _tieredGameObjects.Length - 1;
 		}
+	}
+
+	public bool CanGoBack()
+	{
+		return IsIndexUnlocked(SelectedObjectIndex - 1);
+	}
+
+	public bool CanGoForward()
+	{
+		return IsIndexUnlocked(SelectedObjectIndex + 1);
+	}
+
+	public void GoBack()
+	{
+		_selectedIndex--;
+		ClampSelectedIndex();
+		ActivateSelectedIndex();
+	}
+
+	public void GoForward()
+	{
+		_selectedIndex++;
+		ClampSelectedIndex();
+		ActivateSelectedIndex();
+	}
+
+	public void MatchStage(IEvolvingCosmetic other)
+	{
+		_selectedIndex = other.SelectedObjectIndex;
+		ClampSelectedIndex();
+		ActivateSelectedIndex();
 	}
 
 	private void DebugIncreaseTier()

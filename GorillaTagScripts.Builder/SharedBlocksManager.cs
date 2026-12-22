@@ -30,6 +30,8 @@ public class SharedBlocksManager : MonoBehaviour
 		public DateTime UpdateTime { get; set; }
 
 		public string MapData { get; set; }
+
+		public int SlotNumber { get; set; }
 	}
 
 	[Serializable]
@@ -96,6 +98,17 @@ public class SharedBlocksManager : MonoBehaviour
 		public string sort;
 
 		public bool ShowInactive;
+	}
+
+	private class BrowseSortCache
+	{
+		public readonly List<SharedBlocksMap> maps = new List<SharedBlocksMap>();
+
+		public bool inProgress;
+
+		public bool hasData;
+
+		public double lastFetchTime = double.MinValue;
 	}
 
 	[Serializable]
@@ -256,8 +269,6 @@ public class SharedBlocksManager : MonoBehaviour
 
 	private bool getTopMapsInProgress;
 
-	private int getTopMapsRetryCount;
-
 	private bool hasCachedTopMaps;
 
 	private double lastGetTopMapsTime = double.MinValue;
@@ -267,6 +278,8 @@ public class SharedBlocksManager : MonoBehaviour
 	private int updateMapActiveRetryCount;
 
 	private List<SharedBlocksMap> latestPopularMaps = new List<SharedBlocksMap>();
+
+	private readonly Dictionary<SharedBlocksBrowseSort, BrowseSortCache> browseCaches = new Dictionary<SharedBlocksBrowseSort, BrowseSortCache>();
 
 	private static LinkedList<string> recentUpVotes = new LinkedList<string>();
 
@@ -280,6 +293,8 @@ public class SharedBlocksManager : MonoBehaviour
 
 	public string[] BuildData => privateScanDataCache;
 
+	public IReadOnlyList<SharedBlocksBrowseSortConfig> BrowseSorts => serializationConfig.browseSorts;
+
 	public event Action<string> OnGetTableConfiguration;
 
 	public event Action<string> OnGetTitleDataBuildComplete;
@@ -291,6 +306,8 @@ public class SharedBlocksManager : MonoBehaviour
 	public event Action<int, bool> OnFetchPrivateScanComplete;
 
 	public event Action<bool> OnGetPopularMapsComplete;
+
+	public event Action<SharedBlocksBrowseSort, bool> OnBrowseMapsUpdated;
 
 	public static event Action OnRecentMapIdsUpdated;
 
@@ -577,7 +594,7 @@ public class SharedBlocksManager : MonoBehaviour
 
 	private IEnumerator PostVote(VoteRequest data, Action<bool, string> callback)
 	{
-		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(serializationConfig.sharedBlocksApiBaseURL, "/api/MapVote"), "POST");
+		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(PlayFabAuthenticatorSettings.SharedBlocksApiBaseUrl, "/api/MapVote"), "POST");
 		byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
 		bool retry = false;
 		request.uploadHandler = new UploadHandlerRaw(bytes);
@@ -619,23 +636,23 @@ public class SharedBlocksManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_0202;
+						goto IL_01fc;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_0202;
+					goto IL_01fc;
 				}
 				flag = false;
-				goto IL_020a;
+				goto IL_0204;
 			}
 			retry = true;
 		}
-		goto IL_0235;
-		IL_0202:
+		goto IL_022f;
+		IL_01fc:
 		flag = true;
-		goto IL_020a;
-		IL_020a:
+		goto IL_0204;
+		IL_0204:
 		if (flag)
 		{
 			retry = true;
@@ -645,8 +662,8 @@ public class SharedBlocksManager : MonoBehaviour
 			voteInProgress = false;
 			callback?.Invoke(arg1: false, "REQUEST ERROR");
 		}
-		goto IL_0235;
-		IL_0235:
+		goto IL_022f;
+		IL_022f:
 		if (retry)
 		{
 			if (voteRetryCount < maxRetriesOnFail)
@@ -750,7 +767,7 @@ public class SharedBlocksManager : MonoBehaviour
 
 	private IEnumerator PostPublishMapRequest(PublishMapRequestData data, PublishMapRequestCallback callback)
 	{
-		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(serializationConfig.sharedBlocksApiBaseURL, "/api/Publish"), "POST");
+		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(PlayFabAuthenticatorSettings.SharedBlocksApiBaseUrl, "/api/Publish"), "POST");
 		byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
 		bool retry = false;
 		request.uploadHandler = new UploadHandlerRaw(bytes);
@@ -782,20 +799,20 @@ public class SharedBlocksManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_01db;
+						goto IL_01d5;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_01db;
+					goto IL_01d5;
 				}
 				flag = false;
-				goto IL_01e3;
+				goto IL_01dd;
 			}
 			retry = true;
 		}
-		goto IL_021d;
-		IL_021d:
+		goto IL_0217;
+		IL_0217:
 		if (retry)
 		{
 			if (postPublishMapRetryCount < maxRetriesOnFail)
@@ -813,10 +830,10 @@ public class SharedBlocksManager : MonoBehaviour
 			}
 		}
 		yield break;
-		IL_01db:
+		IL_01d5:
 		flag = true;
-		goto IL_01e3;
-		IL_01e3:
+		goto IL_01dd;
+		IL_01dd:
 		if (flag)
 		{
 			retry = true;
@@ -825,7 +842,7 @@ public class SharedBlocksManager : MonoBehaviour
 		{
 			callback?.Invoke(success: false, data.userdataMetadataKey, string.Empty, request.responseCode);
 		}
-		goto IL_021d;
+		goto IL_0217;
 	}
 
 	public void RequestMapDataFromID(string mapID, BlocksMapRequestCallback callback)
@@ -858,7 +875,7 @@ public class SharedBlocksManager : MonoBehaviour
 
 	private IEnumerator GetMapDataFromID(GetMapDataFromIDRequest data, BlocksMapRequestCallback callback)
 	{
-		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(serializationConfig.sharedBlocksApiBaseURL, "/api/GetMapDataV2"), "POST");
+		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(PlayFabAuthenticatorSettings.SharedBlocksApiBaseUrl, "/api/GetMapDataV2"), "POST");
 		byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
 		bool retry = false;
 		request.uploadHandler = new UploadHandlerRaw(bytes);
@@ -895,23 +912,23 @@ public class SharedBlocksManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_0199;
+						goto IL_0193;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_0199;
+					goto IL_0193;
 				}
 				flag = false;
-				goto IL_01a1;
+				goto IL_019b;
 			}
 			retry = true;
 		}
-		goto IL_01c7;
-		IL_0199:
+		goto IL_01c1;
+		IL_0193:
 		flag = true;
-		goto IL_01a1;
-		IL_01a1:
+		goto IL_019b;
+		IL_019b:
 		if (flag)
 		{
 			retry = true;
@@ -920,8 +937,8 @@ public class SharedBlocksManager : MonoBehaviour
 		{
 			GetMapDataFromIDComplete(data.mapId, null, callback);
 		}
-		goto IL_01c7;
-		IL_01c7:
+		goto IL_01c1;
+		IL_01c1:
 		if (retry)
 		{
 			if (getMapDataFromIDRetryCount < maxRetriesOnFail)
@@ -985,7 +1002,7 @@ public class SharedBlocksManager : MonoBehaviour
 		}
 		getTopMapsInProgress = true;
 		lastGetTopMapsTime = Time.realtimeSinceStartupAsDouble;
-		StartCoroutine(GetTopMaps(new GetMapsRequest
+		StartCoroutine(GetMaps(new GetMapsRequest
 		{
 			mothershipId = MothershipClientContext.MothershipId,
 			mothershipToken = MothershipClientContext.Token,
@@ -998,9 +1015,9 @@ public class SharedBlocksManager : MonoBehaviour
 		return true;
 	}
 
-	private IEnumerator GetTopMaps(GetMapsRequest data, Action<List<SharedBlocksMapMetaData>> callback)
+	private IEnumerator GetMaps(GetMapsRequest data, Action<List<SharedBlocksMapMetaData>> callback, int attempt = 0)
 	{
-		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(serializationConfig.sharedBlocksApiBaseURL, "/api/GetMaps"), "POST");
+		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(PlayFabAuthenticatorSettings.SharedBlocksApiBaseUrl, "/api/GetMaps"), "POST");
 		byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
 		bool retry = false;
 		request.uploadHandler = new UploadHandlerRaw(bytes);
@@ -1029,41 +1046,38 @@ public class SharedBlocksManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_0160;
+						goto IL_015e;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_0160;
+					goto IL_015e;
 				}
 				flag = false;
-				goto IL_0168;
+				goto IL_0166;
 			}
 			retry = true;
 		}
-		goto IL_0187;
-		IL_0187:
+		goto IL_0185;
+		IL_0185:
 		if (retry)
 		{
-			if (getTopMapsRetryCount < maxRetriesOnFail)
+			if (attempt < maxRetriesOnFail)
 			{
-				float time = UnityEngine.Random.Range(0.5f, Mathf.Pow(2f, getTopMapsRetryCount + 1));
-				getTopMapsRetryCount++;
+				float time = UnityEngine.Random.Range(0.5f, Mathf.Pow(2f, attempt + 1));
 				yield return new WaitForSecondsRealtime(time);
-				getTopMapsInProgress = false;
-				RequestGetTopMaps(data.page, data.pageSize, data.sort);
+				yield return GetMaps(data, callback, attempt + 1);
 			}
 			else
 			{
-				getTopMapsRetryCount = 0;
 				callback?.Invoke(null);
 			}
 		}
 		yield break;
-		IL_0160:
+		IL_015e:
 		flag = true;
-		goto IL_0168;
-		IL_0168:
+		goto IL_0166;
+		IL_0166:
 		if (flag)
 		{
 			retry = true;
@@ -1072,7 +1086,7 @@ public class SharedBlocksManager : MonoBehaviour
 		{
 			callback?.Invoke(null);
 		}
-		goto IL_0187;
+		goto IL_0185;
 	}
 
 	private void GetTopMapsComplete([CanBeNull] List<SharedBlocksMapMetaData> maps)
@@ -1081,33 +1095,7 @@ public class SharedBlocksManager : MonoBehaviour
 		if (maps != null)
 		{
 			latestPopularMaps.Clear();
-			foreach (SharedBlocksMapMetaData map in maps)
-			{
-				if (map != null && IsMapIDValid(map.mapId))
-				{
-					DateTime createTime = DateTime.MinValue;
-					DateTime updateTime = DateTime.MinValue;
-					try
-					{
-						createTime = DateTime.Parse(map.createdTime);
-						updateTime = DateTime.Parse(map.updatedTime);
-					}
-					catch (Exception ex)
-					{
-						GTDev.LogWarning("SharedBlocksManager GetTopMaps bad update or create time" + ex.Message);
-					}
-					SharedBlocksMap item = new SharedBlocksMap
-					{
-						MapID = map.mapId,
-						CreatorID = null,
-						CreatorNickName = map.nickname,
-						CreateTime = createTime,
-						UpdateTime = updateTime,
-						MapData = null
-					};
-					latestPopularMaps.Add(item);
-				}
-			}
+			AddValidMaps(maps, latestPopularMaps);
 			hasCachedTopMaps = true;
 			OnGetPopularMapsComplete?.Invoke(obj: true);
 		}
@@ -1115,6 +1103,178 @@ public class SharedBlocksManager : MonoBehaviour
 		{
 			OnGetPopularMapsComplete?.Invoke(obj: false);
 		}
+	}
+
+	private void AddValidMaps(List<SharedBlocksMapMetaData> source, List<SharedBlocksMap> target)
+	{
+		foreach (SharedBlocksMapMetaData item in source)
+		{
+			if (item != null && IsMapIDValid(item.mapId))
+			{
+				DateTime createTime = DateTime.MinValue;
+				DateTime updateTime = DateTime.MinValue;
+				try
+				{
+					createTime = DateTime.Parse(item.createdTime);
+					updateTime = DateTime.Parse(item.updatedTime);
+				}
+				catch (Exception ex)
+				{
+					GTDev.LogWarning("SharedBlocksManager GetTopMaps bad update or create time" + ex.Message);
+				}
+				target.Add(new SharedBlocksMap
+				{
+					MapID = item.mapId,
+					CreatorID = null,
+					CreatorNickName = item.nickname,
+					CreateTime = createTime,
+					UpdateTime = updateTime,
+					MapData = null,
+					SlotNumber = GetSlotNumberForKey(item.userDataMetadataKey)
+				});
+			}
+		}
+	}
+
+	private int GetSlotNumberForKey(string userDataMetadataKey)
+	{
+		if (string.IsNullOrEmpty(userDataMetadataKey) || serializationConfig.scanSlotMothershipKeys == null)
+		{
+			return 0;
+		}
+		int num = serializationConfig.scanSlotMothershipKeys.IndexOf(userDataMetadataKey);
+		if (num < 0)
+		{
+			return 0;
+		}
+		return num + 1;
+	}
+
+	public bool TryGetBrowseSortConfig(SharedBlocksBrowseSort sort, out SharedBlocksBrowseSortConfig config)
+	{
+		config = null;
+		if (serializationConfig.browseSorts == null)
+		{
+			return false;
+		}
+		foreach (SharedBlocksBrowseSortConfig browseSort in serializationConfig.browseSorts)
+		{
+			if (browseSort != null && browseSort.sort == sort)
+			{
+				config = browseSort;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private BrowseSortCache GetBrowseCache(SharedBlocksBrowseSort sort)
+	{
+		if (!browseCaches.TryGetValue(sort, out var value))
+		{
+			value = new BrowseSortCache();
+			browseCaches.Add(sort, value);
+		}
+		return value;
+	}
+
+	public IReadOnlyList<SharedBlocksMap> GetBrowseMaps(SharedBlocksBrowseSort sort)
+	{
+		return GetBrowseCache(sort).maps;
+	}
+
+	public bool TryGetBrowseMapByID(string mapID, out SharedBlocksMap map)
+	{
+		map = null;
+		if (!IsMapIDValid(mapID))
+		{
+			return false;
+		}
+		foreach (BrowseSortCache value in browseCaches.Values)
+		{
+			foreach (SharedBlocksMap map2 in value.maps)
+			{
+				if (map2 != null && map2.MapID == mapID)
+				{
+					map = map2;
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public bool IsBrowseRequestInProgress(SharedBlocksBrowseSort sort)
+	{
+		return GetBrowseCache(sort).inProgress;
+	}
+
+	public void RequestBrowseMaps(SharedBlocksBrowseSort sort)
+	{
+		BrowseSortCache browseCache = GetBrowseCache(sort);
+		if (browseCache.inProgress)
+		{
+			return;
+		}
+		if (browseCache.hasData && Time.realtimeSinceStartupAsDouble <= browseCache.lastFetchTime + 60.0)
+		{
+			OnBrowseMapsUpdated?.Invoke(sort, arg2: true);
+			return;
+		}
+		if (!MothershipClientContext.IsClientLoggedIn() || !TryGetBrowseSortConfig(sort, out var config))
+		{
+			OnBrowseMapsUpdated?.Invoke(sort, arg2: false);
+			return;
+		}
+		GetMapsRequest getMapsRequest = new GetMapsRequest();
+		getMapsRequest.mothershipId = MothershipClientContext.MothershipId;
+		getMapsRequest.mothershipToken = MothershipClientContext.Token;
+		getMapsRequest.mothershipEnvId = MothershipClientApiUnity.EnvironmentId;
+		getMapsRequest.page = 0;
+		getMapsRequest.pageSize = serializationConfig.browseFetchSize;
+		getMapsRequest.sort = config.serverSort;
+		getMapsRequest.ShowInactive = false;
+		browseCache.inProgress = true;
+		StartCoroutine(GetMaps(getMapsRequest, (List<SharedBlocksMapMetaData> maps) =>
+		{
+			OnBrowseMapsReceived(sort, maps);
+		}));
+	}
+
+	private void OnBrowseMapsReceived(SharedBlocksBrowseSort sort, [CanBeNull] List<SharedBlocksMapMetaData> maps)
+	{
+		BrowseSortCache browseCache = GetBrowseCache(sort);
+		browseCache.inProgress = false;
+		if (maps != null)
+		{
+			browseCache.maps.Clear();
+			AddValidMaps(maps, browseCache.maps);
+			browseCache.hasData = true;
+			browseCache.lastFetchTime = Time.realtimeSinceStartupAsDouble;
+		}
+		OnBrowseMapsUpdated?.Invoke(sort, maps != null);
+	}
+
+	public bool TryGetRandomBrowseMap(SharedBlocksBrowseSort sort, out SharedBlocksMap map)
+	{
+		map = null;
+		List<SharedBlocksMap> maps = GetBrowseCache(sort).maps;
+		int num = Mathf.Min(maps.Count, Mathf.Max(1, serializationConfig.browseRandomPoolSize));
+		if (num == 0)
+		{
+			return false;
+		}
+		int num2 = UnityEngine.Random.Range(0, num);
+		for (int i = 0; i < num; i++)
+		{
+			SharedBlocksMap sharedBlocksMap = maps[(num2 + i) % num];
+			if (sharedBlocksMap != null && IsMapIDValid(sharedBlocksMap.MapID))
+			{
+				map = sharedBlocksMap;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void RequestUpdateMapActive(string userMetadataKey, bool active)
@@ -1142,7 +1302,7 @@ public class SharedBlocksManager : MonoBehaviour
 
 	private IEnumerator PostUpdateMapActive(UpdateMapActiveRequest data, Action<bool> callback)
 	{
-		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(serializationConfig.sharedBlocksApiBaseURL, "/api/UpdateMapActive"), "POST");
+		UnityWebRequest request = new UnityWebRequest(BackendApiUrl.Build(PlayFabAuthenticatorSettings.SharedBlocksApiBaseUrl, "/api/UpdateMapActive"), "POST");
 		byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));
 		bool retry = false;
 		request.uploadHandler = new UploadHandlerRaw(bytes);
@@ -1163,23 +1323,23 @@ public class SharedBlocksManager : MonoBehaviour
 				{
 					if (responseCode < 600)
 					{
-						goto IL_012d;
+						goto IL_0127;
 					}
 				}
 				else if (responseCode == 408 || responseCode == 429)
 				{
-					goto IL_012d;
+					goto IL_0127;
 				}
 				flag = false;
-				goto IL_0135;
+				goto IL_012f;
 			}
 			retry = true;
 		}
-		goto IL_0154;
-		IL_012d:
+		goto IL_014e;
+		IL_0127:
 		flag = true;
-		goto IL_0135;
-		IL_0154:
+		goto IL_012f;
+		IL_014e:
 		if (retry)
 		{
 			if (updateMapActiveRetryCount < maxRetriesOnFail)
@@ -1197,7 +1357,7 @@ public class SharedBlocksManager : MonoBehaviour
 			}
 		}
 		yield break;
-		IL_0135:
+		IL_012f:
 		if (flag)
 		{
 			retry = true;
@@ -1206,7 +1366,7 @@ public class SharedBlocksManager : MonoBehaviour
 		{
 			callback?.Invoke(obj: false);
 		}
-		goto IL_0154;
+		goto IL_014e;
 	}
 
 	private void OnUpdatedMapActiveComplete(bool success)

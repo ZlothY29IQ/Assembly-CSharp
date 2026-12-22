@@ -72,18 +72,23 @@ public class VoiceBroadcastCosmetic : MonoBehaviour, IGorillaSliceableSimple
 	{
 		loudSpeaker.StartLocalBroadcast();
 		onStartListening?.Invoke();
-		onStartListening?.Invoke();
-		wearable.OnCosmeticStartListening();
+		if (wearable != null)
+		{
+			wearable.OnCosmeticStartListening();
+		}
 		lastSliceUpdateTime = Time.time;
 		GorillaSlicerSimpleManager.RegisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.LateUpdate);
 	}
 
 	private void StopBroadcast()
 	{
+		GorillaSlicerSimpleManager.UnregisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.LateUpdate);
 		loudSpeaker.StopLocalBroadcast();
 		onStopListening?.Invoke();
-		wearable.OnCosmeticStopListening();
-		GorillaSlicerSimpleManager.UnregisterSliceable(this, GorillaSlicerSimpleManager.UpdateStep.LateUpdate);
+		if (wearable != null)
+		{
+			wearable.OnCosmeticStopListening();
+		}
 	}
 
 	public void OnEnable()
@@ -94,9 +99,13 @@ public class VoiceBroadcastCosmetic : MonoBehaviour, IGorillaSliceableSimple
 
 	public void OnDisable()
 	{
+		bool flag = isListening;
 		isListening = false;
 		speakingTime = 0f;
-		StopBroadcast();
+		if (flag)
+		{
+			StopBroadcast();
+		}
 	}
 
 	public void SetListenState(bool listening)

@@ -313,7 +313,9 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		typeof(MeshCollider),
 		typeof(Light),
 		typeof(ReflectionProbe),
+		typeof(LightProbeGroup),
 		typeof(AudioSource),
+		typeof(AudioReverbZone),
 		typeof(Animator),
 		typeof(SkinnedMeshRenderer),
 		typeof(TextMesh),
@@ -340,6 +342,8 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		typeof(NavMeshModifier),
 		typeof(NavMeshSurface),
 		typeof(HingeJoint),
+		typeof(ConfigurableJoint),
+		typeof(CharacterJoint),
 		typeof(ConstantForce),
 		typeof(LODGroup),
 		typeof(MapDescriptor),
@@ -575,6 +579,11 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		}
 	}
 
+	private void OnDisable()
+	{
+		audioWatchdogCoroutine = null;
+	}
+
 	public static void Initialize(Action<MapLoadStatus, int, string> onLoadProgress, Action<bool> onLoadFinished, Action<string> onSceneLoaded, Action<string> onSceneUnloaded)
 	{
 		mapLoadProgressCallback = onLoadProgress;
@@ -595,16 +604,23 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			if (isUnloading)
 			{
 				mapLoadFinishedCallback?.Invoke(obj: false);
-				return;
 			}
-			if (IsMapLoaded(mapModId))
+			else if (IsMapLoaded(mapModId))
 			{
 				mapLoadFinishedCallback?.Invoke(obj: true);
-				return;
 			}
-			GorillaNetworkJoinTrigger.DisableTriggerJoins();
-			CanLoadEntities = false;
-			instance.StartCoroutine(LoadAssetBundle(mapModId, mapFilePath, OnAssetBundleLoaded));
+			else if (!instance.gameObject.activeInHierarchy)
+			{
+				Debug.LogError($"[CML.LoadMap] Can't load map {mapModId}, {instance.gameObject.name} is inactive!");
+				mapLoadProgressCallback?.Invoke(MapLoadStatus.Error, 0, "VIRTUAL STUMP IS NOT ACTIVE");
+				mapLoadFinishedCallback?.Invoke(obj: false);
+			}
+			else
+			{
+				GorillaNetworkJoinTrigger.DisableTriggerJoins();
+				CanLoadEntities = false;
+				instance.StartCoroutine(LoadAssetBundle(mapModId, mapFilePath, OnAssetBundleLoaded));
+			}
 		}
 	}
 
@@ -1875,6 +1891,26 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 		}
 	}
 
+	private static void SetUpHoverboardZoneTrigger(GTObjectPlaceholder placeholder)
+	{
+		placeholder.gameObject.layer = UnityLayer.GorillaBoundary.ToLayerIndex();
+		Collider[] components = placeholder.GetComponents<Collider>();
+		if (components.Length == 0)
+		{
+			BoxCollider boxCollider = placeholder.gameObject.AddComponent<BoxCollider>();
+			if (boxCollider.IsNotNull())
+			{
+				boxCollider.isTrigger = true;
+			}
+			return;
+		}
+		components[0].isTrigger = true;
+		for (int num = components.Length - 1; num > 0; num--)
+		{
+			UnityEngine.Object.Destroy(components[num]);
+		}
+	}
+
 	private static void ReplacePlaceholders(GameObject placeholderGameObject)
 	{
 		if (placeholderGameObject.IsNull())
@@ -1903,17 +1939,17 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			list = new List<Collider>(component.GetComponents<Collider>());
 			if (component.useDefaultPlaceholder || list.Count == 0)
 			{
-				GameObject gameObject8 = UnityEngine.Object.Instantiate(instance.gliderWindVolume, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-				if (gameObject8 != null)
+				GameObject gameObject2 = UnityEngine.Object.Instantiate(instance.gliderWindVolume, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+				if (gameObject2 != null)
 				{
-					placeholderReplacements.Add(gameObject8);
-					gameObject8.transform.localScale = placeholderGameObject.transform.localScale;
+					placeholderReplacements.Add(gameObject2);
+					gameObject2.transform.localScale = placeholderGameObject.transform.localScale;
 					placeholderGameObject.transform.localScale = Vector3.one;
-					gameObject8.transform.SetParent(placeholderGameObject.transform);
-					GliderWindVolume component5 = gameObject8.GetComponent<GliderWindVolume>();
-					if (!(component5 == null))
+					gameObject2.transform.SetParent(placeholderGameObject.transform);
+					GliderWindVolume component3 = gameObject2.GetComponent<GliderWindVolume>();
+					if (!(component3 == null))
 					{
-						component5.SetProperties(component.maxSpeed, component.maxAccel, component.SpeedVSAccelCurve, component.localWindDirection);
+						component3.SetProperties(component.maxSpeed, component.maxAccel, component.SpeedVSAccelCurve, component.localWindDirection);
 					}
 				}
 			}
@@ -1932,35 +1968,35 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			list = new List<Collider>(component.GetComponents<Collider>());
 			if (component.useDefaultPlaceholder || list.Count == 0)
 			{
-				GameObject gameObject13 = UnityEngine.Object.Instantiate(instance.waterVolumePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-				if (!(gameObject13 != null))
+				GameObject gameObject14 = UnityEngine.Object.Instantiate(instance.waterVolumePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+				if (!(gameObject14 != null))
 				{
 					break;
 				}
-				placeholderReplacements.Add(gameObject13);
-				gameObject13.layer = UnityLayer.Water.ToLayerIndex();
-				gameObject13.transform.localScale = placeholderGameObject.transform.localScale;
+				placeholderReplacements.Add(gameObject14);
+				gameObject14.layer = UnityLayer.Water.ToLayerIndex();
+				gameObject14.transform.localScale = placeholderGameObject.transform.localScale;
 				placeholderGameObject.transform.localScale = Vector3.one;
-				gameObject13.transform.SetParent(placeholderGameObject.transform);
-				MeshRenderer component8 = gameObject13.GetComponent<MeshRenderer>();
-				if (component8.IsNull())
+				gameObject14.transform.SetParent(placeholderGameObject.transform);
+				MeshRenderer component9 = gameObject14.GetComponent<MeshRenderer>();
+				if (component9.IsNull())
 				{
 					break;
 				}
 				if (component.useWaterMesh)
 				{
-					component8.enabled = true;
-					WaterSurfaceMaterialController component9 = gameObject13.GetComponent<WaterSurfaceMaterialController>();
-					if (!component9.IsNull())
+					component9.enabled = true;
+					WaterSurfaceMaterialController component10 = gameObject14.GetComponent<WaterSurfaceMaterialController>();
+					if (!component10.IsNull())
 					{
-						component9.ScrollX = component.scrollTextureX;
-						component9.ScrollY = component.scrollTextureY;
-						component9.Scale = component.scaleTexture;
+						component10.ScrollX = component.scrollTextureX;
+						component10.ScrollY = component.scrollTextureY;
+						component10.Scale = component.scaleTexture;
 					}
 				}
 				else
 				{
-					component8.enabled = false;
+					component9.enabled = false;
 				}
 				break;
 			}
@@ -1988,17 +2024,17 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 			list = new List<Collider>(component.GetComponents<Collider>());
 			if (component.useDefaultPlaceholder || list.Count == 0)
 			{
-				GameObject gameObject10 = UnityEngine.Object.Instantiate(instance.forceVolumePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-				if (gameObject10.IsNotNull())
+				GameObject gameObject4 = UnityEngine.Object.Instantiate(instance.forceVolumePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+				if (gameObject4.IsNotNull())
 				{
-					placeholderReplacements.Add(gameObject10);
-					gameObject10.transform.localScale = placeholderGameObject.transform.localScale;
+					placeholderReplacements.Add(gameObject4);
+					gameObject4.transform.localScale = placeholderGameObject.transform.localScale;
 					placeholderGameObject.transform.localScale = Vector3.one;
-					gameObject10.transform.SetParent(placeholderGameObject.transform);
-					ForceVolume component6 = gameObject10.GetComponent<ForceVolume>();
-					if (!component6.IsNull())
+					gameObject4.transform.SetParent(placeholderGameObject.transform);
+					ForceVolume component4 = gameObject4.GetComponent<ForceVolume>();
+					if (!component4.IsNull())
 					{
-						component6.SetPropertiesFromPlaceholder(component.GetForceVolumeProperties(), null, null);
+						component4.SetPropertiesFromPlaceholder(component.GetForceVolumeProperties(), null, null);
 					}
 				}
 				break;
@@ -2058,24 +2094,24 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 				UnityEngine.Object.Destroy(component);
 				break;
 			}
-			GameObject gameObject4 = instance.atmPrefab;
+			GameObject gameObject7 = instance.atmPrefab;
 			if (component.useCustomMesh)
 			{
-				gameObject4 = instance.atmNoShellPrefab;
+				gameObject7 = instance.atmNoShellPrefab;
 			}
-			if (gameObject4.IsNull())
+			if (gameObject7.IsNull())
 			{
 				break;
 			}
-			GameObject gameObject5 = UnityEngine.Object.Instantiate(gameObject4, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-			if (!gameObject5.IsNotNull())
+			GameObject gameObject8 = UnityEngine.Object.Instantiate(gameObject7, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+			if (!gameObject8.IsNotNull())
 			{
 				break;
 			}
-			gameObject5.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
-			gameObject5.transform.localScale = Vector3.one;
-			customMapATM = gameObject5;
-			ATM_UI componentInChildren2 = gameObject5.GetComponentInChildren<ATM_UI>();
+			gameObject8.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
+			gameObject8.transform.localScale = Vector3.one;
+			customMapATM = gameObject8;
+			ATM_UI componentInChildren2 = gameObject8.GetComponentInChildren<ATM_UI>();
 			if (componentInChildren2.IsNotNull() && ATM_Manager.instance.IsNotNull())
 			{
 				componentInChildren2.SetCustomMapScene(placeholderGameObject.scene);
@@ -2123,47 +2159,33 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 				{
 					break;
 				}
-				GameObject gameObject7 = UnityEngine.Object.Instantiate(instance.donationBoothPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-				if (gameObject7.IsNotNull())
+				GameObject gameObject12 = UnityEngine.Object.Instantiate(instance.donationBoothPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+				if (gameObject12.IsNotNull())
 				{
-					gameObject7.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
-					gameObject7.transform.localScale = Vector3.one;
-					if (gameObject7.TryGetComponent<CustomMapDonationBooth>(out var component4))
+					gameObject12.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
+					gameObject12.transform.localScale = Vector3.one;
+					if (gameObject12.TryGetComponent<CustomMapDonationBooth>(out var component7))
 					{
-						component4.InitializeForCustomMap(component.useCustomMesh);
+						component7.InitializeForCustomMap(component.useCustomMesh);
 					}
-					customMapDonationBooth = gameObject7;
+					customMapDonationBooth = gameObject12;
 					customMapDonationBoothScene = placeholderGameObject.scene;
 				}
 			}
 			break;
 		case GTObject.HoverboardArea:
+			if (component.AddComponent<HoverboardAreaTrigger>().IsNotNull())
+			{
+				SetUpHoverboardZoneTrigger(component);
+			}
+			break;
+		case GTObject.HoverboardExclusionZone:
 		{
-			if (!component.AddComponent<HoverboardAreaTrigger>().IsNotNull())
+			ForceDisableHoverboardTrigger forceDisableHoverboardTrigger = component.AddComponent<ForceDisableHoverboardTrigger>();
+			if (forceDisableHoverboardTrigger.IsNotNull())
 			{
-				break;
-			}
-			component.gameObject.layer = UnityLayer.GorillaBoundary.ToLayerIndex();
-			list = new List<Collider>(component.GetComponents<Collider>());
-			if (list.Count == 0)
-			{
-				BoxCollider boxCollider = component.AddComponent<BoxCollider>();
-				if (boxCollider.IsNotNull())
-				{
-					boxCollider.isTrigger = true;
-				}
-				break;
-			}
-			for (int num3 = list.Count - 1; num3 >= 0; num3--)
-			{
-				if (num3 == 0)
-				{
-					list[num3].isTrigger = true;
-				}
-				else
-				{
-					UnityEngine.Object.Destroy(list[num3]);
-				}
+				forceDisableHoverboardTrigger.reEnableOnlyInVStump = false;
+				SetUpHoverboardZoneTrigger(component);
 			}
 			break;
 		}
@@ -2174,67 +2196,67 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 				Debug.LogError("[CustomMapLoader::ReplacePlaceholders] hoverboardDispenserPrefab is NULL!");
 				break;
 			}
-			GameObject gameObject6 = UnityEngine.Object.Instantiate(instance.hoverboardDispenserPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-			if (gameObject6.IsNotNull())
+			GameObject gameObject5 = UnityEngine.Object.Instantiate(instance.hoverboardDispenserPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+			if (gameObject5.IsNotNull())
 			{
-				placeholderReplacements.Add(gameObject6);
-				gameObject6.transform.SetParent(placeholderGameObject.transform);
+				placeholderReplacements.Add(gameObject5);
+				gameObject5.transform.SetParent(placeholderGameObject.transform);
 			}
 			break;
 		}
 		case GTObject.RopeSwing:
 		{
-			GameObject gameObject12 = UnityEngine.Object.Instantiate(instance.ropeSwingPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-			if (gameObject12.IsNull())
+			GameObject gameObject6 = UnityEngine.Object.Instantiate(instance.ropeSwingPrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+			if (gameObject6.IsNull())
 			{
 				break;
 			}
-			gameObject12.transform.SetParent(placeholderGameObject.transform);
-			CustomMapsGorillaRopeSwing component7 = gameObject12.GetComponent<CustomMapsGorillaRopeSwing>();
-			if (component7.IsNull())
+			gameObject6.transform.SetParent(placeholderGameObject.transform);
+			CustomMapsGorillaRopeSwing component5 = gameObject6.GetComponent<CustomMapsGorillaRopeSwing>();
+			if (component5.IsNull())
 			{
-				UnityEngine.Object.Destroy(gameObject12);
+				UnityEngine.Object.Destroy(gameObject6);
 				break;
 			}
 			component.ropeLength = System.Math.Clamp(component.ropeLength, 3, 31);
 			if (component.useDefaultPlaceholder)
 			{
-				component7.SetRopeLength(component.ropeLength);
+				component5.SetRopeLength(component.ropeLength);
 			}
 			else
 			{
-				component7.SetRopeProperties(component);
+				component5.SetRopeProperties(component);
 			}
-			placeholderReplacements.Add(gameObject12);
+			placeholderReplacements.Add(gameObject6);
 			break;
 		}
 		case GTObject.ZipLine:
 		{
-			GameObject gameObject14 = UnityEngine.Object.Instantiate(instance.ziplinePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
-			if (gameObject14.IsNull())
+			GameObject gameObject11 = UnityEngine.Object.Instantiate(instance.ziplinePrefab, placeholderGameObject.transform.position, placeholderGameObject.transform.rotation);
+			if (gameObject11.IsNull())
 			{
 				break;
 			}
-			gameObject14.transform.SetParent(placeholderGameObject.transform);
-			CustomMapsGorillaZipline component10 = gameObject14.GetComponent<CustomMapsGorillaZipline>();
-			if (component10.IsNull())
+			gameObject11.transform.SetParent(placeholderGameObject.transform);
+			CustomMapsGorillaZipline component6 = gameObject11.GetComponent<CustomMapsGorillaZipline>();
+			if (component6.IsNull())
 			{
-				UnityEngine.Object.Destroy(gameObject14);
+				UnityEngine.Object.Destroy(gameObject11);
 				break;
 			}
 			if (component.useDefaultPlaceholder)
 			{
-				if (!component10.GenerateZipline(component.spline))
+				if (!component6.GenerateZipline(component.spline))
 				{
-					UnityEngine.Object.Destroy(gameObject14);
+					UnityEngine.Object.Destroy(gameObject11);
 					break;
 				}
 			}
 			else
 			{
-				component10.Init(component);
+				component6.Init(component);
 			}
-			placeholderReplacements.Add(gameObject14);
+			placeholderReplacements.Add(gameObject11);
 			break;
 		}
 		case GTObject.Store_DisplayStand:
@@ -2258,20 +2280,20 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 				UnityEngine.Object.Destroy(component);
 				break;
 			}
-			GameObject gameObject2 = UnityEngine.Object.Instantiate(instance.storeDisplayStandPrefab, placeholderGameObject.transform);
-			if (!gameObject2.IsNull())
+			GameObject gameObject13 = UnityEngine.Object.Instantiate(instance.storeDisplayStandPrefab, placeholderGameObject.transform);
+			if (!gameObject13.IsNull())
 			{
-				gameObject2.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
-				gameObject2.transform.localScale = Vector3.one;
-				DynamicCosmeticStand component3 = gameObject2.GetComponent<DynamicCosmeticStand>();
-				if (component3.IsNull())
+				gameObject13.transform.SetParent(instance.compositeTryOnArea.transform, worldPositionStays: true);
+				gameObject13.transform.localScale = Vector3.one;
+				DynamicCosmeticStand component8 = gameObject13.GetComponent<DynamicCosmeticStand>();
+				if (component8.IsNull())
 				{
-					UnityEngine.Object.Destroy(gameObject2);
+					UnityEngine.Object.Destroy(gameObject13);
 					break;
 				}
-				component3.InitializeForCustomMapCosmeticItem(component.CosmeticItem, placeholderGameObject.scene);
-				storeDisplayStands.Add(gameObject2);
-				placeholderReplacements.Add(gameObject2);
+				component8.InitializeForCustomMapCosmeticItem(component.CosmeticItem, placeholderGameObject.scene);
+				storeDisplayStands.Add(gameObject13);
+				placeholderReplacements.Add(gameObject13);
 			}
 			break;
 		}
@@ -2324,18 +2346,18 @@ public class CustomMapLoader : MonoBehaviour, IBuildValidation
 				UnityEngine.Object.Destroy(component);
 				break;
 			}
-			GameObject gameObject11 = UnityEngine.Object.Instantiate(instance.storeTryOnConsolePrefab, placeholderGameObject.transform);
-			if (!gameObject11.IsNull())
+			GameObject gameObject10 = UnityEngine.Object.Instantiate(instance.storeTryOnConsolePrefab, placeholderGameObject.transform);
+			if (!gameObject10.IsNull())
 			{
-				FittingRoom componentInChildren3 = gameObject11.GetComponentInChildren<FittingRoom>();
+				FittingRoom componentInChildren3 = gameObject10.GetComponentInChildren<FittingRoom>();
 				if (componentInChildren3.IsNull())
 				{
-					UnityEngine.Object.Destroy(gameObject11);
+					UnityEngine.Object.Destroy(gameObject10);
 					break;
 				}
 				componentInChildren3.InitializeForCustomMap(component.useCustomMesh);
-				storeTryOnConsoles.Add(gameObject11);
-				placeholderReplacements.Add(gameObject11);
+				storeTryOnConsoles.Add(gameObject10);
+				placeholderReplacements.Add(gameObject10);
 			}
 			break;
 		}

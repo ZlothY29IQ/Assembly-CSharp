@@ -60,6 +60,8 @@ public class LckWallCameraSpawner : MonoBehaviour
 
 	private static Camera _prewarmCamera;
 
+	private static LckWallCameraSpawner _prewarmOwner;
+
 	private WallSpawnerState _wallSpawnerState;
 
 	public WallSpawnerState wallSpawnerState
@@ -186,7 +188,7 @@ public class LckWallCameraSpawner : MonoBehaviour
 				if (!ShouldSpawnCamera(grabber.transform))
 				{
 					directGrabbable.ForceRelease();
-					_bodySpawner.cameraState = LckBodyCameraSpawner.CameraState.CameraDisabled;
+					_bodySpawner.ReturnToWallHook();
 					_cameraHandleGrabbable.target.SetPositionAndRotation(grabber.transform.position, grabber.transform.rotation * Quaternion.Euler(_spawnRotationOffsetWindows, 180f, 0f));
 					_cameraHandleGrabbable.ForceGrab(grabber);
 				}
@@ -213,6 +215,10 @@ public class LckWallCameraSpawner : MonoBehaviour
 		}
 		_cameraHandleGrabbable.onGrabbed -= OnGrabbed;
 		_cameraHandleGrabbable.onReleased -= OnReleased;
+		if (_prewarmOwner == this)
+		{
+			DestroyPrewarmCamera();
+		}
 	}
 
 	private void SpawnCamera(GorillaGrabber lastGorillaGrabber)
@@ -281,20 +287,24 @@ public class LckWallCameraSpawner : MonoBehaviour
 	{
 		if (!(_prewarmCamera != null))
 		{
-			GameObject gameObject = new GameObject("prewarm camera");
-			gameObject.transform.SetParent(transform);
-			_prewarmCamera = gameObject.AddComponent<Camera>();
 			Camera main = Camera.main;
-			_prewarmCamera.clearFlags = main.clearFlags;
-			_prewarmCamera.fieldOfView = main.fieldOfView;
-			_prewarmCamera.nearClipPlane = main.nearClipPlane;
-			_prewarmCamera.farClipPlane = main.farClipPlane;
-			_prewarmCamera.cullingMask = main.cullingMask;
-			_prewarmCamera.tag = "Untagged";
-			_prewarmCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
-			_prewarmCamera.targetTexture = new RenderTexture(32, 32, GraphicsFormat.R8G8B8A8_UNorm, GraphicsFormat.D32_SFloat_S8_UInt);
-			_prewarmCamera.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
-			StartCoroutine(DestroyPrewarmCameraDelayed());
+			if (!(main == null))
+			{
+				GameObject gameObject = new GameObject("prewarm camera");
+				gameObject.transform.SetParent(transform);
+				_prewarmCamera = gameObject.AddComponent<Camera>();
+				_prewarmOwner = this;
+				_prewarmCamera.clearFlags = main.clearFlags;
+				_prewarmCamera.fieldOfView = main.fieldOfView;
+				_prewarmCamera.nearClipPlane = main.nearClipPlane;
+				_prewarmCamera.farClipPlane = main.farClipPlane;
+				_prewarmCamera.cullingMask = main.cullingMask;
+				_prewarmCamera.tag = "Untagged";
+				_prewarmCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+				_prewarmCamera.targetTexture = new RenderTexture(32, 32, GraphicsFormat.R8G8B8A8_UNorm, GraphicsFormat.D32_SFloat_S8_UInt);
+				_prewarmCamera.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
+				StartCoroutine(DestroyPrewarmCameraDelayed());
+			}
 		}
 	}
 
@@ -310,9 +320,14 @@ public class LckWallCameraSpawner : MonoBehaviour
 		{
 			RenderTexture targetTexture = _prewarmCamera.targetTexture;
 			_prewarmCamera.targetTexture = null;
-			targetTexture.Release();
+			if (targetTexture != null)
+			{
+				targetTexture.Release();
+				UnityEngine.Object.Destroy(targetTexture);
+			}
 			UnityEngine.Object.Destroy(_prewarmCamera.gameObject);
 			_prewarmCamera = null;
+			_prewarmOwner = null;
 		}
 	}
 }

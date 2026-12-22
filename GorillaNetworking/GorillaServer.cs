@@ -14,6 +14,31 @@ namespace GorillaNetworking;
 public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 {
 	[Serializable]
+	public class VimBonusGrantResponse
+	{
+		public bool granted { get; set; }
+
+		public int amount { get; set; }
+
+		public int? balance { get; set; }
+
+		public string skipReason { get; set; }
+	}
+
+	public static class VimBonusSkipReason
+	{
+		public const string NotConfigured = "NotConfigured";
+
+		public const string EventClosed = "EventClosed";
+
+		public const string NotSubscribed = "NotSubscribed";
+
+		public const string AlreadyClaimedToday = "AlreadyClaimedToday";
+
+		public const string GrantInProgress = "GrantInProgress";
+	}
+
+	[Serializable]
 	public class ReconcileBundleRewardsResponse
 	{
 		public bool success { get; set; }
@@ -64,6 +89,8 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 
 	private (bool valid, bool value) cachedSuppressZonesInVStump;
 
+	public static readonly bool CrossplayOptIn;
+
 	public bool FeatureFlagsReady => featureFlags.ready;
 
 	private PlayFab.CloudScriptModels.EntityKey playerEntity => new PlayFab.CloudScriptModels.EntityKey
@@ -111,6 +138,47 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 			FunctionName = "TryDistributeCurrencyV2",
 			FunctionParameter = new { }
 		}, successCallback, errorCallback);
+	}
+
+	public void CheckAndGrantVimBonusReward(Action<VimBonusGrantResponse> successCallback, Action<string> errorCallback)
+	{
+		successCallback = DebugWrapCb(successCallback, "CheckAndGrantVimBonusReward result");
+		errorCallback = DebugWrapCb(errorCallback, "CheckAndGrantVimBonusReward error");
+		PlayFabCloudScriptAPI.ExecuteFunction(new ExecuteFunctionRequest
+		{
+			Entity = playerEntity,
+			FunctionName = "TryDistributeCurrencyV2",
+			FunctionParameter = new
+			{
+				GrantType = "VimBonus"
+			}
+		}, (ExecuteFunctionResult result) =>
+		{
+			VimBonusGrantResponse vimBonusGrantResponse = null;
+			try
+			{
+				if (result.FunctionResult != null)
+				{
+					vimBonusGrantResponse = JsonConvert.DeserializeObject<VimBonusGrantResponse>(result.FunctionResult.ToString(), serializationSettings);
+				}
+			}
+			catch (Exception ex)
+			{
+				errorCallback("Failed to parse VIM bonus response: " + ex.Message);
+				return;
+			}
+			if (vimBonusGrantResponse == null)
+			{
+				errorCallback("Empty VIM bonus response (error: " + result.Error?.Message + ")");
+			}
+			else
+			{
+				successCallback(vimBonusGrantResponse);
+			}
+		}, (PlayFabError error) =>
+		{
+			errorCallback(error.GenerateErrorReport());
+		});
 	}
 
 	public void ReconcileBundleRewards(Action<ReconcileBundleRewardsResponse> successCallback, Action<string> errorCallback)
@@ -539,5 +607,14 @@ public class GorillaServer : MonoBehaviour, ISerializationCallbackReceiver
 	public bool CheckMostPlayersFrontPageRowEnabled()
 	{
 		return featureFlags.IsEnabled("2026-09-MostPlayersFrontPageRow");
+	}
+
+	public bool CheckProtectedQueuesEnabled()
+	{
+		if (CrossplayOptIn)
+		{
+			return featureFlags.IsEnabled("2026-11-ProtectedQueues");
+		}
+		return false;
 	}
 }
