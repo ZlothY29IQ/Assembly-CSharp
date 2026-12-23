@@ -87,8 +87,6 @@ public class PhotonNetworkController : MonoBehaviour
 
 	private string platformTag = "OTHER";
 
-	private const string protectedPlatformTag = "PROTECTED";
-
 	private string startLevel;
 
 	[SerializeField]
@@ -135,8 +133,6 @@ public class PhotonNetworkController : MonoBehaviour
 			friendIDList = value;
 		}
 	}
-
-	public bool IsOnAttestedPlatform => playFabAuthenticator.platform.PlatformTag == "Quest";
 
 	public string StartLevel
 	{
@@ -334,14 +330,11 @@ public class PhotonNetworkController : MonoBehaviour
 			roomConfig.SetFriendIDs(FriendshipGroupDetection.Instance.PartyMemberIDs.ToList());
 		}
 		bool flag = (roomConfig.FanClub = filterSubscribed && SubscriptionManager.IsLocalSubscribed());
-		bool flag2 = GorillaServer.Instance.CheckProtectedQueuesEnabled() && IsOnAttestedPlatform && !GorillaComputer.instance.CrossplayEnabled && !AnyPlayersOnOtherPlatform(roomConfig.joinFriendIDs);
+		string value = platformTag;
 		ExitGames.Client.Photon.Hashtable hashtable = new ExitGames.Client.Photon.Hashtable
 		{
 			{ "gameMode", desiredGameMode },
-			{
-				"platform",
-				flag2 ? "PROTECTED" : platformTag
-			},
+			{ "platform", value },
 			{
 				"queueName",
 				GorillaComputer.instance.currentQueue
@@ -368,24 +361,6 @@ public class PhotonNetworkController : MonoBehaviour
 		roomConfig.MaxPlayers = currentJoinTrigger.GetRoomSize(flag);
 		Debug.Log($"AttemptToJoinPublicRoom: MaxPlayers: {roomConfig.MaxPlayers}   FanClub: {flag}");
 		await NetworkSystem.Instance.ConnectToRoom(null, roomConfig);
-	}
-
-	private static bool AnyPlayersOnOtherPlatform(string[] userIDs)
-	{
-		if (userIDs == null || !NetworkSystem.Instance.InRoom)
-		{
-			return false;
-		}
-		string platform = NetworkSystem.Instance.LocalPlayer.Platform;
-		NetPlayer[] allNetPlayers = NetworkSystem.Instance.AllNetPlayers;
-		foreach (NetPlayer netPlayer in allNetPlayers)
-		{
-			if (netPlayer != null && !netPlayer.IsLocal && netPlayer.Platform != platform && Enumerable.Contains(userIDs, netPlayer.UserId))
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 
 	public void AttemptToJoinRankedPublicRoom(GorillaNetworkJoinTrigger triggeredTrigger, JoinType roomJoinType = JoinType.Solo)

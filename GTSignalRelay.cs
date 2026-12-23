@@ -71,12 +71,7 @@ public class GTSignalRelay : MonoBehaviourStatic<GTSignalRelay>, IOnEventCallbac
 
 	void IOnEventCallback.OnEvent(EventData eventData)
 	{
-		if (eventData.Code != 186 || !(eventData.CustomData is object[] array))
-		{
-			return;
-		}
-		int key = (int)array[0];
-		if (!gSignalIdToListeners.TryGetValue(key, out var value))
+		if (eventData.Code != 186 || !(eventData.CustomData is object[] array) || array.Length == 0 || !(array[0] is int key) || !gSignalIdToListeners.TryGetValue(key, out var value))
 		{
 			return;
 		}

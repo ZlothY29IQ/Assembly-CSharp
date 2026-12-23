@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ExitGames.Client.Photon;
+using GorillaExtensions;
 using GorillaNetworking;
 using POpusCodec.Enums;
 using Photon.Pun;
@@ -156,18 +157,22 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 		{
 			return;
 		}
-		NetPlayer netPlayer = FindPUNPlayer(newPlayer.UserId);
-		if (netPlayer != null)
+		NetPlayer punPlayer = FindPUNPlayer(newPlayer.UserId);
+		if (punPlayer == null)
 		{
-			VoicePlayerInfo result = null;
+			return;
+		}
+		VoicePlayerInfo result = s_playerInfos.Find((VoicePlayerInfo p) => punPlayer == p.PUNPlayer);
+		if (result == null)
+		{
 			if (!s_playerInfoPool.TryPop(out result))
 			{
 				result = new VoicePlayerInfo(s_rateLimitTemplate.GetCopy());
 			}
-			result.PUNPlayer = netPlayer;
-			result.ActorNumber = newPlayer.ActorNumber;
 			s_playerInfos.Add(result);
 		}
+		result.PUNPlayer = punPlayer;
+		result.ActorNumber = newPlayer.ActorNumber;
 	}
 
 	private static NetPlayer FindPUNPlayer(string id)
@@ -199,9 +204,15 @@ public class MonkeAgentVoice : IInRoomCallbacks, IMatchmakingCallbacks
 		if (num != -1)
 		{
 			VoicePlayerInfo voicePlayerInfo = s_playerInfos[num];
+			int actorNumber = voicePlayerInfo.ActorNumber;
 			voicePlayerInfo.Reset();
 			s_playerInfos.RemoveAt(num);
 			s_playerInfoPool.Push(voicePlayerInfo);
+			PhotonVoiceNetwork instance = PhotonVoiceNetwork.Instance;
+			if (!instance.IsNull())
+			{
+				instance.VoiceClient?.onPlayerLeave(0, actorNumber);
+			}
 		}
 	}
 

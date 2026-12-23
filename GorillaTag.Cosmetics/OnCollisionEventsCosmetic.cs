@@ -35,8 +35,14 @@ public class OnCollisionEventsCosmetic : MonoBehaviour
 		[Tooltip("Which hand determines the isLeftHand argument passed to the event.")]
 		public HandSource handSource;
 
+		[Tooltip("Minimum seconds between fires of this listener. Collisions during the cooldown are ignored. 0 = no limit. Avoid on CollisionExit listeners that undo an Enter, since the exit could be skipped.")]
+		public float cooldownSeconds;
+
 		[NonSerialized]
 		public HashSet<string> tagSet;
+
+		[NonSerialized]
+		public float nextFireTime;
 	}
 
 	public enum EventType
@@ -207,21 +213,30 @@ public class OnCollisionEventsCosmetic : MonoBehaviour
 			{
 				arg2 = (flag ? flag2 : flag3);
 			}
-			if ((listener.syncForEveryoneInRoom || IsMyItem()) && (!listener.fireOnlyWhileHeld || !parentTransferable || parentTransferable.InHand()) && (listener.tagSet == null || listener.tagSet.Count <= 0 || CompareTagAny(gameObject, listener.tagSet)) && ((1 << layer) & listener.collisionLayerMask.value) != 0)
+			if ((!listener.syncForEveryoneInRoom && !IsMyItem()) || (listener.fireOnlyWhileHeld && (bool)parentTransferable && !parentTransferable.InHand()) || (listener.tagSet != null && listener.tagSet.Count > 0 && !CompareTagAny(gameObject, listener.tagSet)) || ((1 << layer) & listener.collisionLayerMask.value) == 0)
 			{
-				if (listener.listenerComponent != null)
+				continue;
+			}
+			if (listener.cooldownSeconds > 0f)
+			{
+				if (Time.time < listener.nextFireTime)
 				{
-					listener.listenerComponent.Invoke(arg2, collision);
+					continue;
 				}
-				if (listener.listenerComponentContactPoint != null)
-				{
-					listener.listenerComponentContactPoint.Invoke(arg);
-				}
-				VRRig componentInParent = gameObject.GetComponentInParent<VRRig>();
-				if (componentInParent != null && listener.onCollidedVRRig != null)
-				{
-					listener.onCollidedVRRig.Invoke(componentInParent);
-				}
+				listener.nextFireTime = Time.time + listener.cooldownSeconds;
+			}
+			if (listener.listenerComponent != null)
+			{
+				listener.listenerComponent.Invoke(arg2, collision);
+			}
+			if (listener.listenerComponentContactPoint != null)
+			{
+				listener.listenerComponentContactPoint.Invoke(arg);
+			}
+			VRRig componentInParent = gameObject.GetComponentInParent<VRRig>();
+			if (componentInParent != null && listener.onCollidedVRRig != null)
+			{
+				listener.onCollidedVRRig.Invoke(componentInParent);
 			}
 		}
 	}

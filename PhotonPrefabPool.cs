@@ -67,6 +67,10 @@ public class PhotonPrefabPool : MonoBehaviour, IPunPrefabPoolVerify, IPunPrefabP
 		for (int i = 0; i < viewIDs.Length; i++)
 		{
 			int num3 = viewIDs[i];
+			if (num3 == 0)
+			{
+				return false;
+			}
 			if (PhotonNetwork.ViewIDExists(num3))
 			{
 				return false;
